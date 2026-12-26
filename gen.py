@@ -39,7 +39,7 @@ def page(fichier,titre,desc,corps,plus=""):
 <header class="nav"><div class="zone">
   <a class="marque" href="{b or '#contenu'}"><img src="assets/embleme-160.webp" width="160" height="160" alt="">Nebula</a>
   <nav aria-label="Navigation principale" id="liens">
-    <a href="{b}#visite">Le launcher</a><a href="{b}#fonctions">Fonctions</a><a href="{b}#telecharger">Téléchargement</a><a href="developpeurs.html"{' aria-current="page"' if dev else ''}>Développeurs</a>
+    <a href="{b}#visite">Le launcher</a><a href="{b}#fonctions">Fonctions</a><a href="{b}#nouveautes">Nouveautés</a><a href="{b}#telecharger">Téléchargement</a><a href="developpeurs.html"{' aria-current="page"' if dev else ''}>Développeurs</a>
   </nav>
   <a class="direct" href="{b}#telecharger">Télécharger</a>
   <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="liens"><i></i><i></i></button>
@@ -65,6 +65,13 @@ fct=[("Le moteur en un clic","Pas de moteur sur ton PC ? Le bouton Installer té
 ("Les crashs expliqués","L'accueil lit les journaux des derniers jours et donne la cause probable : ray tracing, carte graphique, mod ou jeu."),
 ("DLSS, FSR et XeSS selon ta carte","Seules les options lues par le moteur apparaissent. La prise en charge des cartes Radeon et Intel reste expérimentale."),
 ("Des mises à jour contrôlées","Nebula demande ton accord, vérifie l'empreinte du fichier, puis s'installe. Tes réglages restent en place.")]
+# Nouveautés : à refaire à chaque version (le message Discord renvoie ici, il ne change pas).
+NOUV="Nebula 1.43.1 et Nebula Engine Beta 1.7.1"
+nouv=[("FPS corrigés","Le moteur 1.7.0 était plus lent que le 1.6 sur notre RTX 4060. La 1.7.1 revient au même niveau."),
+("Le moteur en un clic","Nebula Engine Beta s'installe et se met à jour depuis l'accueil. Tes mods, tes réglages et tes shaders sont gardés."),
+("Plus de limites de FPS","Tu peux maintenant choisir 80, 100, 144 ou 240."),
+("Images régulières, en option","Les images sont mieux espacées quand la carte graphique est à fond. Cela peut baisser un peu les FPS."),
+("Préparation des shaders plus claire","La vitesse et le temps restant s'affichent en jeu.")]
 page("index.html","Nebula Launcher, le launcher qui règle ton jeu pour ton PC","Télécharge Nebula Launcher pour Windows : profils graphiques adaptés à ta carte, sauvegardes, mods et code source public.",f'''
 <section class="hero"><div class="ciel"></div><div class="zone">
   <div>
@@ -101,6 +108,11 @@ page("index.html","Nebula Launcher, le launcher qui règle ton jeu pour ton PC",
     <p class="suite">Véhicules, météo, tenues, téléportation, caméra libre : tout est dans un menu en huit langues, avec tes favoris et une recherche. Il fonctionne uniquement en mode histoire, hors ligne.</p>
     <div class="touches"><div><kbd>F4</kbd>Ouvrir Zenix au clavier</div><div><kbd>R1 + ←</kbd>Ouvrir Zenix à la manette</div><div><kbd>Inser</kbd>Afficher les performances</div></div>
   </div>
+</div></section>
+
+<section class="fonctions" id="nouveautes"><div class="zone">
+  <header class="monte"><h2>Les nouveautés.</h2><p class="suite">{NOUV}. Déjà installé ? Ouvre Nebula, il te propose la mise à jour. S'il est plus ancien que la 1.42.3, télécharge-le une fois ici.</p></header>
+  <ul class="liste">{"".join(f'<li class="monte"><h3>{a}</h3><p>{b}</p></li>' for a,b in nouv)}</ul>
 </div></section>
 
 <section class="obtenir zone" id="telecharger">
