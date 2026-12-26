@@ -532,7 +532,7 @@ function Get-FileSha256([string]$Path) {
 }
 
 function Install-NebulaRuntime {
-    # The engine is built from its own source and kept on this PC: nothing is downloaded. When the path in the
+    # The engine is kept on this PC; it is downloaded only by its button (Start-EngineInstall). When the path in the
     # settings no longer leads to it, look for an engine Nebula already has, checked against its engine.json.
     foreach ($card in @(Get-ChildItem -Path (Join-Path $script:RuntimeRoot '*\engines\*\engine.json') -File -ErrorAction SilentlyContinue | Sort-Object @{Expression={ $_.Directory.Name -eq 'nebula-1.1' };Descending=$true},@{Expression='LastWriteTime';Descending=$true})) {
         try {
@@ -548,7 +548,7 @@ function Install-NebulaRuntime {
     # with an engine's name can be anything, so the player decides.
     $script:FoundEngine = $null
     foreach ($exe in @(Find-EngineOnPc)) {
-        try { if ((Get-FileSha256 $exe) -ieq $script:MainEngineSha256) { Write-NebulaLog ('Nebula Engine Beta trouvé : ' + $exe); return [string]$exe } } catch { continue }
+        try { if ((Get-FileSha256 $exe) -in $script:MainEngineSha256) { Write-NebulaLog ('Nebula Engine Beta trouvé : ' + $exe); return [string]$exe } } catch { continue }
         if (-not $script:FoundEngine) { $script:FoundEngine = [string]$exe }
     }
     Write-NebulaLog $(if ($script:FoundEngine) { 'Moteur trouvé, proposé au joueur : ' + $script:FoundEngine } else { 'Aucun moteur trouvé sur ce PC : Nebula s''ouvre sans moteur.' })
@@ -556,7 +556,18 @@ function Install-NebulaRuntime {
 }
 
 $script:MainEngineName = 'Nebula Engine Beta'
-$script:MainEngineSha256 = 'B34C854436EF6C2704803A214B2587AB05BC8B6ED0FAC2EF4A004B9D8B4A3775'
+# The published file first, then the same build as it was kept on the PC it was made on.
+$script:MainEngineSha256 = @('81AF61EE80D43798DD71E540EB0EBEAF0E0C36CFEB88FEB4B1CFBC1E0FE854F2','B34C854436EF6C2704803A214B2587AB05BC8B6ED0FAC2EF4A004B9D8B4A3775')
+# What the « Installer le moteur » button gets: Nebula's own build with its licences and source changes, and the
+# shader files of Tequila 0.6.0 (the engine it is made from) at their author's. Both are pinned by SHA-256.
+$script:EnginePackage = [pscustomobject]@{
+    Version='1.6.0'; Folder='nebula-engine-1.6.0'
+    Url='https://github.com/nebulabeta/NebulaLauncher/releases/download/moteur-1.6.0/NebulaEngineBeta-1.6.0.zip'
+    Sha='A5659239F9E187ABBF9C3A81F982F89B1249C01DBDDFD6F5F144E4B70F53C679'
+    BaseUrl='https://github.com/recompdev/tequila/releases/download/v0.6.0/tequila-win64.zip'
+    BaseSha='08CF558593C71AF8E68F7EAAB64605A9005C1AC2500D3B6293F83D277940FEA6'
+    Card='{"name":"Nebula Engine Beta","version":"1.6.0","private":true,"note":"Version Beta, installée par Nebula.","sha256":"81AF61EE80D43798DD71E540EB0EBEAF0E0C36CFEB88FEB4B1CFBC1E0FE854F2","env":[{"name":"LARP_RT_COMPACT_PREBUILT","value":"0","rtx":[20,30,40]}]}'
+}
 # Complete engine folders in the usual places (three levels deep, a few seconds at most).
 function Find-EngineOnPc {
     $names = @('vodka.exe','tequila.exe','larp.exe'); $watch = [Diagnostics.Stopwatch]::StartNew()
@@ -608,17 +619,134 @@ function Use-EngineFile([string]$Exe) {
     try { Initialize-LauncherState } catch { Write-NebulaLog ('État du launcher non affiché : ' + $_.Exception.Message) }
     return $true
 }
-$script:EngineMissingText = 'Nebula Engine Beta n''est pas sur ce PC. Le launcher ne le contient pas : il lui faut un moteur déjà présent, dans son dossier complet. En attendant, tu peux visiter le launcher.'
-function New-EngineMissingCard {
-    $p = Panel 18 '#FBBF24'; $p.Margin = [System.Windows.Thickness]::new(0,14,14,0); $v = New-Object System.Windows.Controls.StackPanel
-    [void]$v.Children.Add((Txt 'Il manque le moteur du jeu' 17 '#FBBF24' 'Bold'))
-    $d = Txt $script:EngineMissingText 13 '#F3F6FA'; $d.TextWrapping = 'Wrap'; $d.Margin = [System.Windows.Thickness]::new(0,6,0,0); [void]$v.Children.Add($d)
-    if ($script:FoundEngine) {
-        $f = Txt ('Nebula a trouvé un moteur ici : ' + $script:FoundEngine + '. Utilise-le seulement si tu sais d''où il vient.') 13 '#F3F6FA'; $f.TextWrapping = 'Wrap'; $f.Margin = [System.Windows.Thickness]::new(0,8,0,0); [void]$v.Children.Add($f)
-        $u = Button 'Utiliser ce moteur' { [void](Use-EngineFile $script:FoundEngine) } $true; $u.HorizontalAlignment = 'Left'; $u.Margin = [System.Windows.Thickness]::new(0,12,0,0); [void]$v.Children.Add($u)
+# Runs away from the window and tells its progress through $State. Everything is made in a « .partial » folder that
+# takes its final name at the very end: a cut connection never leaves half an engine behind.
+$script:EngineInstallWork = {
+    param($State,$Package,$Root,$Components)
+    $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+    $part = Join-Path $Root ($Package.Folder + '-' + [guid]::NewGuid().ToString('N').Substring(0,8) + '.partial')
+    function Save-Checked([string]$Url,[string]$To,[string]$Sha) {
+        $request = [Net.HttpWebRequest]::Create($Url); $request.UserAgent = 'NebulaLauncher'; $request.Timeout = 30000; $request.ReadWriteTimeout = 60000
+        $answer = $request.GetResponse(); $in = $null; $out = $null
+        try {
+            $total = [double]$answer.ContentLength; $in = $answer.GetResponseStream(); $out = [IO.File]::Create($To); $buffer = New-Object byte[] 131072; $done = 0.0
+            while (($n = $in.Read($buffer,0,$buffer.Length)) -gt 0) { $out.Write($buffer,0,$n); $done += $n; if ($total -gt 0) { $State.Percent = [int](100 * $done / $total) } }
+        } finally { if ($out) { $out.Dispose() }; if ($in) { $in.Dispose() }; $answer.Dispose() }
+        if ((Get-FileHash -LiteralPath $To -Algorithm SHA256).Hash -ne $Sha) { throw 'un fichier reçu n''est pas celui attendu (empreinte différente)' }
     }
-    $b = Button 'Choisir mon moteur' { [void](Select-EngineFile) } (-not $script:FoundEngine); $b.HorizontalAlignment = 'Left'; $b.Margin = [System.Windows.Thickness]::new(0,12,0,0); [void]$v.Children.Add($b)
-    $p.Child = $v; return $p
+    function Expand-Checked([string]$Zip,[string]$To,[string]$Only) {
+        $base = [IO.Path]::GetFullPath($To).TrimEnd('\') + '\'; $archive = [IO.Compression.ZipFile]::OpenRead($Zip)
+        try {
+            foreach ($entry in $archive.Entries) {
+                if ($entry.FullName -notmatch $Only -or -not $entry.Name) { continue }
+                $file = [IO.Path]::GetFullPath([IO.Path]::Combine($To,$entry.FullName.Replace('/','\')))
+                if (-not $file.StartsWith($base,[StringComparison]::OrdinalIgnoreCase)) { throw 'une archive contient un chemin interdit' }
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($file)); [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$file,$true)
+            }
+        } finally { $archive.Dispose() }
+    }
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem
+        [void][IO.Directory]::CreateDirectory($Root)
+        foreach ($old in [IO.Directory]::GetDirectories($Root,($Package.Folder + '-*.partial'))) { try { [IO.Directory]::Delete($old,$true) } catch { } }
+        $drive = New-Object IO.DriveInfo ([IO.Path]::GetPathRoot([IO.Path]::GetFullPath($Root)))
+        if ($drive.AvailableFreeSpace -lt 2GB) { throw 'il faut au moins 2 Go libres sur le disque' }
+        [void][IO.Directory]::CreateDirectory($part); $zip = Join-Path $part 'telechargement.zip'; $steps = 2 + $Components.Count
+        $State.Step = 'Étape 1 sur ' + $steps + ' : Nebula Engine Beta'; $State.Percent = 0
+        Save-Checked $Package.Url $zip $Package.Sha
+        $own = Join-Path $part 'engines\nebula-1.1'; Expand-Checked $zip $own '.'
+        $State.Step = 'Étape 2 sur ' + $steps + ' : shaders du moteur'; $State.Percent = 0
+        Save-Checked $Package.BaseUrl $zip $Package.BaseSha
+        Expand-Checked $zip $part '^(shader-replace|scripts|licenses)/'; Expand-Checked $zip $own '^shader-replace/'
+        [IO.File]::Delete($zip)
+        foreach ($f in 'vodka.exe','LICENSE','ATTRIBUTION.md','CHANGELOG.md','SOURCE.md') { [IO.File]::Copy((Join-Path $own $f),(Join-Path $part $f)) }
+        [IO.File]::WriteAllText((Join-Path $own 'engine.json'),$Package.Card,(New-Object Text.UTF8Encoding $false))
+        # NVIDIA, AMD, Intel, Microsoft and SDL files come from their publishers, through the engine's own script.
+        $script = [scriptblock]::Create([IO.File]::ReadAllText((Join-Path $part 'scripts\get-runtimes.ps1'))); $missed = @(); $at = 2
+        foreach ($c in $Components) {
+            $at++; $State.Step = 'Étape ' + $at + ' sur ' + $steps + ' : ' + $c.Label; $State.Percent = -1
+            try { $null = & $script -Destination $part -Components $c.Id 6>&1 }
+            catch { if ($c.Id -eq 'D3D12') { throw }; $missed += $c.Label; $State.Log += ($c.Label + ' : ' + $_.Exception.Message + ' ') }
+        }
+        $target = Join-Path $Root $Package.Folder
+        if ([IO.Directory]::Exists($target)) { $target += '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') }
+        [IO.Directory]::Move($part,$target)
+        $State.Missed = $missed; $State.Exe = Join-Path $target 'vodka.exe'
+    } catch {
+        $State.Error = $_.Exception.GetBaseException().Message
+        try { if ([IO.Directory]::Exists($part)) { [IO.Directory]::Delete($part,$true) } } catch { }
+    }
+}
+
+function Start-EngineInstall {
+    if ($null -ne $script:EngineJob) { return }
+    $wanted = @($script:VodkaComponents | Where-Object { Test-RuntimeWanted $_.For } | Select-Object Id,Label)
+    $state = [hashtable]::Synchronized(@{ Step='Préparation'; Percent=-1; Exe=''; Error=''; Missed=@(); Log='' })
+    $ps = [PowerShell]::Create(); [void]$ps.AddScript($script:EngineInstallWork.ToString()).AddArgument($state).AddArgument($script:EnginePackage).AddArgument($script:RuntimeRoot).AddArgument($wanted)
+    $script:EngineInstallError = ''; $script:EngineJob = [pscustomobject]@{ Shell=$ps; State=$state; Run=$ps.BeginInvoke() }
+    Write-NebulaLog 'Installation de Nebula Engine Beta commencée.'
+    $script:EngineTimer = New-Object System.Windows.Threading.DispatcherTimer; $script:EngineTimer.Interval = [TimeSpan]::FromMilliseconds(400)
+    $script:EngineTimer.Add_Tick({ try { Update-EngineInstall } catch { Write-NebulaLog ('Installation du moteur : ' + $_.Exception.Message) } })
+    $script:EngineTimer.Start()
+    if ($script:CurrentPage -notin @('home','engines')) { Set-Page 'home' } else { Set-Page $script:CurrentPage }
+}
+
+function Update-EngineInstall {
+    $job = $script:EngineJob; if ($null -eq $job) { return }
+    if (-not $job.Run.IsCompleted) { Show-EngineProgress; return }
+    $script:EngineTimer.Stop(); $script:EngineJob = $null; $state = $job.State
+    try { [void]$job.Shell.EndInvoke($job.Run) } catch { if (-not $state.Error) { $state.Error = $_.Exception.Message } } finally { $job.Shell.Dispose() }
+    if ($state.Log) { Write-NebulaLog ('Composants non installés : ' + $state.Log) }
+    if ($state.Exe -and -not $state.Error) {
+        $script:RuntimeStatusCache = @{}
+        if (Use-EngineFile $state.Exe) {
+            $more = $(if (@($state.Missed).Count -gt 0) { [Environment]::NewLine + 'Non installé : ' + (@($state.Missed) -join ', ') + '. Tu peux réessayer depuis la page Outils.' } else { '' })
+            Message ('Nebula Engine Beta est installé. Tu peux jouer.' + $more) 'Moteur' 'Information'
+        }
+        return
+    }
+    $script:EngineInstallError = $(if ($state.Error) { [string]$state.Error } else { 'installation interrompue' })
+    Write-NebulaLog ('Installation du moteur impossible : ' + $script:EngineInstallError)
+    if ($script:CurrentPage -in @('home','engines')) { Set-Page $script:CurrentPage }
+}
+
+function Show-EngineProgress {
+    if ($null -eq $script:EngineJob -or $null -eq $script:EngineLine) { return }
+    $p = [int]$script:EngineJob.State.Percent
+    $script:EngineLine.Text = [string]$script:EngineJob.State.Step + $(if ($p -ge 0) { ' (' + $p + ' %)' } else { '...' })
+    $script:EngineBar.IsIndeterminate = ($p -lt 0); if ($p -ge 0) { $script:EngineBar.Value = $p }
+}
+
+# « Jouer » or Zenix without an engine: one question, then the same installation.
+function Request-EngineInstall([string]$Why) {
+    if ($null -ne $script:EngineJob) { Message 'Le moteur est en cours d''installation. Attends la fin, puis réessaie.' 'Moteur' 'Information'; return }
+    $answer = [System.Windows.MessageBox]::Show($script:Window,($Why + [Environment]::NewLine + 'Installer Nebula Engine Beta maintenant ?'),'Il manque le moteur',[System.Windows.MessageBoxButton]::YesNo,[System.Windows.MessageBoxImage]::Question)
+    if ($answer -eq [System.Windows.MessageBoxResult]::Yes) { Start-EngineInstall }
+}
+
+function New-EngineMissingCard {
+    $script:EngineLine = $null; $script:EngineBar = $null; $busy = $null -ne $script:EngineJob
+    $card=New-Object System.Windows.Controls.Border; $card.CornerRadius=[System.Windows.CornerRadius]::new(16); $card.Padding=[System.Windows.Thickness]::new(22,16,16,16); $card.BorderThickness=[System.Windows.Thickness]::new(1); $card.Margin=[System.Windows.Thickness]::new(0,10,0,0)
+    $card.Background=[System.Windows.Media.SolidColorBrush]::new((ThemeColor @(238,24,20,46))); $card.BorderBrush=[System.Windows.Media.SolidColorBrush]::new((ThemeColor @(150,139,108,255)))
+    $dock=New-Object System.Windows.Controls.DockPanel; $words=New-Object System.Windows.Controls.StackPanel; $words.VerticalAlignment='Center'
+    if (-not $busy) {
+        $row=New-Object System.Windows.Controls.StackPanel; $row.VerticalAlignment='Center'; $row.Margin=[System.Windows.Thickness]::new(18,0,0,0)
+        $go=Button $(if ($script:EngineInstallError) { 'Réessayer' } else { 'Installer' }) { Start-EngineInstall } $true; $go.FontSize=15; $go.Margin=[System.Windows.Thickness]::new(0,0,0,8); $go.Padding=[System.Windows.Thickness]::new(34,11,34,11); $go.HorizontalAlignment='Stretch'; [void]$row.Children.Add($go)
+        $mine=$(if ($script:FoundEngine) { Button 'Utiliser l''autre moteur' { [void](Use-EngineFile $script:FoundEngine) } } else { Button 'J''ai déjà un moteur' { [void](Select-EngineFile) } }); $mine.Margin=[System.Windows.Thickness]::new(0); $mine.Padding=[System.Windows.Thickness]::new(14,7,14,7); $mine.HorizontalAlignment='Stretch'; [void]$row.Children.Add($mine)
+        [System.Windows.Controls.DockPanel]::SetDock($row,'Right'); [void]$dock.Children.Add($row)
+    }
+    [void]$words.Children.Add((Txt $(if ($busy) { 'Installation de Nebula Engine Beta' } elseif ($script:EngineInstallError) { 'Le moteur n''a pas pu être installé.' } else { 'Installe le moteur pour jouer.' }) 17 '#FFFFFF' 'SemiBold'))
+    $say=$(if ($busy) { 'Préparation...' } elseif ($script:EngineInstallError) { 'Rien n''a été changé. Vérifie ta connexion, puis réessaie. Détail : ' + $script:EngineInstallError } else { 'Nebula Engine Beta n''est pas encore sur ce PC. Nebula télécharge tout, vérifie chaque fichier et le range. Le jeu n''est pas fourni.' })
+    $line=Txt $say 13 '#D8E0E9'; $line.TextWrapping='Wrap'; $line.Margin=[System.Windows.Thickness]::new(0,4,0,0); [void]$words.Children.Add($line)
+    if ($busy) {
+        $bar=New-Object System.Windows.Controls.ProgressBar; $bar.Height=6; $bar.Maximum=100; $bar.BorderThickness=[System.Windows.Thickness]::new(0); $bar.Margin=[System.Windows.Thickness]::new(0,10,0,2)
+        $bar.Background=[System.Windows.Media.SolidColorBrush]::new((ThemeColor @(60,255,255,255))); $bar.Foreground=[System.Windows.Media.SolidColorBrush]::new((ThemeColor @(255,139,108,255)))
+        [void]$words.Children.Add($bar); $script:EngineLine=$line; $script:EngineBar=$bar; Show-EngineProgress
+    } elseif ($script:FoundEngine) {
+        $f=Txt ('Un autre moteur est sur ce PC : ' + $script:FoundEngine + '. Utilise-le seulement si tu sais d''où il vient.') 12 '#A0ADBF'; $f.TextWrapping='Wrap'; $f.Margin=[System.Windows.Thickness]::new(0,6,0,0); [void]$words.Children.Add($f)
+    }
+    [void]$dock.Children.Add($words); $card.Child=$dock; return $card
 }
 
 function Ensure-XeMfgRuntime {
@@ -1987,7 +2115,7 @@ function Update-LauncherState {
     if ($null -eq $w -or $w.WindowState -eq [System.Windows.WindowState]::Minimized) { return }
     $running = @(Get-GameProcess | Where-Object { $_.ProcessName -ne 'vodka-launcher' }).Count -gt 0
     try { Set-NebulaCardUse $running } catch { }
-    $state = if ($running) { 'jeu en cours' } elseif (-not (Test-EnginePresent)) { 'à choisir avant de jouer' } else { 'prêt à jouer' }
+    $state = if ($running) { 'jeu en cours' } elseif (-not (Test-EnginePresent)) { 'à installer avant de jouer' } else { 'prêt à jouer' }
     $w.FindName('HeaderState').Text = '' + $script:EngineName + ' ' + $script:VodkaVersion + '  ·  ' + $state
     $w.FindName('SideState').Text = $(if ($running) { 'Jeu en cours' } else { 'Jeu fermé' })
 }
@@ -3433,9 +3561,9 @@ function Page-Home {
     $session = $null; try { $session = Get-LastSessionReport } catch { Write-NebulaLog ('Analyse de session impossible : ' + $_.Exception.Message) }
     $script:HeroHost.Height=$(if ($null -ne $session) { 640 } else { 560 }); $script:HeroHost.ClipToBounds=$true
     [void]$script:HeroHost.Children.Add((New-CinematicBackdrop $session))
-    $script:UpdateHost=New-Object System.Windows.Controls.StackPanel; $script:UpdateHost.VerticalAlignment='Top'; $script:UpdateHost.Margin=[System.Windows.Thickness]::new(30,58,30,0); [void]$script:HeroHost.Children.Add($script:UpdateHost); Show-UpdateBanner
+    $script:UpdateHost=New-Object System.Windows.Controls.StackPanel; $script:UpdateHost.VerticalAlignment='Top'; $script:UpdateHost.Margin=[System.Windows.Thickness]::new(30,58,30,0); $top=New-Object System.Windows.Controls.StackPanel; $top.VerticalAlignment='Top'; $top.Margin=$script:UpdateHost.Margin; $script:UpdateHost.Margin=[System.Windows.Thickness]::new(0)
+    [void]$top.Children.Add($script:UpdateHost); if (-not (Test-EnginePresent)) { [void]$top.Children.Add((New-EngineMissingCard)) }; [void]$script:HeroHost.Children.Add($top); Show-UpdateBanner
     try { Update-CareReview $session } catch { Write-NebulaLog ('Bilan de la partie impossible : ' + $_.Exception.Message) }
-    if (-not (Test-EnginePresent)) { [void]$script:Stack.Children.Add((New-EngineMissingCard)) }
     $script:CareHost=New-Object System.Windows.Controls.StackPanel; $script:CareHost.Margin=[System.Windows.Thickness]::new(0,14,0,0); [void]$script:Stack.Children.Add($script:CareHost); Show-CareCard
     $script:HogHost=New-Object System.Windows.Controls.StackPanel; $script:HogHost.Margin=[System.Windows.Thickness]::new(0,14,0,0); [void]$script:Stack.Children.Add($script:HogHost); Show-CpuHogs; Start-CpuHogCheck
     # Simple mode: three plain choices; each opens GRAPHIQUES with the values selected, nothing is written before « Appliquer ».
@@ -4909,7 +5037,7 @@ function Invoke-PipelinePrewarm {
 function Start-GameDirect {
     if((Get-GameProcess).Count -gt 0){Message 'Le jeu tourne déjà. Ferme la session avant dʼen démarrer une autre.' 'Session en cours' 'Warning';return}
     if(Get-Process -Name 'vodka-launcher' -ErrorAction SilentlyContinue){Message 'L''ancien launcher Vodka est ouvert. Son site est abandonné et pourrait être repris par quelqu''un d''autre : ferme-le et supprime-le. Nebula n''en a pas besoin.' 'Ancien launcher ouvert' 'Warning';return}
-    if(-not (Test-Path -LiteralPath $script:CorePath)){Message $script:EngineMissingText 'Il manque le moteur' 'Warning';[void](Select-EngineFile);return}
+    if(-not (Test-Path -LiteralPath $script:CorePath)){Request-EngineInstall 'Le jeu a besoin d''un moteur pour démarrer.';return}
     if(-not (Test-Path -LiteralPath $script:GameExe)){Message "Exécutable du jeu introuvable : $script:GameExe" 'Préparation impossible' 'Error';return}
     if(-not (Test-Path -LiteralPath (Join-Path $script:CoreRoot 'D3D12'))){Message 'Runtime Direct3D 12 Nebula Engine manquant. Le lancement est arrêté pour éviter un échec immédiat.' 'Runtime manquant' 'Error';return}
     if(-not (Test-Path -LiteralPath (Join-Path $script:CoreRoot 'shader-replace'))){Message 'Le dossier shader-replace Nebula Engine manque. Réinstalle les fichiers du runtime avant de lancer.' 'Runtime incomplet' 'Error';return}
@@ -5276,7 +5404,7 @@ function Install-ZenixStandalone {
         }
     }
     if(-not (Test-EnginePresent)) {
-        Message ('Zenix s''installe dans le dossier du moteur. ' + $script:EngineMissingText) 'Nebula Engine introuvable' 'Warning'; return
+        Request-EngineInstall 'Zenix s''installe dans le dossier du moteur.'; return
     }
     $package=Join-Path $script:AppDataPath 'mods\ZenixPackage.zip'
     $packageHashFile=Join-Path $script:AppDataPath 'mods\ZenixPackage.sha256'

@@ -1,5 +1,14 @@
 # Notes de version
 
+## 1.42.4 — Le moteur s'installe en un clic
+
+- Sur un PC sans moteur, Nebula l'affiche dès l'ouverture et dans la page Moteur, avec un bouton « Installer ». Un clic suffit : Nebula télécharge Nebula Engine Beta 1.6, vérifie chaque fichier, le range et le choisit.
+- Seuls les composants utiles à la carte graphique détectée sont installés (DLSS, FSR, XeSS...). Ils viennent de NVIDIA, AMD, Intel, Microsoft et des autres projets d'origine; les shaders viennent de Tequila 0.6.0.
+- Si la connexion coupe, rien n'est installé à moitié et un bouton « Réessayer » s'affiche.
+- « Jouer » et l'installation de Zenix proposent aussi d'installer le moteur quand il manque.
+- Un moteur déjà présent, les réglages, les mods et les sauvegardes ne changent pas. Le jeu n'est toujours pas fourni.
+- Contrôlé sur un PC simulé, sans moteur au départ. Pas encore essayé en partie avec cette installation.
+
 ## 1.42.3 — Nebula change d'adresse
 
 - Nebula et son site sont maintenant sur `nebulabeta/NebulaLauncher`. Le launcher et Zenix y cherchent leurs mises à jour.

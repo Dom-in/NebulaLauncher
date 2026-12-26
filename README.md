@@ -2,11 +2,11 @@
 
 Site et téléchargement : https://nebulabeta.github.io/NebulaLauncher/
 
-Lanceur Windows avec détection matérielle, profils graphiques, options HDR, alertes de performance, mise à jour contrôlée et menu Zenix. Il n'embarque aucun fichier du jeu, aucun moteur et aucune sauvegarde personnelle. Projet de fans indépendant, sans lien avec Rockstar Games ni Take-Two Interactive.
+Lanceur Windows avec détection matérielle, profils graphiques, options HDR, alertes de performance, mise à jour contrôlée et menu Zenix. Il ne contient aucun fichier du jeu ni aucune sauvegarde personnelle. Le moteur, Nebula Engine Beta, s'installe à part, d'un clic. Projet de fans indépendant, sans lien avec Rockstar Games ni Take-Two Interactive.
 
 ## Installation
 
-Téléchargez `NebulaLauncher.exe` depuis la dernière publication GitHub et placez-le dans un dossier utilisateur. Il faut votre propre copie du jeu et un moteur compatible déjà présent sur le PC : Nebula ne les fournit pas et ne télécharge plus de moteur. Au premier lancement, Nebula réutilise la configuration existante si elle est présente. Sinon, il demande le dossier du jeu une seule fois.
+Téléchargez `NebulaLauncher.exe` depuis la dernière publication GitHub et placez-le dans un dossier utilisateur. Il faut votre propre copie du jeu : Nebula ne la fournit pas. Si aucun moteur n'est sur le PC, le bouton **Installer** de l'accueil télécharge Nebula Engine Beta (environ 425 Mo une fois installé sur une RTX 40), le vérifie et le range. Au premier lancement, Nebula réutilise la configuration existante si elle est présente. Sinon, il demande le dossier du jeu une seule fois.
 
 Sur une installation neuve, Nebula amorce un profil Qualité selon le matériel détecté uniquement si aucun `settings.ini` n'existe dans le dossier de données. Les réglages existants ne sont jamais réécrits au démarrage. Sur un PC déjà configuré, les profils restent un choix manuel et le bouton d'application sauvegarde d'abord les fichiers actuels.
 
@@ -24,7 +24,13 @@ Nebula vérifie le manifeste HTTPS de la dernière publication à chaque démarr
 
 Pour publier une version, créez une publication GitHub avec un tag `vX.Y.Z`; GitHub Actions compile l'exécutable, calcule le SHA-256 et ajoute le manifeste et le binaire à la publication.
 
-Les moteurs sont gardés sur le PC, dans le dossier `engines`, et vérifiés par SHA-256. Nebula n'en télécharge plus : la page **Moteurs** permet d'en changer.
+Le moteur est téléchargé seulement quand on clique sur **Installer** :
+
+- Nebula Engine Beta vient de la publication `moteur-1.6.0` de ce dépôt. C'est Tequila 0.6.0 (recompdev) modifié, sous licence GPL-3.0-or-later. L'archive contient la licence, les crédits et nos changements de code (`SOURCE.md`).
+- Les shaders viennent de la publication officielle de Tequila 0.6.0.
+- Les DLL de NVIDIA, AMD, Intel, Microsoft, SDL et MFG-Unlocker viennent de leurs auteurs. Nebula ne les redistribue pas.
+
+Chaque fichier téléchargé est vérifié par SHA-256.
 
 ## Limites
 
