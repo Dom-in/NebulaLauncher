@@ -80,7 +80,16 @@ rem ---- 3. Zenix.asi ----------------------------------------------------------
 echo Building Zenix.asi...
 rem /Brepro: the same source always builds the same Zenix.asi, byte for byte (no time stamps), so a build checked
 rem (or sent to an antivirus vendor) before a release is the very file the release ships.
-cl /nologo /MP /std:c++17 /O2 /EHsc /MT /LD /utf-8 /W3 /Brepro /D_CRT_SECURE_NO_WARNINGS /I"%VICEHOOK_SDK%\inc" /Isrc /Fobuild\ src\*.cpp /link /Brepro /LIBPATH:"%VHLIBDIR%" ViceHook.lib user32.lib gdi32.lib winhttp.lib winmm.lib ole32.lib windowsapp.lib gdiplus.lib shell32.lib advapi32.lib /OUT:build\Zenix.asi
+rem music.cpp alone is C++20: Windows' C++/WinRT headers need coroutines, and in C++17 they fall back on
+rem <experimental/coroutine>, which newer Visual Studio versions refuse (STL1011).
+setlocal EnableDelayedExpansion
+set "SOURCES="
+for %%F in (src\*.cpp) do if /I not "%%~nxF"=="music.cpp" set "SOURCES=!SOURCES! %%F"
+endlocal & set "SOURCES=%SOURCES%"
+set "CLFLAGS=/nologo /O2 /EHsc /MT /utf-8 /W3 /Brepro /D_CRT_SECURE_NO_WARNINGS /Isrc"
+cl %CLFLAGS% /std:c++20 /c /I"%VICEHOOK_SDK%\inc" /Fobuild\ src\music.cpp
+if errorlevel 1 goto fail
+cl %CLFLAGS% /MP /std:c++17 /LD /I"%VICEHOOK_SDK%\inc" /Fobuild\ %SOURCES% build\music.obj /link /Brepro /LIBPATH:"%VHLIBDIR%" ViceHook.lib user32.lib gdi32.lib winhttp.lib winmm.lib ole32.lib windowsapp.lib gdiplus.lib shell32.lib advapi32.lib /OUT:build\Zenix.asi
 if errorlevel 1 goto fail
 
 echo.
