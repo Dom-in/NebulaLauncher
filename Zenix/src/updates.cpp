@@ -137,7 +137,7 @@ struct Answer { int status = 0; std::string body, location; };
 
 // One HTTPS GET. Redirects aren't followed (the third source reads where it would go). False: no answer at all.
 bool get(const wchar_t* host, const wchar_t* path, Answer* out) {
-    static const std::wstring agent = util::toWide("Zenix/" KEROSENE_VERSION_STRING " (update check; https://github.com/lvblight/NebulaLauncher)");
+    static const std::wstring agent = util::toWide("Zenix/" KEROSENE_VERSION_STRING " (update check; https://github.com/nebulabeta/NebulaLauncher)");
     HINTERNET s = WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!s) s = WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);  // before Windows 8.1
     if (!s) return false;
@@ -178,7 +178,7 @@ HMODULE g_self = nullptr;
 DWORD WINAPI worker(void*) {
     struct Source { const wchar_t* host; const wchar_t* path; const char* name; bool redirect; };
     static const Source kSources[] = {
-        {L"api.github.com", L"/repos/lvblight/NebulaLauncher/releases/latest", "Nebula GitHub", false},
+        {L"api.github.com", L"/repos/nebulabeta/NebulaLauncher/releases/latest", "Nebula GitHub", false},
     };
     for (const Source& src : kSources) {
         Answer a;
@@ -235,7 +235,7 @@ void finish() {
               c > 0 ? "an update is out" : c == 0 ? "up to date" : "this build is newer");
     if (g_state == State::Outdated && !g_told) {
         g_told = true;
-        util::notify(i18n::tr("Zenix %s is out (you have v%s): update Nebula from github.com/lvblight/NebulaLauncher").c_str(),
+        util::notify(i18n::tr("Zenix %s is out (you have v%s): update Nebula from github.com/nebulabeta/NebulaLauncher").c_str(),
                      latestText().c_str(), KEROSENE_VERSION_STRING);
     }
 }

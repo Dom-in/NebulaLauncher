@@ -1,5 +1,9 @@
 # Kerosene changelog
 
+## 1.36.1 (2026-12-26)
+
+- The update check looks at Nebula's new address, `nebulabeta/NebulaLauncher`.
+
 ## 1.36.0 (2026-12-25)
 
 **Police Mode without the menu, played with the suspect.**

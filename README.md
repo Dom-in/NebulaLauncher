@@ -1,6 +1,6 @@
 # Nebula Launcher
 
-Site et téléchargement : https://lvblight.github.io/NebulaLauncher/
+Site et téléchargement : https://nebulabeta.github.io/NebulaLauncher/
 
 Lanceur Windows avec détection matérielle, profils graphiques, options HDR, alertes de performance, mise à jour contrôlée et menu Zenix. Il n'embarque aucun fichier du jeu, aucun moteur et aucune sauvegarde personnelle. Projet de fans indépendant, sans lien avec Rockstar Games ni Take-Two Interactive.
 
@@ -67,7 +67,7 @@ Sur Windows avec les assemblages de référence .NET Framework 4.8 (présents da
 
 ```powershell
     cmd /c "cd /d Zenix && build.bat < nul"
-    .\Build-Release.ps1 -Version 1.17.7 -Repository lvblight/NebulaLauncher -ViceHookPath Zenix\build\ViceHook.dll
+    .\Build-Release.ps1 -Version 1.17.7 -Repository nebulabeta/NebulaLauncher -ViceHookPath Zenix\build\ViceHook.dll
 ```
 
 La compilation crée `dist\NebulaLauncher.exe`, `dist\ZenixPackage.zip` et `dist\NebulaUpdate.json`. `ViceHook.dll` doit provenir du paquet Nebula Engine compatible publié et être vérifié par SHA-256; le workflow GitHub épingle sa source et contrôle l'empreinte.

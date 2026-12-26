@@ -15,6 +15,7 @@ using System.Web.Script.Serialization;
 internal static class NebulaLauncherHost
 {
     private const string DefaultManifestUrl = "__MANIFEST_URL__";
+    private const string OldManifestUrl = "https://github.com/lvblight/NebulaLauncher/releases/latest/download/NebulaUpdate.json";
     private const string ExpectedZenixPackageSha256 = "__ZENIX_PACKAGE_SHA256__";
 
     [STAThread]
@@ -287,6 +288,9 @@ internal static class NebulaLauncherHost
     {
         string feedFile = Path.Combine(localRoot, "update-feed.json");
         if (!File.Exists(feedFile))
+            File.WriteAllText(feedFile, "{\"manifestUrl\":\"" + DefaultManifestUrl + "\"}" + Environment.NewLine, new UTF8Encoding(false));
+        // Nebula moved to another GitHub account in 1.42.3: a feed still on the old default follows. Any other address is the user's own.
+        else if (File.ReadAllText(feedFile, Encoding.UTF8).IndexOf("\"" + OldManifestUrl + "\"", StringComparison.OrdinalIgnoreCase) >= 0)
             File.WriteAllText(feedFile, "{\"manifestUrl\":\"" + DefaultManifestUrl + "\"}" + Environment.NewLine, new UTF8Encoding(false));
         JavaScriptSerializer serializer = new JavaScriptSerializer();
         var feed = serializer.DeserializeObject(File.ReadAllText(feedFile, Encoding.UTF8)) as System.Collections.Generic.Dictionary<string, object>;

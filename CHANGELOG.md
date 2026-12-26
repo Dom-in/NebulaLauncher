@@ -1,5 +1,9 @@
 # Notes de version
 
+## 1.42.3 — Nebula change d'adresse
+
+- Nebula et son site sont maintenant sur `nebulabeta/NebulaLauncher`. Le launcher et Zenix y cherchent leurs mises à jour.
+
 ## 1.42.2 — Un seul moteur : Nebula Engine Beta
 
 - La page Moteurs ne propose plus que Nebula Engine Beta; les textes ne citent plus les anciennes versions.
