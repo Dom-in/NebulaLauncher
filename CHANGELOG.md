@@ -1,5 +1,14 @@
 # Notes de version
 
+## 1.43.0 — Nebula Engine Beta 1.7
+
+- **Moteur 1.7 :** il reprend les améliorations du moteur classique de Tequila 0.7.1. Textures plus rapides (surtout sur les processeurs Intel récents), envoi des données en avance sur NVIDIA, carte graphique mieux gardée éveillée derrière les menus, corrections pour la Ray Reconstruction, les mods et l'ultra-large.
+- **Mise à jour du moteur en un clic :** si tu as une version plus ancienne de Nebula Engine Beta, Nebula propose « Mettre à jour » à l'accueil et dans la page Moteur. Tes mods, tes réglages et tes shaders sont gardés. L'ancien fichier reste à côté, et revient tout seul si la mise à jour échoue.
+- **Nouvelles limites de FPS :** 80, 100, 144 et 240, avec le moteur 1.7.
+- **Images régulières (option, coupée par défaut) :** espace mieux les images quand la carte graphique est à fond. Peut baisser un peu les FPS.
+- **Préparation des shaders :** l'affichage en jeu montre la vitesse et le temps restant.
+- Pas encore essayé ni mesuré en jeu.
+
 ## 1.42.4 — Le moteur s'installe en un clic
 
 - Sur un PC sans moteur, Nebula l'affiche dès l'ouverture et dans la page Moteur, avec un bouton « Installer ». Un clic suffit : Nebula télécharge Nebula Engine Beta 1.6, vérifie chaque fichier, le range et le choisit.
