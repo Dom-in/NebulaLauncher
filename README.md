@@ -26,7 +26,7 @@ Pour publier une version, créez une publication GitHub avec un tag `vX.Y.Z`; Gi
 
 Le moteur est téléchargé seulement quand on clique sur **Installer** :
 
-- Nebula Engine Beta vient de la publication `moteur-1.7.0` de ce dépôt. C'est Tequila 0.6.0 (recompdev) modifié, avec les améliorations du moteur classique de Tequila 0.7.1, sous licence GPL-3.0-or-later. L'archive contient la licence, les crédits et nos changements de code (`SOURCE.md`).
+- Nebula Engine Beta vient de la publication `moteur-1.7.1` de ce dépôt. C'est Tequila 0.6.0 (recompdev) modifié, avec les améliorations du moteur classique de Tequila 0.7.1, sous licence GPL-3.0-or-later. L'archive contient la licence, les crédits et nos changements de code (`SOURCE.md`).
 - Les shaders viennent de la publication officielle de Tequila 0.6.0.
 - Les DLL de NVIDIA, AMD, Intel, Microsoft, SDL et MFG-Unlocker viennent de leurs auteurs. Nebula ne les redistribue pas.
 

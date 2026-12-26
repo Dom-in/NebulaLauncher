@@ -565,12 +565,12 @@ $script:MainEngineSha256 = @('B5E183CCB8464AD5032122DAA4F764005FCBEED386E035A134
 # What the « Installer le moteur » button gets: Nebula's own build with its licences and source changes, and the
 # shader files of Tequila 0.6.0 (the engine it is made from) at their author's. Both are pinned by SHA-256.
 $script:EnginePackage = [pscustomobject]@{
-    Version='1.7.0'; Folder='nebula-engine-1.7.0'
-    Url='https://github.com/nebulabeta/NebulaLauncher/releases/download/moteur-1.7.0/NebulaEngineBeta-1.7.0.zip'
-    Sha='63C27FAA3A41E105FE39ECE5BA1EAB35089A8A8CF90E6A1AE3109C8869754A40'
+    Version='1.7.1'; Folder='nebula-engine-1.7.1'
+    Url='https://github.com/nebulabeta/NebulaLauncher/releases/download/moteur-1.7.1/NebulaEngineBeta-1.7.1.zip'
+    Sha='88404F48B5E0DF941E36328CBA270289DE921A1F7CED78D84B387B324612AF69'
     BaseUrl='https://github.com/recompdev/tequila/releases/download/v0.6.0/tequila-win64.zip'
     BaseSha='08CF558593C71AF8E68F7EAAB64605A9005C1AC2500D3B6293F83D277940FEA6'
-    Card='{"name":"Nebula Engine Beta","version":"1.7.0","private":true,"note":"Version Beta, installée par Nebula.","sha256":"B5E183CCB8464AD5032122DAA4F764005FCBEED386E035A13481F93A88EE6839","env":[{"name":"LARP_RT_COMPACT_PREBUILT","value":"0","rtx":[20,30,40]}]}'
+    Card='{"name":"Nebula Engine Beta","version":"1.7.1","private":true,"note":"Version Beta, installée par Nebula.","sha256":"B5E183CCB8464AD5032122DAA4F764005FCBEED386E035A13481F93A88EE6839","env":[{"name":"LARP_RT_COMPACT_PREBUILT","value":"0","rtx":[20,30,40]},{"name":"LARP_PRELUDE_UPLOADS","value":"0"}]}'
 }
 # Complete engine folders in the usual places (three levels deep, a few seconds at most).
 function Find-EngineOnPc {
@@ -668,6 +668,9 @@ $script:EngineInstallWork = {
             $keep = Join-Path $UpdateOwn ('precedent-' + ([string]$about.version -replace '[^0-9A-Za-z.]','')); [void][IO.Directory]::CreateDirectory($keep)
             foreach ($f in 'vodka.exe','engine.json') { [IO.File]::Copy((Join-Path $UpdateOwn $f),(Join-Path $keep $f),$true) }
             foreach ($f in 'version','sha256','note') { $about | Add-Member -NotePropertyName $f -NotePropertyValue $new.$f -Force }
+            # The new version's switches, then those only this PC had.
+            $names = @($new.env | ForEach-Object { $_.name })
+            $about | Add-Member -NotePropertyName env -NotePropertyValue @(@($new.env) + @($about.env | Where-Object { $null -ne $_ -and $names -notcontains $_.name })) -Force
             try {
                 foreach ($folder in $UpdateOwn,([IO.Path]::GetDirectoryName($UpdateCore))) {
                     $exe = Join-Path $folder 'vodka.exe'; [IO.File]::Copy($fresh,($exe + '.next'),$true); [IO.File]::Replace(($exe + '.next'),$exe,[NullString]::Value)

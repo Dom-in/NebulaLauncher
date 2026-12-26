@@ -1,5 +1,11 @@
 # Notes de version
 
+## 1.43.1 — Nebula Engine Beta 1.7.1
+
+- **Correction de FPS :** sur la RTX 4060 où nous l'avons mesuré, le moteur 1.7.0 était 7 à 9 % plus lent que le 1.6. L'envoi des données en avance sur NVIDIA en était la cause : il est maintenant coupé. Le moteur 1.7.1 revient au niveau du 1.6, sans gain de FPS.
+- Mesuré à un seul endroit du jeu et sur une seule carte.
+- Si tu as le moteur 1.7.0 ou plus ancien, clique sur « Mettre à jour » à l'accueil. Tes mods, tes réglages et tes shaders sont gardés.
+
 ## 1.43.0 — Nebula Engine Beta 1.7
 
 - **Moteur 1.7 :** il reprend les améliorations du moteur classique de Tequila 0.7.1. Textures plus rapides (surtout sur les processeurs Intel récents), envoi des données en avance sur NVIDIA, carte graphique mieux gardée éveillée derrière les menus, corrections pour la Ray Reconstruction, les mods et l'ultra-large.
