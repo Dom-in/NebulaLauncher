@@ -3655,10 +3655,10 @@ function Get-OverlayScrollTemplate {
     }
     return $script:OverlayScroll
 }
-$script:NavTints = @{ home='#A98CFF'; engines='#4FD8E8'; graphics='#FF8AC6'; saves='#7BE0A3'; mods='#FFC46B'; tools='#8FB4FF' }
+$script:NavTints = @{ home='#A98CFF'; graphics='#FF8AC6'; saves='#7BE0A3'; mods='#FFC46B'; tools='#8FB4FF' }
 function Set-Page([string]$Name) {
     foreach($key in $script:NavButtons.Keys) {
-        $active = $key -eq $Name
+        $active = $key -eq $(if ($Name -eq 'engines') { 'tools' } else { $Name })
         $nb = $script:NavButtons[$key]
         $accent = $(if ($script:UiTheme -eq 'ember') { Get-UiColor '#FB923C' } else { Get-UiColor $script:NavTints[$key] })
         if ($active) {
@@ -3760,7 +3760,6 @@ function New-CinematicBackdrop($Session) {
     $facts=Txt (([string]$script:HardwareProfile.GpuName).Replace('NVIDIA ','') + '  ·  ' + [string]$script:HardwareProfile.VramGb + ' Go de VRAM  ·  ' + $profileLabel) 14 '#D8E0E9'; $facts.Margin=[System.Windows.Thickness]::new(0,10,0,0); [void]$copy.Children.Add($facts)
     $row=New-Object System.Windows.Controls.StackPanel; $row.Orientation='Horizontal'; $row.Margin=[System.Windows.Thickness]::new(0,22,0,0)
     $play=Button 'Jouer' { Start-GameDirect } $true; $play.FontSize=17; $play.Padding=[System.Windows.Thickness]::new(52,15,52,15); $play.Margin=[System.Windows.Thickness]::new(0,0,10,0); [void]$row.Children.Add($play)
-    $other=Button 'Voir le moteur' { Set-Page 'engines' }; $other.FontSize=14; $other.Padding=[System.Windows.Thickness]::new(22,14,22,14); $other.Margin=[System.Windows.Thickness]::new(0); [void]$row.Children.Add($other)
     [void]$copy.Children.Add($row)
     $stage=New-Object System.Windows.Controls.Grid; [void]$stage.Children.Add($layout); [void]$stage.Children.Add($copy)
     if ($null -ne $Session) {
@@ -6447,7 +6446,7 @@ try {
     $script:Window.FindName('MinBtn').Add_Click({$script:Window.WindowState='Minimized'})
     $script:Window.FindName('CloseBtn').Add_Click({$script:Window.Close()})
     $script:Window.FindName('HeaderDrag').Add_MouseLeftButtonDown({param($sender,$eventArgs) if($eventArgs.LeftButton -eq [System.Windows.Input.MouseButtonState]::Pressed){$script:Window.DragMove()}})
-    foreach($entry in @(@('home','ACCUEIL',[char]0xE80F),@('engines','MOTEUR',[char]0xEC4A),@('graphics','GRAPHIQUES',[char]0xE7F8),@('saves','SAUVEGARDES',[char]0xE74E),@('mods','MODS',[char]0xE943),@('tools','OUTILS',[char]0xE90F))) {
+    foreach($entry in @(@('home','ACCUEIL',[char]0xE80F),@('graphics','GRAPHIQUES',[char]0xE7F8),@('saves','SAUVEGARDES',[char]0xE74E),@('mods','MODS',[char]0xE943),@('tools','OUTILS',[char]0xE90F))) {
         $name=$entry[0]; $button=Button $entry[1] {}
         $navContent=New-Object System.Windows.Controls.StackPanel; $navContent.Orientation='Horizontal'
         $navIcon=New-Object System.Windows.Controls.TextBlock; $navIcon.Text=[string]$entry[2]; $navIcon.FontFamily=[System.Windows.Media.FontFamily]::new('Segoe MDL2 Assets'); $navIcon.FontSize=14; $navIcon.HorizontalAlignment='Center'; $navIcon.VerticalAlignment='Center'
