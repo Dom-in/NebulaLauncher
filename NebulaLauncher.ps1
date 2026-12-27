@@ -1612,7 +1612,6 @@ function Start-NebulaJob($Shell,[string]$Title,[string]$ReturnPage,[string]$Afte
         try {
             $result = (@($job.Shell.EndInvoke($job.Handle)) | ForEach-Object { [string]$_ }) -join [Environment]::NewLine
             if ($job.Shell.HadErrors -and $job.Shell.Streams.Error.Count -gt 0) { throw $job.Shell.Streams.Error[0].Exception }
-            if ($job.Page -eq 'graphics') { $script:HardwareProfile = Get-HardwareProfile }
             Write-NebulaLog ($job.Title + ' : ' + $result); Message ($job.Title + [Environment]::NewLine + $result + [Environment]::NewLine + $job.After) 'Nebula' 'Information'
         } catch { Write-NebulaLog ($job.Title + ' : échec ' + $_.Exception.Message); Message ($job.Title + ' : échec.' + [Environment]::NewLine + $_.Exception.Message) 'Nebula' 'Error' }
         finally { $job.Shell.Dispose() }
@@ -1666,22 +1665,12 @@ function Get-RuntimeOverview {
 
 # Installs the missing official runtimes with the engine's own get-runtimes.ps1 (its pins and signature checks).
 # Only components whose file is absent are passed: a file already there, even another version, is kept.
-function Install-MissingRuntimes([string[]]$Only = @(),[string]$ReturnPage = 'tools') {
+function Install-MissingRuntimes {
     if ($null -ne $script:RuntimeJob) { Message 'Un téléchargement est déjà en cours.' 'Runtimes' 'Information'; return }
     if ((Get-GameProcess).Count -gt 0) { Message 'Ferme le jeu avant d''installer des runtimes.' 'Runtimes' 'Warning'; return }
     $script:RuntimeStatusCache = @{}
-    $missing = @(Get-RuntimeOverview | Where-Object { $_.Official -and $_.Wanted -and $_.State -eq 'absent' -and ($Only.Count -eq 0 -or $_.Id -in $Only) } | ForEach-Object Id)
-    if ($Only -contains 'Streamline' -and $missing -notcontains 'Streamline') {
-        $streamlineDir = Join-Path $script:CoreRoot 'streamline'
-        foreach ($name in @('sl.common.dll','sl.dlss_g.dll','sl.reflex.dll','sl.pcl.dll','nvngx_dlssg.dll')) {
-            if (-not (Test-Path -LiteralPath (Join-Path $streamlineDir $name) -PathType Leaf)) { $missing += 'Streamline'; break }
-        }
-    }
-    if ($missing.Count -eq 0) {
-        if ($Only.Count -gt 0) { Message 'Les composants DLSS sont déjà présents. Choisis DLSS dans Upscaler et le générateur d''images dans Graphiques.' 'DLSS' 'Information' }
-        else { Message 'Tous les runtimes utiles à ta carte sont déjà là.' 'Runtimes' 'Information' }
-        return
-    }
+    $missing = @(Get-RuntimeOverview | Where-Object { $_.Official -and $_.Wanted -and $_.State -eq 'absent' } | ForEach-Object Id)
+    if ($missing.Count -eq 0) { Message 'Tous les runtimes utiles à ta carte sont déjà là.' 'Runtimes' 'Information'; return }
     $scriptPath = Join-Path $script:CoreRoot 'scripts\get-runtimes.ps1'
     if (-not (Test-Path -LiteralPath $scriptPath -PathType Leaf)) { Message 'scripts\get-runtimes.ps1 manque dans le dossier Nebula Engine. Rien n''a été installé.' 'Runtimes' 'Warning'; return }
     $answer = [System.Windows.MessageBox]::Show($script:Window,('Installer depuis leurs éditeurs (NVIDIA, AMD, Intel, Microsoft, SDL) : ' + ($missing -join ', ') + ' ?' + [Environment]::NewLine + 'Nebula utilise le script officiel de Nebula Engine, qui vérifie chaque fichier (SHA-256 et signature). Seuls les runtimes absents sont installés.'),'Runtimes Nebula Engine',[System.Windows.MessageBoxButton]::YesNo,[System.Windows.MessageBoxImage]::Question)
@@ -1693,7 +1682,7 @@ function Install-MissingRuntimes([string[]]$Only = @(),[string]$ReturnPage = 'to
         $out = & ([scriptblock]::Create($ScriptText)) -Destination $Destination -Components $Components 6>&1
         ($out | ForEach-Object { [string]$_ }) -join [Environment]::NewLine
     }).AddArgument([IO.File]::ReadAllText($scriptPath)).AddArgument($script:CoreRoot).AddArgument([string[]]$missing)
-    Start-NebulaJob $ps ('Runtimes : ' + ($missing -join ', ')) $ReturnPage ''
+    Start-NebulaJob $ps ('Runtimes : ' + ($missing -join ', ')) 'tools' ''
     Message ('Installation de ' + ($missing -join ', ') + ' lancée en arrière-plan.') 'Runtimes' 'Information'
 }
 
@@ -4861,12 +4850,6 @@ function Page-Graphics {
     [void]$l.Children.Add((Section 'RENDU / NETTETÉ' 'Taille de sortie, upscaler et modèle DLSS.'))
     [void]$l.Children.Add((ComboRow 'console' 'Profil console' ('Profil actuellement enregistré : ' + [string]$script:Config.launch.console + '. Series S est la référence testée par Nebula Engine.') @(@('Series S','series-s'),@('Series X','series-x'))))
     [void]$l.Children.Add((ComboRow 'resolution' 'Résolution de sortie' 'Avec Ultrawide activé, Nebula Engine utilise la taille de l''écran. Une sortie plus grande que l''écran coûte sans rendre l''image plus nette.' @(@('Auto / Default','default'),@('1080p  •  1920×1080','1920x1080'),@('1440p  •  2560×1440','2560x1440'),@('UW 1440p  •  3440×1440','3440x1440'),@('4K  •  3840×2160','3840x2160'))))
-    if ($script:HardwareProfile.IsNvidiaRtx) {
-        $dlssInstall = Button 'INSTALLER DLSS' { Install-MissingRuntimes -Only @('DLSS','DLSSRR','Streamline') -ReturnPage 'graphics' } $true
-        $dlssInstall.Margin=[System.Windows.Thickness]::new(0,4,0,10); $dlssInstall.HorizontalAlignment='Left'
-        [void]$l.Children.Add($dlssInstall)
-        [void]$l.Children.Add((Txt 'Installe DLSS, Ray Reconstruction et Streamline si nécessaire. Choisis ensuite DLSS et la génération d''images dans les réglages ci-dessous.' 10 '#A8B7C6'))
-    }
     $upscalerOptions = New-Object 'System.Collections.Generic.List[object]'
     if ($script:HardwareProfile.IsNvidiaRtx -and $script:HardwareProfile.HasDlss) { [void]$upscalerOptions.Add(@('DLSS','dlss')) }
     if ($script:HardwareProfile.HasFsr) { [void]$upscalerOptions.Add(@('FSR','fsr')) }
