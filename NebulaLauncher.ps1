@@ -6371,9 +6371,10 @@ try {
           </Border>
           <ContentControl x:Name="PageHost" Grid.Row="1" ClipToBounds="True"/>
           <Grid Grid.Row="2" Margin="30,0,28,0">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <TextBlock x:Name="FooterFacts" Foreground="#A3A0B4" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-            <TextBlock x:Name="StatusText" Grid.Column="1" Text="Nebula prêt" Foreground="#BDBACD" FontSize="11.5" VerticalAlignment="Center" Margin="16,0,0,0"/>
+            <TextBlock x:Name="CreatorCredit" Grid.Column="1" Text="MADE BY ZENIXDI" Foreground="#B8A2FF" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="16,0,0,0"/>
+            <TextBlock x:Name="StatusText" Grid.Column="2" Text="Nebula prêt" Foreground="#BDBACD" FontSize="11.5" VerticalAlignment="Center" Margin="16,0,0,0"/>
           </Grid>
         </Grid>
       </Grid>
