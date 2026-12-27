@@ -3,23 +3,23 @@
    Laisse url vide ("") et le bouton affiche « Téléchargement indisponible ». */
 window.NEBULA = {
   nom: "Nebula Launcher",
-  version: "1.43.2",
+  version: "1.43.3",
   depot: "https://github.com/nebulabeta/NebulaLauncher",
   // Avant cette heure, les boutons du .exe sont bloqués. Mets "" pour ouvrir tout de suite.
   ouverture: "2026-12-25T23:50:00+01:00",
   telechargements: [
     {
       nom: "Nebula Launcher",
-      description: "Le launcher complet dans un seul fichier, avec le bouton Installer DLSS dans Graphiques.",
+      description: "Le launcher complet dans un seul fichier, avec de nouveaux styles et un bouton Discord.",
       fichier: "NebulaLauncher.exe",
-      url: "https://github.com/nebulabeta/NebulaLauncher/releases/download/v1.43.2/NebulaLauncher.exe",
-      version: "1.43.2",
+      url: "https://github.com/nebulabeta/NebulaLauncher/releases/download/v1.43.3/NebulaLauncher.exe",
+      version: "1.43.3",
       taille: "31,4 Mo",
       systeme: "Windows",
-      sha256: "95a558e83510dd8ec2d1febe4ab12a3789ca148a6e98388682a6728d60345d0b"
+      sha256: "1816204c349bf40b6a3cb5428b14771fb521b1d415e58b6d2c6d690d3fc76748"
     }
   ],
-  source: "https://github.com/nebulabeta/NebulaLauncher/archive/refs/tags/v1.43.2.zip",
+  source: "https://github.com/nebulabeta/NebulaLauncher/archive/refs/tags/v1.43.3.zip",
   captures: {
     accueil:    { image: "assets/accueil",    legende: "L'accueil reconnaît ta carte graphique et propose trois façons de jouer." },
     graphiques: { image: "assets/graphiques", legende: "Cinq profils calculés pour ta carte et ton écran. Rien n'est écrit avant « Appliquer »." },
