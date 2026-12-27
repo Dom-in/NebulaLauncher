@@ -2319,9 +2319,20 @@ function Get-GameProcess {
 }
 
 $script:UiThemePath = Join-Path $script:AppDataPath 'ui-theme.txt'
-$script:UiTheme = 'hologramme'
-try { if (Test-Path -LiteralPath $script:UiThemePath) { $savedTheme = ([IO.File]::ReadAllText($script:UiThemePath)).Trim(); if ($savedTheme -in @('ember','hologramme')) { $script:UiTheme = $savedTheme } } } catch { }
+$script:UiStyles = [ordered]@{
+    'hologramme' = 'Nebula Violet • Planète'
+    'ember' = 'Ember • Sobre'
+    'ocean' = 'Océan • Cyan'
+    'rose' = 'Rose • Néon'
+    'emeraude' = 'Émeraude • Jade'
+    'minuit' = 'Minuit • Bleu'
+}
+$script:UiStyle = 'hologramme'
+try { if (Test-Path -LiteralPath $script:UiThemePath) { $savedTheme = ([IO.File]::ReadAllText($script:UiThemePath)).Trim(); if ($script:UiStyles.Contains($savedTheme)) { $script:UiStyle = $savedTheme } } } catch { }
+$script:UiTheme = if ($script:UiStyle -eq 'ember') { 'ember' } else { 'hologramme' }
 $script:ThemeCache = @{}
+$script:PaletteCache = @{}
+$script:PaletteTargets = @{ ocean=188.0; rose=326.0; emeraude=158.0; minuit=218.0 }
 
 # Ember palette, from the engine 0.7.6 launcher/src/theme.css ("ember"): warm neutrals (hue 30) and accent #F97316.
 # Status colours (green, yellow, red) keep their meaning and are not changed.
@@ -2354,7 +2365,7 @@ function ThemeColor([int[]]$Argb) {
     if ($script:UiTheme -ne 'ember') { return $c }
     return [System.Windows.Media.Color]([System.Windows.Media.ColorConverter]::ConvertFromString((Convert-ThemeColor $c.ToString())))
 }
-function Convert-NebulaAccent([string]$Color) {
+function Convert-NebulaAccentBase([string]$Color) {
     if ($script:UiTheme -ne 'hologramme' -or [string]::IsNullOrWhiteSpace($Color) -or $Color[0] -ne '#') { return $Color }
     $hex = $Color.Substring(1)
     if ($hex.Length -eq 8) { $alpha = $hex.Substring(0,2); $hex = $hex.Substring(2) } elseif ($hex.Length -eq 6) { $alpha = '' } else { return $Color }
@@ -2370,6 +2381,33 @@ function Convert-NebulaAccent([string]$Color) {
     $nh = 256.0; $c = (1 - [Math]::Abs(2 * $l - 1)) * $s; $x = $c * (1 - [Math]::Abs((($nh / 60) % 2) - 1)); $m = $l - $c / 2
     if ($nh -lt 300) { $rgb = @($x,0,$c) } else { $rgb = @($c,0,$x) }
     return '#' + $alpha + (($rgb | ForEach-Object { '{0:X2}' -f [int][Math]::Round(([double]$_ + $m) * 255) }) -join '')
+}
+# Recolour violet accents while retaining alpha, text and status colours.
+function Convert-LauncherPalette([string]$Color) {
+    if (-not $script:PaletteTargets.ContainsKey($script:UiStyle) -or [string]::IsNullOrWhiteSpace($Color) -or $Color[0] -ne '#') { return $Color }
+    if ($script:PaletteCache.ContainsKey($Color)) { return $script:PaletteCache[$Color] }
+    $hex = $Color.Substring(1); $alpha = ''
+    if ($hex.Length -eq 8) { $alpha = $hex.Substring(0,2); $hex = $hex.Substring(2) } elseif ($hex.Length -ne 6) { return $Color }
+    $r = [Convert]::ToInt32($hex.Substring(0,2),16) / 255.0
+    $g = [Convert]::ToInt32($hex.Substring(2,2),16) / 255.0
+    $b = [Convert]::ToInt32($hex.Substring(4,2),16) / 255.0
+    $max = [Math]::Max($r,[Math]::Max($g,$b)); $min = [Math]::Min($r,[Math]::Min($g,$b)); $d = $max - $min
+    if ($d -lt 0.025) { return $Color }
+    if ($max -eq $r) { $h = (($g - $b) / $d) % 6 } elseif ($max -eq $g) { $h = ($b - $r) / $d + 2 } else { $h = ($r - $g) / $d + 4 }
+    $h *= 60; if ($h -lt 0) { $h += 360 }
+    if ($h -lt 235 -or $h -gt 300) { return $Color }
+    $h = (($h + $script:PaletteTargets[$script:UiStyle] - 256.0 + 360.0) % 360.0) / 60.0
+    $x = $d * (1 - [Math]::Abs(($h % 2) - 1)); $m = $max - $d
+    $rgb = switch ([int][Math]::Floor($h)) {
+        0 { @($d,$x,0.0) } 1 { @($x,$d,0.0) } 2 { @(0.0,$d,$x) }
+        3 { @(0.0,$x,$d) } 4 { @($x,0.0,$d) } default { @($d,0.0,$x) }
+    }
+    $result = '#' + $alpha + (($rgb | ForEach-Object { '{0:X2}' -f [int][Math]::Round(([double]$_ + $m) * 255) }) -join '')
+    $script:PaletteCache[$Color] = $result
+    return $result
+}
+function Convert-NebulaAccent([string]$Color) {
+    return (Convert-LauncherPalette (Convert-NebulaAccentBase $Color))
 }
 function Convert-ThemeXaml([string]$Xaml) {
     if ($script:UiTheme -eq 'hologramme') { return [regex]::Replace($Xaml,'#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6})\b',{ param($m) Convert-NebulaAccent $m.Value.ToUpperInvariant() }) }
@@ -2388,10 +2426,12 @@ function Convert-MainWindowXaml([string]$Xaml) {
         $Xaml = $Xaml.Replace($pair[0],$pair[1])
     }
     return $Xaml.Replace('CornerRadius="2,8,2,8"','CornerRadius="6"')
-}function Set-UiTheme([string]$Theme) {
+}
+function Set-UiTheme([string]$Theme) {
+    if (-not $script:UiStyles.Contains($Theme)) { return }
     New-Item -ItemType Directory -Path $script:AppDataPath -Force | Out-Null
     [IO.File]::WriteAllText($script:UiThemePath,$Theme,$script:Utf8NoBom)
-    [void][System.Windows.MessageBox]::Show(('Thème « ' + $(if ($Theme -eq 'ember') { 'Ember sobre' } else { 'Nebula Violet • Planète' }) + ' » enregistré. Il s''affiche au prochain démarrage de Nebula.'),'Nebula Launcher','OK','Information')
+    [void][System.Windows.MessageBox]::Show(('Thème « ' + $script:UiStyles[$Theme] + ' » enregistré. Il s''affiche au prochain démarrage de Nebula.'),'Nebula Launcher','OK','Information')
 }
 
 $script:ColorMap = @{
@@ -2464,7 +2504,7 @@ function Get-TextBrush([string]$Color,[double]$Size,[string]$Weight) {
     if ($d -lt 0.14 -or ($violet -and $sat -lt 0.45)) { $hex = $(if ($l -ge 0.86) { '#F5F4FA' } elseif ($l -ge 0.72) { '#CBC9D6' } else { '#A19FB0' }) }
     elseif ($violet) { $hex = $(if ($Weight -ne 'Normal' -and $Size -ge 12) { '#F5F4FA' } else { '#B8A2FF' }) }
     else { return $b }
-    return (New-Object System.Windows.Media.BrushConverter).ConvertFromString($hex)
+    return (New-Object System.Windows.Media.BrushConverter).ConvertFromString((Convert-LauncherPalette $hex))
 }
 
 function Txt([string]$Text,[double]$Size=13,[string]$Color='#E5EDF5',[string]$Weight='Normal') {
@@ -3236,7 +3276,7 @@ function Set-Page([string]$Name) {
     foreach($key in $script:NavButtons.Keys) {
         $active = $key -eq $Name
         $nb = $script:NavButtons[$key]
-        $accent = $(if ($script:UiTheme -eq 'ember') { Get-UiColor '#FB923C' } else { [System.Windows.Media.ColorConverter]::ConvertFromString($script:NavTints[$key]) })
+        $accent = $(if ($script:UiTheme -eq 'ember') { Get-UiColor '#FB923C' } else { Get-UiColor $script:NavTints[$key] })
         if ($active) {
             $lit = [System.Windows.Media.LinearGradientBrush]::new([System.Windows.Media.Color]::FromArgb(92,$accent.R,$accent.G,$accent.B),[System.Windows.Media.Color]::FromArgb(14,$accent.R,$accent.G,$accent.B),[System.Windows.Point]::new(0,0),[System.Windows.Point]::new(1,0))
             $lit.Freeze(); $nb.Background = $lit
@@ -3767,7 +3807,10 @@ function Section([string]$Title,[string]$Subtitle) {
 # DLSS 5 panel and the compatibility card. Everything below reads the real controls and files; nothing here
 # writes a setting by itself (the existing « Appliquer » still does, after its backup).
 # ---------------------------------------------------------------------------------------------------------
-function Get-UiColor([string]$Hex) { return [System.Windows.Media.Color]([System.Windows.Media.ColorConverter]::ConvertFromString($Hex)) }
+function Get-UiColor([string]$Hex) {
+    if ($script:UiStyle -notin @('hologramme','ember')) { $Hex = Convert-NebulaAccent $Hex }
+    return [System.Windows.Media.Color]([System.Windows.Media.ColorConverter]::ConvertFromString($Hex))
+}
 function Get-UiTint([string]$Hex,[int]$Alpha) { $c = Get-UiColor $Hex; return [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb($Alpha,$c.R,$c.G,$c.B)) }
 
 function Set-Chip($Chip,[string]$Text,[string]$Color) {
@@ -3785,7 +3828,7 @@ function New-Chip([string]$Text,[string]$Color='#FDBA74',[double]$Size=9.5) {
     $b.Child = $t; Set-Chip $b $Text $Color
     return $b
 }
-function Get-UiAccent { if ($script:UiTheme -eq 'ember') { return '#FB923C' } return '#A879FF' }
+function Get-UiAccent { if ($script:UiTheme -eq 'ember') { return '#FB923C' }; return (Convert-LauncherPalette '#A879FF') }
 # A raised card: lit from above, darker underneath, with a thicker lower edge.
 function New-CardFill([string]$Color,[int]$Top=58,[int]$Bottom=16) {
     $c = Get-UiColor $Color
@@ -5698,10 +5741,14 @@ function Page-Tools {
     $photoPanel.Child=$pp; [void]$script:Stack.Children.Add($photoPanel)
     $themePanel=Panel 20; $tp=New-Object System.Windows.Controls.StackPanel
     [void]$tp.Children.Add((Txt 'APPARENCE DU LAUNCHER' 15 '#F0F5F9' 'SemiBold'))
-    [void]$tp.Children.Add((Txt ('Thème actuel : ' + $(if ($script:UiTheme -eq 'ember') { 'Ember, le style sombre du launcher Nebula Engine' } else { 'Nebula Violet : planète, lueurs violettes et interface spatiale' }) + '. Le changement s''affiche au prochain démarrage de Nebula; il ne touche à aucun réglage du jeu.') 10 '#A8B7C6'))
+    [void]$tp.Children.Add((Txt ('Thème actuel : ' + $script:UiStyles[$script:UiStyle] + '. Le style s''applique au prochain démarrage de Nebula et ne modifie aucun réglage du jeu.') 10 '#A8B7C6'))
     $themeButtons=New-Object System.Windows.Controls.WrapPanel
-    [void]$themeButtons.Children.Add((Button 'EMBER • SOBRE' { Set-UiTheme 'ember' } ($script:UiTheme -eq 'ember')))
-    [void]$themeButtons.Children.Add((Button 'NEBULA VIOLET • PLANÈTE' { Set-UiTheme 'hologramme' } ($script:UiTheme -ne 'ember')))
+    [void]$themeButtons.Children.Add((Button 'EMBER • SOBRE' { Set-UiTheme 'ember' } ($script:UiStyle -eq 'ember')))
+    [void]$themeButtons.Children.Add((Button 'NEBULA VIOLET • PLANÈTE' { Set-UiTheme 'hologramme' } ($script:UiStyle -eq 'hologramme')))
+    [void]$themeButtons.Children.Add((Button 'OCÉAN • CYAN' { Set-UiTheme 'ocean' } ($script:UiStyle -eq 'ocean')))
+    [void]$themeButtons.Children.Add((Button 'ROSE • NÉON' { Set-UiTheme 'rose' } ($script:UiStyle -eq 'rose')))
+    [void]$themeButtons.Children.Add((Button 'ÉMERAUDE • JADE' { Set-UiTheme 'emeraude' } ($script:UiStyle -eq 'emeraude')))
+    [void]$themeButtons.Children.Add((Button 'MINUIT • BLEU' { Set-UiTheme 'minuit' } ($script:UiStyle -eq 'minuit')))
     [void]$tp.Children.Add($themeButtons)
     $themePanel.Child=$tp; [void]$script:Stack.Children.Add($themePanel)
     $rtPanel=Panel 20; $rt=New-Object System.Windows.Controls.StackPanel
@@ -5883,6 +5930,19 @@ try {
             <Grid Margin="30,0,12,0">
               <TextBlock x:Name="HeaderState" Text="Nebula Engine" Foreground="#BDBACD" FontSize="12.5" VerticalAlignment="Center"/>
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button x:Name="DiscordBtn" Content="Discord" ToolTip="Ouvrir le serveur Discord" Width="92" Height="30" Margin="0,0,12,0" Background="#5865F2" Foreground="#FFFFFF" BorderThickness="0" FontSize="13" FontWeight="SemiBold">
+                  <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                      <Border x:Name="DiscordBorder" Background="{TemplateBinding Background}" CornerRadius="15" Padding="12,0">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Border>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="DiscordBorder" Property="Opacity" Value="0.82"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="DiscordBorder" Property="Opacity" Value="0.65"/></Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Button.Template>
+                </Button>
                 <Button x:Name="MinBtn" Content="&#xE921;" ToolTip="Réduire" FontFamily="Segoe MDL2 Assets" Width="40" Height="32" Margin="0,0,4,0" Background="Transparent" Foreground="#CBC9D6" BorderBrush="Transparent" BorderThickness="0" FontSize="10"/>
                 <Button x:Name="CloseBtn" Content="&#xE8BB;" ToolTip="Fermer" FontFamily="Segoe MDL2 Assets" Width="40" Height="32" Background="Transparent" Foreground="#CBC9D6" BorderBrush="Transparent" BorderThickness="0" FontSize="10"/>
               </StackPanel>
@@ -5956,6 +6016,10 @@ try {
         [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($heroImage,[System.Windows.Media.BitmapScalingMode]::HighQuality)
     }
     $navStack=$script:Window.FindName('NavStack')
+    $script:Window.FindName('DiscordBtn').Add_Click({
+        try { Start-Process 'https://discord.gg/raoulmass' -ErrorAction Stop }
+        catch { Message 'Impossible d''ouvrir le lien Discord.' 'Discord' 'Warning' }
+    })
     $script:Window.FindName('MinBtn').Add_Click({$script:Window.WindowState='Minimized'})
     $script:Window.FindName('CloseBtn').Add_Click({$script:Window.Close()})
     $script:Window.FindName('HeaderDrag').Add_MouseLeftButtonDown({param($sender,$eventArgs) if($eventArgs.LeftButton -eq [System.Windows.Input.MouseButtonState]::Pressed){$script:Window.DragMove()}})
