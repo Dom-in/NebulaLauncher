@@ -31,6 +31,267 @@ $script:ConfigBackupPath = Join-Path $script:AppDataPath 'config-backups'
 $script:SaveBackupPath = Join-Path $script:AppDataPath 'save-backups'
 $script:LogPath = Join-Path $script:AppDataPath 'logs'
 $script:Utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+# Launcher language. French remains the default. Translations affect display text only.
+$script:UiLanguagePath = Join-Path $script:AppDataPath 'ui-language.txt'
+$script:UiLanguage = 'fr'
+try {
+    if (Test-Path -LiteralPath $script:UiLanguagePath -PathType Leaf) {
+        $savedLanguage = ([IO.File]::ReadAllText($script:UiLanguagePath)).Trim()
+        if ($savedLanguage -in @('fr','en','es','ru')) { $script:UiLanguage = $savedLanguage }
+    }
+} catch { }
+$script:UiTranslations = @{}
+$translationRows = @'
+[
+["Accueil", "Home", "Inicio", "Главная"],
+["Moteur", "Engine", "Motor", "Движок"],
+["Graphiques", "Graphics", "Gráficos", "Графика"],
+["Sauvegardes", "Saves", "Partidas guardadas", "Сохранения"],
+["Mods", "Mods", "Mods", "Моды"],
+["Outils", "Tools", "Herramientas", "Инструменты"],
+["Jouer", "Play", "Jugar", "Играть"],
+["Réglages", "Settings", "Ajustes", "Настройки"],
+["Paramètres", "Settings", "Configuración", "Параметры"],
+["Langue du launcher", "Launcher language", "Idioma del launcher", "Язык лаунчера"],
+["Faire un don", "Donate", "Donar", "Поддержать"],
+["Don", "Donate", "Donar", "Донат"],
+["Apparence du launcher", "Launcher appearance", "Apariencia del launcher", "Оформление лаунчера"],
+["Choisir le moteur", "Choose engine", "Elegir motor", "Выбрать движок"],
+["Plus tard", "Later", "Más tarde", "Позже"],
+["Utiliser l'autre moteur", "Use the other engine", "Usar el otro motor", "Использовать другой движок"],
+["J'ai déjà un moteur", "I already have an engine", "Ya tengo un motor", "У меня уже есть движок"],
+["Utiliser ce moteur", "Use this engine", "Usar este motor", "Использовать этот движок"],
+["Oui", "Yes", "Sí", "Да"],
+["Non", "No", "No", "Нет"],
+["Retirer", "Remove", "Quitar", "Удалить"],
+["Voir le moteur", "View engine", "Ver motor", "Посмотреть движок"],
+["Ouvrir le Gestionnaire des tâches", "Open Task Manager", "Abrir el Administrador de tareas", "Открыть диспетчер задач"],
+["Remettre le réglage", "Restore setting", "Restaurar ajuste", "Восстановить настройку"],
+["OUVRIR LES PARAMÈTRES D'APPARITION", "Open display settings", "Abrir ajustes de pantalla", "Открыть настройки экрана"],
+["OUVRIR LES PARAMÈTRES D'AFFICHAGE", "Open display settings", "Abrir ajustes de pantalla", "Открыть настройки экрана"],
+["GRAPHISMES DLSS 5 + FPS", "DLSS 5 graphics + FPS", "Gráficos DLSS 5 + FPS", "Графика DLSS 5 + FPS"],
+["REVENIR À MES RÉGLAGES D'AVANT", "Restore previous settings", "Restaurar ajustes anteriores", "Вернуть прежние настройки"],
+["INSTALLER CE QUI MANQUE", "Install missing components", "Instalar componentes faltantes", "Установить недостающие компоненты"],
+["REMETTRE LE RAY TRACING (MATÉRIEL)", "Restore hardware ray tracing", "Restaurar ray tracing por hardware", "Вернуть аппаратную трассировку лучей"],
+["RÉPARER LES SHADERS Nebula Engine", "Repair Nebula Engine shaders", "Reparar shaders de Nebula Engine", "Восстановить шейдеры Nebula Engine"],
+["CONVERTIR DANS LE FICHIER", "Convert in file", "Convertir en el archivo", "Преобразовать в файле"],
+["PROFIL DLSS 5 VISIBLE (MODÈLE 50 %)", "Visible DLSS 5 profile (50% model)", "Perfil DLSS 5 visible (modelo 50 %)", "Профиль DLSS 5 (модель 50 %)"],
+["PROFIL ESSAI DLSS 5 (MODÈLE 25 %)", "DLSS 5 test profile (25% model)", "Perfil de prueba DLSS 5 (modelo 25 %)", "Тестовый профиль DLSS 5 (модель 25 %)"],
+["INSTALLER DLSS 5 (NEURAL RENDERING)", "Install DLSS 5 (Neural Rendering)", "Instalar DLSS 5 (Neural Rendering)", "Установить DLSS 5 (Neural Rendering)"],
+["ENREGISTRER CE PROFIL", "Save this profile", "Guardar este perfil", "Сохранить профиль"],
+["AJUSTER POUR TENIR EN VRAM", "Adjust to fit VRAM", "Ajustar a la VRAM disponible", "Подогнать под объём VRAM"],
+["ANNULER L'AJUSTEMENT", "Undo adjustment", "Deshacer ajuste", "Отменить подстройку"],
+["INSTALLER DLSS", "Install DLSS", "Instalar DLSS", "Установить DLSS"],
+["APPLIQUER AU PROCHAIN LANCEMENT", "Apply on next launch", "Aplicar al próximo inicio", "Применить при следующем запуске"],
+["RESTAURER LES DÉFAUTS GRAPHIQUES", "Restore graphics defaults", "Restaurar gráficos predeterminados", "Вернуть стандартную графику"],
+["APPLIQUER & LANCER LE JEU", "Apply & launch game", "Aplicar y abrir el juego", "Применить и запустить игру"],
+["CRÉER UNE SAUVEGARDE", "Create a backup", "Crear una copia", "Создать резервную копию"],
+["RESTAURER LE POINT CHOISI", "Restore selected point", "Restaurar punto elegido", "Восстановить выбранную точку"],
+["OUVRIR LES ARCHIVES", "Open archives", "Abrir archivos", "Открыть архивы"],
+["INSTALLER / METTRE À JOUR ZENIX", "Install / update Zenix", "Instalar / actualizar Zenix", "Установить / обновить Zenix"],
+["OUVRIR LE DOSSIER MODS Nebula Engine", "Open Nebula Engine mods folder", "Abrir carpeta de mods de Nebula Engine", "Открыть папку модов Nebula Engine"],
+["CHOISIR…", "Choose…", "Elegir…", "Выбрать…"],
+["ACTUALISER LA LISTE", "Refresh list", "Actualizar lista", "Обновить список"],
+["OUVRIR LE DOSSIER MODS", "Open mods folder", "Abrir carpeta de mods", "Открыть папку модов"],
+["ENREGISTRER", "Save", "Guardar", "Сохранить"],
+["OUVRIR MES PHOTOS", "Open my photos", "Abrir mis fotos", "Открыть мои фото"],
+["INSTALLER LES RUNTIMES MANQUANTS", "Install missing runtimes", "Instalar componentes faltantes", "Установить недостающие компоненты"],
+["REVÉRIFIER", "Check again", "Volver a comprobar", "Проверить снова"],
+["UTILISER LE DOSSIER DU LAUNCHER Nebula Engine", "Use Nebula Engine launcher folder", "Usar carpeta del launcher Nebula Engine", "Использовать папку лаунчера Nebula Engine"],
+["OUVRIR LES JOURNAUX", "Open logs", "Abrir registros", "Открыть журналы"],
+["LANCER LE JEU DIRECT", "Launch game directly", "Iniciar juego directamente", "Запустить игру"],
+["CONFIGURATION / PRÉSETS", "CONFIGURATION / PRESETS", "CONFIGURACIÓN / PRESETS", "КОНФИГУРАЦИЯ / ПРОФИЛИ"],
+["PROGRESSION / RESTORE POINTS", "PROGRESSION / RESTORE POINTS", "PROGRESO / PUNTOS DE RESTAURACIÓN", "ПРОГРЕСС / ТОЧКИ ВОССТАНОВЛЕНИЯ"],
+["MODS / ZENIX", "MODS / ZENIX", "MODS / ZENIX", "МОДЫ / ZENIX"],
+["TOOLS / RUNTIME", "TOOLS / RUNTIME", "HERRAMIENTAS / RUNTIME", "ИНСТРУМЕНТЫ / RUNTIME"],
+["MFG-UNLOCKER  •  MULTI FRAME GENERATION", "MFG-UNLOCKER  •  MULTI FRAME GENERATION", "MFG-UNLOCKER  •  MULTI FRAME GENERATION", "MFG-UNLOCKER  •  MULTI FRAME GENERATION"],
+["DLSS 5  •  NEURAL RENDERING", "DLSS 5  •  NEURAL RENDERING", "DLSS 5  •  NEURAL RENDERING", "DLSS 5  •  NEURAL RENDERING"],
+["COMPATIBILITÉ DE TA CONFIGURATION", "Configuration compatibility", "Compatibilidad de tu configuración", "Совместимость конфигурации"],
+["PROFILS ADAPTÉS À TON PC", "Profiles for your PC", "Perfiles para tu PC", "Профили для вашего ПК"],
+["ÉCRAN ET HDR", "Display and HDR", "Pantalla y HDR", "Экран и HDR"],
+["RENDU / NETTETÉ", "Rendering / sharpness", "Renderizado / nitidez", "Рендеринг / резкость"],
+["FLUIDITÉ / MONDE", "Smoothness / world", "Fluidez / mundo", "Плавность / мир"],
+["MOTEUR : IMAGE ET DLSS 5", "Engine: image and DLSS 5", "Motor: imagen y DLSS 5", "Движок: изображение и DLSS 5"],
+["MANETTE DUALSENSE", "DualSense controller", "Mando DualSense", "Контроллер DualSense"],
+["FLOUS ET EFFETS D'ÉCRAN", "Blur and screen effects", "Desenfoque y efectos de pantalla", "Размытие и эффекты экрана"],
+["RÉGLAGES INTERNES DU JEU (AVANCÉ)", "Internal game settings (advanced)", "Ajustes internos del juego (avanzado)", "Внутренние настройки игры (расширенные)"],
+["MOTEUR Nebula Engine", "Nebula Engine", "Nebula Engine", "Движок Nebula Engine"],
+["Multiplicateur MFG-Unlocker", "MFG-Unlocker multiplier", "Multiplicador MFG-Unlocker", "Множитель MFG-Unlocker"],
+["Rendu DLSS 5", "DLSS 5 rendering", "Renderizado DLSS 5", "Рендеринг DLSS 5"],
+["Profil console", "Console profile", "Perfil de consola", "Профиль консоли"],
+["Résolution de sortie", "Output resolution", "Resolución de salida", "Выходное разрешение"],
+["Upscaler", "Upscaler", "Escalador", "Масштабирование"],
+["Mode DLSS / FSR", "DLSS / FSR mode", "Modo DLSS / FSR", "Режим DLSS / FSR"],
+["DLSS — modèle", "DLSS model", "Modelo DLSS", "Модель DLSS"],
+["Netteté après upscaling", "Post-upscaling sharpness", "Nitidez tras escalado", "Резкость после масштабирования"],
+["Filtre de netteté DLSS", "DLSS sharpening filter", "Filtro de nitidez DLSS", "Фильтр резкости DLSS"],
+["Netteté des textures sous DLSS / FSR", "Texture sharpness under DLSS / FSR", "Nitidez de texturas con DLSS / FSR", "Резкость текстур с DLSS / FSR"],
+["Filtrage des textures", "Texture filtering", "Filtrado de texturas", "Фильтрация текстур"],
+["Ray Reconstruction (DLSS-RR)", "Ray Reconstruction (DLSS-RR)", "Ray Reconstruction (DLSS-RR)", "Реконструкция лучей (DLSS-RR)"],
+["Résolution du rendu neuronal", "Neural rendering resolution", "Resolución de renderizado neuronal", "Разрешение нейронного рендеринга"],
+["Portée du Frame Warp", "Frame Warp reach", "Alcance de Frame Warp", "Дальность Frame Warp"],
+["Textures", "Textures", "Texturas", "Текстуры"],
+["Fenêtre", "Window", "Ventana", "Окно"],
+["Sortie HDR10", "HDR10 output", "Salida HDR10", "Вывод HDR10"],
+["HDR : luminosité de crête", "HDR peak brightness", "Brillo máximo HDR", "Пиковая яркость HDR"],
+["HDR : luminosité générale", "HDR brightness", "Brillo general HDR", "Общая яркость HDR"],
+["HDR : niveau des noirs", "HDR black level", "Nivel de negros HDR", "Уровень чёрного HDR"],
+["HDR : luminosité du HUD", "HDR HUD brightness", "Brillo del HUD HDR", "Яркость HUD в HDR"],
+["Champ de vision 1re personne", "First-person field of view", "Campo de visión en primera persona", "Угол обзора от первого лица"],
+["Générateur d'images", "Frame generator", "Generador de imágenes", "Генератор кадров"],
+["Plafond de FPS natifs", "Native FPS limit", "Límite de FPS nativos", "Лимит нативных FPS"],
+["Distance de dessin", "Draw distance", "Distancia de dibujado", "Дальность прорисовки"],
+["Densité de foule", "Crowd density", "Densidad de multitudes", "Плотность толпы"],
+["Densité du trafic", "Traffic density", "Densidad del tráfico", "Плотность трафика"],
+["Réserve VRAM pour les autres programmes", "VRAM reserved for other programs", "VRAM reservada para otros programas", "Резерв VRAM для других программ"],
+["Priorité du jeu (Nebula)", "Game priority (Nebula)", "Prioridad del juego (Nebula)", "Приоритет игры (Nebula)"],
+["Distance des détails d'objets", "Object detail distance", "Distancia de detalle de objetos", "Дальность детализации объектов"],
+["Distance de l'herbe", "Grass distance", "Distancia del césped", "Дальность прорисовки травы"],
+["Workers de rendu", "Render workers", "Hilos de renderizado", "Потоки рендеринга"],
+["Préparation shaders / pipelines", "Shader / pipeline preparation", "Preparación de shaders / pipelines", "Подготовка шейдеров / конвейеров"],
+["Météo", "Weather", "Clima", "Погода"],
+["Mode du HUD F9 au lancement", "F9 HUD mode on launch", "Modo del HUD F9 al iniciar", "Режим HUD F9 при запуске"],
+["Manette PlayStation — lecture", "PlayStation controller input", "Entrada del mando PlayStation", "Ввод контроллера PlayStation"],
+["Alertes de performance (F11)", "Performance alerts (F11)", "Alertas de rendimiento (F11)", "Оповещения о производительности (F11)"],
+["Taille du HUD F9", "F9 HUD size", "Tamaño del HUD F9", "Размер HUD F9"],
+["FICHIERS ACTIFS", "Active files", "Archivos activos", "Активные файлы"],
+["DOSSIER DE DONNÉES (RÉGLAGES + SAUVEGARDES)", "Data folder (settings + saves)", "Carpeta de datos (ajustes + partidas)", "Папка данных (настройки и сохранения)"],
+["Nebula prêt", "Nebula ready", "Nebula listo", "Nebula готов"],
+["Jeu fermé", "Game closed", "Juego cerrado", "Игра закрыта"],
+["Menu Zenix", "Zenix menu", "Menú Zenix", "Меню Zenix"],
+["Perfs Zenix", "Zenix performance", "Rendimiento Zenix", "Производительность Zenix"],
+["Réduire", "Minimize", "Minimizar", "Свернуть"],
+["Fermer", "Close", "Cerrar", "Закрыть"],
+["Ouvrir le serveur Discord", "Open Discord server", "Abrir servidor de Discord", "Открыть сервер Discord"],
+["Auto / Default", "Auto / Default", "Auto / Predeterminado", "Авто / По умолчанию"],
+["Économie", "Economy", "Ahorro", "Экономия"],
+["Performances", "Performance", "Rendimiento", "Производительность"],
+["Équilibré", "Balanced", "Equilibrado", "Сбалансированный"],
+["Qualité", "Quality", "Calidad", "Качество"],
+["Qualité max", "Max quality", "Calidad máxima", "Макс. качество"],
+["Désactivé", "Disabled", "Desactivado", "Выключено"],
+["Activé", "Enabled", "Activado", "Включено"],
+["Par défaut", "Default", "Predeterminado", "По умолчанию"],
+["Faible", "Low", "Bajo", "Низкий"],
+["Moyen", "Medium", "Medio", "Средний"],
+["Élevé", "High", "Alto", "Высокий"],
+["Outils & chemins", "Tools & paths", "Herramientas y rutas", "Инструменты и пути"],
+["Nebula installe, met à jour et vérifie le moteur et ses composants depuis cette page.", "Install, update and check the engine and its components here.", "Instala, actualiza y comprueba el motor y sus componentes aquí.", "Устанавливайте, обновляйте и проверяйте движок и его компоненты на этой странице."],
+["Tes sauvegardes, à lʼabri.", "Your saves, protected.", "Tus partidas, protegidas.", "Ваши сохранения под защитой."],
+["Archives locales du dossier de progression Nebula Engine.", "Local archives of the Nebula Engine progress folder.", "Archivos locales de la carpeta de progreso de Nebula Engine.", "Локальные архивы папки прогресса Nebula Engine."],
+["Tes mods, sous contrôle.", "Your mods, under control.", "Tus mods, bajo control.", "Ваши моды под контролем."],
+["Nebula installe Zenix comme menu autonome en jeu, indépendant de Menyoo.", "Nebula installs Zenix as a standalone in-game menu, independent of Menyoo.", "Nebula instala Zenix como menú independiente dentro del juego, separado de Menyoo.", "Nebula устанавливает Zenix как отдельное игровое меню, независимое от Menyoo."],
+["Utilisé en ce moment", "Currently in use", "En uso ahora", "Сейчас используется"],
+["Un autre programme ralentit ton PC", "Another program is slowing your PC", "Otro programa ralentiza tu PC", "Другая программа замедляет ПК"],
+["Une nouvelle mise à jour est disponible. Voulez-vous la faire ?", "An update is available. Install it?", "Hay una actualización disponible. ¿Instalarla?", "Доступно обновление. Установить?"],
+["La mise à jour n'a pas pu être téléchargée.", "The update could not be downloaded.", "No se pudo descargar la actualización.", "Не удалось загрузить обновление."],
+["Vérifie ta connexion. Ta version actuelle n'a pas changé.", "Check your connection. Your current version has not changed.", "Comprueba tu conexión. Tu versión actual no ha cambiado.", "Проверьте соединение. Текущая версия не изменилась."],
+["Téléchargement...", "Downloading...", "Descargando...", "Загрузка..."],
+["Un réglage NVIDIA anti-crash a disparu", "An NVIDIA crash-prevention setting is missing", "Falta un ajuste de prevención de fallos de NVIDIA", "Отсутствует настройка NVIDIA для предотвращения сбоев"],
+["TON ÉCRAN N'EST PAS À SA RÉSOLUTION", "Your display is not at its native resolution", "Tu pantalla no está en su resolución nativa", "Экран работает не в родном разрешении"],
+["RUNTIMES MANQUANTS POUR TA CARTE", "Runtimes missing for your card", "Faltan componentes para tu tarjeta", "Не хватает компонентов для видеокарты"],
+["VÉRIFICATION AVANT LANCEMENT", "Pre-launch check", "Comprobación antes de iniciar", "Проверка перед запуском"],
+["SHADERS OPTIMISÉS DE Nebula Engine INCOMPLETS", "Nebula Engine optimized shaders are incomplete", "Shaders optimizados de Nebula Engine incompletos", "Оптимизированные шейдеры Nebula Engine неполны"],
+["NEBULA CONVERTIT CE QUE Nebula Engine IGNORERAIT", "Nebula converts settings the engine would ignore", "Nebula convierte ajustes que el motor ignoraría", "Nebula преобразует настройки, которые движок проигнорирует"],
+["TAILLE DU MODÈLE (la sortie reste à la taille de l'écran)", "Model size (output remains at display size)", "Tamaño del modelo (la salida mantiene el tamaño de pantalla)", "Размер модели (вывод остаётся в размере экрана)"],
+["VALEURS QUE Nebula Engine IGNORERAIT • CONVERTIES PAR NEBULA", "Values the engine would ignore • converted by Nebula", "Valores que el motor ignoraría • convertidos por Nebula", "Значения, которые движок проигнорирует • преобразованы Nebula"],
+["FICHIER DE RÉGLAGES VALIDE", "Settings file valid", "Archivo de ajustes válido", "Файл настроек действителен"],
+["PROFILS ENREGISTRÉS", "Saved profiles", "Perfiles guardados", "Сохранённые профили"],
+["PROFILS SPÉCIAUX", "Special profiles", "Perfiles especiales", "Специальные профили"],
+["GARDE-FOU VRAM • ESTIMATION EN DIRECT", "VRAM guard • live estimate", "Control de VRAM • estimación en directo", "Контроль VRAM • оценка в реальном времени"],
+["TOUCHES EN JEU (VÉRIFIÉES DANS LE CODE)", "In-game keys (verified in code)", "Teclas del juego (verificadas en el código)", "Клавиши в игре (проверены в коде)"],
+["POINTS DE RESTAURATION", "Restore points", "Puntos de restauración", "Точки восстановления"],
+["ZENIX · MODE HISTOIRE", "Zenix · story mode", "Zenix · modo historia", "Zenix · сюжетный режим"],
+["DOSSIER MODS Nebula Engine", "Nebula Engine mods folder", "Carpeta de mods de Nebula Engine", "Папка модов Nebula Engine"],
+["Dossier de mods externe optionnel", "Optional external mods folder", "Carpeta externa de mods opcional", "Дополнительная внешняя папка модов"],
+["PROFIL MATÉRIEL DÉTECTÉ", "Detected hardware profile", "Perfil de hardware detectado", "Обнаруженный профиль оборудования"],
+["MONITEUR EN DIRECT", "Live monitor", "Monitor en directo", "Монитор в реальном времени"],
+["Lecture…", "Reading…", "Leyendo…", "Чтение…"],
+["MODE PHOTO (Nebula Engine Beta)", "Photo mode (Nebula Engine Beta)", "Modo foto (Nebula Engine Beta)", "Фоторежим (Nebula Engine Beta)"],
+["RUNTIMES : TOUS LES DLSS, FSR, XESS ET LE RESTE", "Runtimes: DLSS, FSR, XeSS and more", "Componentes: DLSS, FSR, XeSS y más", "Компоненты: DLSS, FSR, XeSS и другие"],
+["PRÉ-VÉRIFICATION DE LANCEMENT", "Launch pre-check", "Verificación previa al inicio", "Предварительная проверка запуска"],
+["TOUCHES EN JEU", "In-game keys", "Teclas del juego", "Клавиши в игре"],
+["EMBER • SOBRE", "Ember • minimal", "Ember • sobrio", "Ember • сдержанный"],
+["NEBULA VIOLET • PLANÈTE", "Nebula Violet • planet", "Nebula Violeta • planeta", "Nebula Violet • планета"],
+["OCÉAN • CYAN", "Ocean • cyan", "Océano • cian", "Океан • голубой"],
+["ROSE • NÉON", "Rose • neon", "Rosa • neón", "Розовый • неон"],
+["ÉMERAUDE • JADE", "Emerald • jade", "Esmeralda • jade", "Изумруд • нефрит"],
+["MINUIT • BLEU", "Midnight • blue", "Medianoche • azul", "Полночь • синий"],
+["Le style s'applique au prochain démarrage de Nebula.", "The style applies next time Nebula starts.", "El estilo se aplica al reiniciar Nebula.", "Стиль применяется при следующем запуске Nebula."],
+["Avec Ultrawide activé, Nebula Engine utilise la taille de l'écran. Une sortie plus grande que l'écran coûte sans rendre l'image plus nette.", "With Ultrawide enabled, Nebula Engine uses your display size. A larger output costs performance without making the image sharper.", "Con Ultrawide activado, Nebula Engine usa el tamaño de la pantalla. Una salida mayor consume rendimiento sin mejorar la nitidez.", "При включённом Ultrawide Nebula Engine использует размер экрана. Более высокое разрешение снижает производительность без повышения резкости."],
+["Modèles du SDK DLSS 310.x installé. M et L (transformer 2e génération) sont les plus nets; RTX 40/50 les exécutent en FP8. K est plus léger sur RTX 20/30.", "Models from the installed DLSS 310.x SDK. M and L (second-generation transformer) are sharpest; RTX 40/50 run them in FP8. K is lighter on RTX 20/30.", "Modelos del SDK DLSS 310.x instalado. M y L (transformer de segunda generación) son los más nítidos; RTX 40/50 los ejecutan en FP8. K consume menos en RTX 20/30.", "Модели установленного SDK DLSS 310.x. M и L (трансформер второго поколения) наиболее резкие; RTX 40/50 используют FP8. K легче для RTX 20/30."],
+["AMD RCAS/CAS sous DLSS, RCAS sous FSR. 0.3 retire le léger voile du DLSS sans halos.", "AMD RCAS/CAS with DLSS, RCAS with FSR. 0.3 removes mild DLSS haze without halos.", "AMD RCAS/CAS con DLSS, RCAS con FSR. 0.3 elimina el ligero velo de DLSS sin halos.", "AMD RCAS/CAS с DLSS, RCAS с FSR. Значение 0.3 убирает лёгкую дымку DLSS без ореолов."],
+["RCAS : anti-halo et débruitage (conseillé). CAS : micro-contraste plus marqué. NIS : filtre de NVIDIA.", "RCAS: anti-halo and denoising (recommended). CAS: stronger microcontrast. NIS: NVIDIA filter.", "RCAS: antiaureolas y reducción de ruido (recomendado). CAS: mayor microcontraste. NIS: filtro de NVIDIA.", "RCAS: подавление ореолов и шума (рекомендуется). CAS: усиленный микроконтраст. NIS: фильтр NVIDIA."],
+["Taille du modèle : plus grand = effet DLSS 5 plus visible (éclairage, matières, peau), plus de travail GPU et de VRAM. La sortie reste à la même taille. Voir le panneau DLSS 5 plus bas.", "Model size: larger makes DLSS 5 more visible (lighting, materials, skin), using more GPU power and VRAM. Output size stays the same. See the DLSS 5 panel below.", "Tamaño del modelo: uno mayor hace más visible DLSS 5 (iluminación, materiales, piel) y usa más GPU y VRAM. La salida mantiene su tamaño. Consulta el panel DLSS 5 inferior.", "Размер модели: большее значение усиливает DLSS 5 (освещение, материалы, кожа) и требует больше ресурсов GPU и VRAM. Размер вывода не меняется. См. панель DLSS 5 ниже."],
+["Degrés que Frame Warp peut tourner une image. 1,9° = le noyau le plus propre de NVIDIA; au-dessus, plus de traînées sur les bords.", "Maximum rotation per frame for Frame Warp. 1.9° uses NVIDIA's cleanest kernel; higher values can cause more edge smearing.", "Rotación máxima por imagen de Frame Warp. 1,9° usa el núcleo más limpio de NVIDIA; valores mayores pueden dejar estelas en los bordes.", "Максимальный поворот кадра в Frame Warp. 1,9° использует наиболее чистое ядро NVIDIA; выше возможны шлейфы по краям."],
+["Matériel : ombres et éclairage RT du jeu (défaut Nebula Engine). Désactivé (LARP_RT=off) : DÉCONSEILLÉ. Nebula Engine prévient que le jeu compte sur son ray tracing pour l'éclairage : coupé, les intérieurs deviennent noirs avec des points blancs et le bloom brûle tout. Pris en compte au lancement.", "Hardware: the game's RT shadows and lighting (Nebula Engine default). Disabled (LARP_RT=off) is NOT recommended. The engine warns that the game relies on ray tracing for lighting. Turning it off can make interiors black with white spots and excessive bloom. Applied at launch.", "Hardware: sombras e iluminación RT del juego (predeterminado de Nebula Engine). Desactivado (LARP_RT=off): NO recomendado. El motor advierte que el juego depende del ray tracing para iluminar. Al desactivarlo, los interiores pueden quedar negros con puntos blancos y exceso de bloom. Se aplica al iniciar.", "Аппаратная: RT-тени и освещение игры (по умолчанию в Nebula Engine). Отключение (LARP_RT=off) НЕ рекомендуется. Движок предупреждает, что игра зависит от трассировки для освещения. Без неё интерьеры могут стать чёрными с белыми точками и сильным свечением. Применяется при запуске."],
+["Chaque niveau en moins retire environ les trois quarts de la mémoire des textures proches (doc Nebula Engine). Sur 8 Go en 1440p : 1 niveau en moins évite les textures tardives.", "Each step down removes about three quarters of nearby texture memory (Nebula Engine documentation). On 8 GB at 1440p, one step down helps prevent late textures.", "Cada nivel inferior reduce aproximadamente tres cuartas partes de la memoria de texturas cercanas (documentación de Nebula Engine). Con 8 GB a 1440p, bajar un nivel ayuda a evitar texturas tardías.", "Каждое снижение уровня убирает около трёх четвертей памяти ближних текстур (документация Nebula Engine). При 8 ГБ и 1440p снижение на один уровень помогает избежать поздней загрузки текстур."],
+["Sans bordure : Direct Flip et Alt+Tab instantané. Alt+Entrée bascule en jeu.", "Borderless: Direct Flip and instant Alt+Tab. Alt+Enter toggles in game.", "Sin bordes: Direct Flip y Alt+Tab instantáneo. Alt+Enter cambia el modo en el juego.", "Без рамки: Direct Flip и мгновенный Alt+Tab. Alt+Enter переключает режим в игре."],
+["Uniquement avec un écran HDR et le HDR Windows activé.", "Requires an HDR display and Windows HDR enabled.", "Requiere pantalla HDR y HDR de Windows activado.", "Нужны HDR-дисплей и включённый HDR в Windows."],
+["Luminosité de toute l'image sous la crête. 50 = valeur du jeu.", "Brightness of the entire image below the peak. 50 = game default.", "Brillo de toda la imagen por debajo del pico. 50 = valor del juego.", "Яркость всего изображения ниже пика. 50 = значение игры."],
+["Plus bas = noirs plus profonds. 50 = valeur du jeu.", "Lower means deeper blacks. 50 = game default.", "Menor valor = negros más profundos. 50 = valor del juego.", "Ниже — более глубокий чёрный. 50 = значение игры."],
+["Luminosité de l'interface, des menus et des HUD F9/F10.", "Brightness of the interface, menus and F9/F10 HUDs.", "Brillo de la interfaz, menús y HUD F9/F10.", "Яркость интерфейса, меню и HUD F9/F10."],
+["Réduit la latence. Boost garde aussi la carte à sa fréquence maximale.", "Reduces latency. Boost also keeps the GPU at its maximum clock.", "Reduce la latencia. Boost también mantiene la GPU a su frecuencia máxima.", "Снижает задержку. Boost также удерживает максимальную частоту GPU."],
+["De 0 % à 150 % dans Nebula Engine. Moins de PNJ = moins de charge CPU (IA et rendu); plus = ville plus vivante.", "From 0% to 150% in Nebula Engine. Fewer NPCs reduce CPU load (AI and rendering); more makes the city livelier.", "De 0 % a 150 % en Nebula Engine. Menos PNJ reducen la carga de CPU (IA y renderizado); más hacen la ciudad más viva.", "От 0 до 150 % в Nebula Engine. Меньше NPC — ниже нагрузка на CPU (ИИ и рендеринг), больше — живее город."],
+["De 0 % à 150 %. Moins de véhicules simulés = trajets plus fluides en ville.", "From 0% to 150%. Fewer simulated vehicles mean smoother city driving.", "De 0 % a 150 %. Menos vehículos simulados permiten circular con más fluidez.", "От 0 до 150 %. Меньше машин в симуляции — плавнее поездки по городу."],
+["Distance d'affichage du détail de l'herbe.", "Distance at which grass detail is displayed.", "Distancia a la que se muestran los detalles del césped.", "Дальность отображения деталей травы."],
+["F9 passe de l'un à l'autre en jeu.", "F9 switches between them in game.", "F9 alterna entre ellos en el juego.", "F9 переключает режимы в игре."],
+["Option de Nebula Engine Beta : agrandit ou réduit le HUD F9 et son texte.", "Nebula Engine Beta option: enlarges or shrinks the F9 HUD and its text.", "Opción de Nebula Engine Beta: amplía o reduce el HUD F9 y su texto.", "Опция Nebula Engine Beta: увеличивает или уменьшает HUD F9 и его текст."],
+["Glace • Pâle", "Ice • Pale", "Hielo • Pálido", "Лёд • Бледный"],
+["Lagon • Turquoise", "Lagoon • Turquoise", "Laguna • Turquesa", "Лагуна • Бирюза"],
+["Menthe • Fraîche", "Mint • Fresh", "Menta • Fresca", "Мята • Свежий"],
+["Sauge • Douce", "Sage • Soft", "Salvia • Suave", "Шалфей • Мягкий"],
+["Citron • Clair", "Lemon • Light", "Limón • Claro", "Лимон • Светлый"],
+["Ambre • Doré", "Amber • Gold", "Ámbar • Dorado", "Янтарь • Золотой"],
+["Corail • Doux", "Coral • Soft", "Coral • Suave", "Коралл • Мягкий"],
+["Carmin • Vif", "Carmine • Bright", "Carmín • Vivo", "Кармин • Яркий"],
+["Magenta • Néon", "Magenta • Neon", "Magenta • Neón", "Маджента • Неон"],
+["Lavande • Pastel", "Lavender • Pastel", "Lavanda • Pastel", "Лаванда • Пастель"],
+["Indigo • Profond", "Indigo • Deep", "Índigo • Profundo", "Индиго • Глубокий"],
+["Acier • Clair", "Steel • Light", "Acero • Claro", "Сталь • Светлый"],
+["Saphir • Vif", "Sapphire • Bright", "Zafiro • Vivo", "Сапфир • Яркий"],
+["Glacier • Froid", "Glacier • Cold", "Glaciar • Frío", "Ледник • Холодный"],
+["Jade • Sombre", "Jade • Dark", "Jade • Oscuro", "Нефрит • Тёмный"],
+["Forêt • Profonde", "Forest • Deep", "Bosque • Profundo", "Лес • Глубокий"],
+["Mousse • Olive", "Moss • Olive", "Musgo • Oliva", "Мох • Оливковый"],
+["Or • Antique", "Gold • Antique", "Oro • Antiguo", "Золото • Античный"],
+["Cuivre • Chaud", "Copper • Warm", "Cobre • Cálido", "Медь • Тёплый"],
+["Braise • Sombre", "Ember Red • Dark", "Brasa • Oscura", "Угли • Тёмный"],
+["Framboise • Nuit", "Raspberry • Night", "Frambuesa • Noche", "Малина • Ночь"],
+["Orchidée • Vive", "Orchid • Bright", "Orquídea • Viva", "Орхидея • Яркий"],
+["Brume • Lavande", "Mist • Lavender", "Niebla • Lavanda", "Туман • Лаванда"],
+["Polaire • Givré", "Polar • Frost", "Polar • Helado", "Полярный • Иней"],
+["Style actuel", "Current style", "Estilo actual", "Текущий стиль"],
+["Appliquer le style", "Apply style", "Aplicar estilo", "Применить стиль"],
+["Le lien de don est indisponible.", "Donation link unavailable.", "Enlace de donación no disponible.", "Ссылка для пожертвований недоступна."]
+]
+'@ | ConvertFrom-Json
+foreach ($row in $translationRows) {
+    $key = ([string]$row[0]).Replace([char]0x2019,[char]0x27).Replace([char]0x02BC,[char]0x27)
+    $script:UiTranslations[$key] = @{ en=[string]$row[1]; es=[string]$row[2]; ru=[string]$row[3] }
+}
+function Get-UiTranslation([string]$Text) {
+    if ($script:UiLanguage -eq 'fr' -or [string]::IsNullOrWhiteSpace($Text)) { return $Text }
+    $key = $Text.Replace([char]0x2019,[char]0x27).Replace([char]0x02BC,[char]0x27)
+    if ($script:UiTranslations.ContainsKey($key)) { return $script:UiTranslations[$key][$script:UiLanguage] }
+    return $Text
+}
+function Set-UiLanguage([string]$Language) {
+    if ($Language -notin @('fr','en','es','ru')) { return }
+    New-Item -ItemType Directory -Path $script:AppDataPath -Force | Out-Null
+    [IO.File]::WriteAllText($script:UiLanguagePath,$Language,$script:Utf8NoBom)
+    $notice = @{ fr='La langue sera appliquée au prochain démarrage de Nebula.'; en='The language will apply next time Nebula starts.'; es='El idioma se aplicará al reiniciar Nebula.'; ru='Язык изменится при следующем запуске Nebula.' }
+    [void][System.Windows.MessageBox]::Show($notice[$Language],'Nebula Launcher','OK','Information')
+}
+$script:DonationUrl = 'https://paypal.me/zenixdi'
+function Open-NebulaDonation {
+    if ([string]::IsNullOrWhiteSpace($script:DonationUrl)) {
+        Message 'Le lien de don est indisponible.' 'Don' 'Information'; return
+    }
+    try { Start-Process $script:DonationUrl -ErrorAction Stop }
+    catch { Message 'Impossible d''ouvrir le lien de don.' 'Don' 'Warning' }
+}
+
 $script:Controls = @{}
 $script:ZenixPackageSha256 = '__ZENIX_PACKAGE_SHA256__'
 $script:ZenixAsiSha256 = '__ZENIX_ASI_SHA256__'
@@ -2326,13 +2587,127 @@ $script:UiStyles = [ordered]@{
     'rose' = 'Rose • Néon'
     'emeraude' = 'Émeraude • Jade'
     'minuit' = 'Minuit • Bleu'
+    'glace' = 'Glace • Pâle'
+    'lagon' = 'Lagon • Turquoise'
+    'menthe' = 'Menthe • Fraîche'
+    'sauge' = 'Sauge • Douce'
+    'citron' = 'Citron • Clair'
+    'ambre' = 'Ambre • Doré'
+    'corail' = 'Corail • Doux'
+    'carmin' = 'Carmin • Vif'
+    'magenta' = 'Magenta • Néon'
+    'lavande' = 'Lavande • Pastel'
+    'indigo' = 'Indigo • Profond'
+    'acier' = 'Acier • Clair'
+    'saphir' = 'Saphir • Vif'
+    'glacier' = 'Glacier • Froid'
+    'jade' = 'Jade • Sombre'
+    'foret' = 'Forêt • Profonde'
+    'mousse' = 'Mousse • Olive'
+    'or' = 'Or • Antique'
+    'cuivre' = 'Cuivre • Chaud'
+    'braise' = 'Braise • Sombre'
+    'framboise' = 'Framboise • Nuit'
+    'orchidee' = 'Orchidée • Vive'
+    'brume' = 'Brume • Lavande'
+    'polaire' = 'Polaire • Givré'
 }
 $script:UiStyle = 'hologramme'
 try { if (Test-Path -LiteralPath $script:UiThemePath) { $savedTheme = ([IO.File]::ReadAllText($script:UiThemePath)).Trim(); if ($script:UiStyles.Contains($savedTheme)) { $script:UiStyle = $savedTheme } } } catch { }
 $script:UiTheme = if ($script:UiStyle -eq 'ember') { 'ember' } else { 'hologramme' }
 $script:ThemeCache = @{}
 $script:PaletteCache = @{}
-$script:PaletteTargets = @{ ocean=188.0; rose=326.0; emeraude=158.0; minuit=218.0 }
+$script:PaletteTargets = @{
+    ocean=188.0
+    rose=326.0
+    emeraude=158.0
+    minuit=218.0
+    glace=200.0
+    lagon=172.0
+    menthe=145.0
+    sauge=112.0
+    citron=67.0
+    ambre=39.0
+    corail=15.0
+    carmin=350.0
+    magenta=304.0
+    lavande=270.0
+    indigo=244.0
+    acier=210.0
+    saphir=230.0
+    glacier=195.0
+    jade=165.0
+    foret=133.0
+    mousse=95.0
+    or=48.0
+    cuivre=26.0
+    braise=5.0
+    framboise=340.0
+    orchidee=286.0
+    brume=255.0
+    polaire=185.0
+}
+$script:PaletteTones = @{
+    ocean='vivid'
+    rose='vivid'
+    emeraude='vivid'
+    minuit='vivid'
+    glace='soft'
+    lagon='soft'
+    menthe='soft'
+    sauge='soft'
+    citron='soft'
+    ambre='vivid'
+    corail='soft'
+    carmin='vivid'
+    magenta='vivid'
+    lavande='soft'
+    indigo='deep'
+    acier='soft'
+    saphir='vivid'
+    glacier='deep'
+    jade='deep'
+    foret='deep'
+    mousse='deep'
+    or='deep'
+    cuivre='deep'
+    braise='deep'
+    framboise='deep'
+    orchidee='vivid'
+    brume='soft'
+    polaire='soft'
+}
+$script:StyleSwatches = @{
+    hologramme='#A879FF'; ember='#F97316'
+    ocean='#26E2FF'
+    rose='#FF26A1'
+    emeraude='#26FFB0'
+    minuit='#2676FF'
+    glace='#70CCFA'
+    lagon='#70FAE8'
+    menthe='#70FAAA'
+    sauge='#83FA70'
+    citron='#EAFA70'
+    ambre='#FFB326'
+    corail='#FA9370'
+    carmin='#FF264A'
+    magenta='#FF26F1'
+    lavande='#B570FA'
+    indigo='#3127C2'
+    acier='#70B5FA'
+    saphir='#264AFF'
+    glacier='#279BC2'
+    jade='#27C29B'
+    foret='#27C248'
+    mousse='#67C227'
+    or='#C2A327'
+    cuivre='#C26A27'
+    braise='#C23427'
+    framboise='#C2275A'
+    orchidee='#CC26FF'
+    brume='#9370FA'
+    polaire='#70EEFA'
+}
 
 # Ember palette, from the engine 0.7.6 launcher/src/theme.css ("ember"): warm neutrals (hue 30) and accent #F97316.
 # Status colours (green, yellow, red) keep their meaning and are not changed.
@@ -2397,6 +2772,10 @@ function Convert-LauncherPalette([string]$Color) {
     $h *= 60; if ($h -lt 0) { $h += 360 }
     if ($h -lt 235 -or $h -gt 300) { return $Color }
     $h = (($h + $script:PaletteTargets[$script:UiStyle] - 256.0 + 360.0) % 360.0) / 60.0
+    $tone = $script:PaletteTones[$script:UiStyle]
+    if ($tone -eq 'soft') { $d *= 0.66; if ($max -gt 0.35) { $max += (1 - $max) * 0.18 } }
+    elseif ($tone -eq 'deep') { $d *= 0.86; if ($max -gt 0.35) { $max *= 0.82 } }
+    $d = [Math]::Min($d,$max)
     $x = $d * (1 - [Math]::Abs(($h % 2) - 1)); $m = $max - $d
     $rgb = switch ([int][Math]::Floor($h)) {
         0 { @($d,$x,0.0) } 1 { @($x,$d,0.0) } 2 { @(0.0,$d,$x) }
@@ -2420,6 +2799,15 @@ function Convert-ThemeXaml([string]$Xaml) {
 # Main window in Ember: only the accent and background colours are swapped (a full conversion of this window
 # left white patches over the background picture in WPF; pages and controls are converted by Convert-ThemeXaml).
 function Convert-MainWindowXaml([string]$Xaml) {
+    if ($script:UiLanguage -ne 'fr') {
+        $Xaml = [regex]::Replace($Xaml,'(Text|ToolTip|Title)="([^"]*)"',{
+            param($m)
+            $value = Get-UiTranslation $m.Groups[2].Value
+            if ($value -ceq $m.Groups[2].Value) { return $m.Value }
+            $value = $value.Replace('&','&amp;').Replace('"','&quot;').Replace('<','&lt;').Replace('>','&gt;')
+            return $m.Groups[1].Value + '="' + $value + '"'
+        })
+    }
     if ($script:UiTheme -eq 'hologramme') { return [regex]::Replace($Xaml,'#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6})\b',{ param($m) Convert-NebulaAccent $m.Value.ToUpperInvariant() }) }
     if ($script:UiTheme -ne 'ember') { return $Xaml }
     foreach ($pair in @(@('39F0FF','F97316'),@('8B6CFF','EA580C'),@('8CF6FF','FDBA74'),@('5FD9EA','FB923C'),@('7FCFDD','FB923C'),@('4FA9BA','C2410C'),@('E6FBFF','F5F2EE'),@('F3FDFF','F5F2EE'),@('03050B','0C0B0A'),@('03060D','0C0B0A'),@('061424','141210'),@('110A26','1C1917'),@('03070F','0C0B0A'),@('10082A','141210'),@('102A3A','1C1917'),@('1B2230','1C1917'),@('344158','433B35'),@('382735','2A1D18'),@('604456','5A3A2A'))) {
@@ -2431,7 +2819,13 @@ function Set-UiTheme([string]$Theme) {
     if (-not $script:UiStyles.Contains($Theme)) { return }
     New-Item -ItemType Directory -Path $script:AppDataPath -Force | Out-Null
     [IO.File]::WriteAllText($script:UiThemePath,$Theme,$script:Utf8NoBom)
-    [void][System.Windows.MessageBox]::Show(('Thème « ' + $script:UiStyles[$Theme] + ' » enregistré. Il s''affiche au prochain démarrage de Nebula.'),'Nebula Launcher','OK','Information')
+    $notice = @{
+        fr='Style enregistré. Il s''appliquera au prochain démarrage de Nebula.'
+        en='Style saved. It will apply next time Nebula starts.'
+        es='Estilo guardado. Se aplicará al reiniciar Nebula.'
+        ru='Стиль сохранён. Он применится при следующем запуске Nebula.'
+    }
+    [void][System.Windows.MessageBox]::Show($notice[$script:UiLanguage],'Nebula Launcher','OK','Information')
 }
 
 $script:ColorMap = @{
@@ -2476,6 +2870,7 @@ foreach ($word in 'GTA','VI','GPU','CPU','RAM','VRAM','FPS','DLSS','DLAA','FSR',
 $script:UiCaseCache = @{}
 function ConvertTo-UiCase([string]$Text) {
     if ([string]::IsNullOrWhiteSpace($Text)) { return $Text }
+    $Text = Get-UiTranslation $Text
     if ($script:UiCaseCache.ContainsKey($Text)) { return $script:UiCaseCache[$Text] }
     $words = [regex]::Matches($Text,'[\p{L}\d]+')
     $caps = 0; $letters = 0
@@ -2580,7 +2975,7 @@ function Button([string]$Label,[scriptblock]$Click,[bool]$Primary=$false) {
     $b.Content = (ConvertTo-UiCase $Label); $b.Padding = [System.Windows.Thickness]::new(18,10,18,10)
     $b.Margin = [System.Windows.Thickness]::new(0,8,9,4); $b.HorizontalAlignment = 'Left'; $b.BorderThickness = [System.Windows.Thickness]::new(1)
     if ($Primary) {
-        $accentFill = [System.Windows.Media.LinearGradientBrush]::new([System.Windows.Media.Color]::FromRgb(0x8A,0x5C,0xFF),[System.Windows.Media.Color]::FromRgb(0x1F,0x8F,0xC4),[System.Windows.Point]::new(0,0),[System.Windows.Point]::new(1,1))
+        $accentFill = [System.Windows.Media.LinearGradientBrush]::new((Get-UiColor '#8A5CFF'),(Get-UiColor '#1F8FC4'),[System.Windows.Point]::new(0,0),[System.Windows.Point]::new(1,1))
         $accentFill.Freeze(); $b.Background = $accentFill
     } else { $b.Background = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(190,40,38,58)) }
     $b.BorderBrush = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb($(if($Primary){96}else{34}),255,255,255))
@@ -2708,7 +3103,7 @@ function ComboRow([string]$Key,[string]$Label,[string]$Hint,[array]$Options) {
     $combo.Padding = [System.Windows.Thickness]::new(10,4,10,4); $combo.FontSize=12; $combo.FontWeight=[System.Windows.FontWeights]::SemiBold
     $combo.Background = Brush '#0A1421'; $combo.Foreground = Brush '#E8F0F7'; $combo.BorderBrush = Brush '#34485C'
     $combo = Set-DarkCombo $combo
-    foreach($pair in $Options) { $item = New-Object System.Windows.Controls.ComboBoxItem; $item.Content=$pair[0]; $item.Tag=[string]$pair[1]; $item=Style-ComboItem $item; [void]$combo.Items.Add($item) }
+    foreach($pair in $Options) { $item = New-Object System.Windows.Controls.ComboBoxItem; $item.Content=(Get-UiTranslation ([string]$pair[0])); $item.Tag=[string]$pair[1]; $item=Style-ComboItem $item; [void]$combo.Items.Add($item) }
     if ($Key -in $script:LaunchComboKeys) { $value = [string]$script:Config.launch.$Key }
     else { $value = [string]$script:Ini[$Key.ToLowerInvariant()] }
     if ([string]::IsNullOrWhiteSpace($value)) { $value = 'default' }
@@ -4992,6 +5387,8 @@ function Write-NebulaLog([string]$Text) {
     } catch { }
 }
 function Message([string]$Text,[string]$Title='Nebula Launcher',[string]$Icon='Information') {
+    $Text = Get-UiTranslation $Text
+    $Title = Get-UiTranslation $Title
     $image=switch($Icon) {
         'Warning' { [System.Windows.MessageBoxImage]::Warning }
         'Error' { [System.Windows.MessageBoxImage]::Error }
@@ -5739,17 +6136,46 @@ function Page-Tools {
     [void]$pp.Children.Add((Txt ('Dans le mode photo du jeu, l''action de capture enregistre un PNG en pleine taille (converti en SDR si tu joues en HDR). Dossier : ' + $photoDir + ' • ' + $photoCount + ' photo(s).') 11 '#A89F96'))
     [void]$pp.Children.Add((Button 'OUVRIR MES PHOTOS' { $d = Join-Path ([string]$script:Config.paths.dataDir) 'screenshots'; if (Test-Path -LiteralPath $d) { Start-Process explorer.exe $d } else { Message 'Aucune photo pour l''instant : prends-en une avec l''action de capture du mode photo, le dossier sera créé par Nebula Engine.' 'Mode photo' } }))
     $photoPanel.Child=$pp; [void]$script:Stack.Children.Add($photoPanel)
+    $languagePanel=Panel 20; $languageStack=New-Object System.Windows.Controls.StackPanel
+    [void]$languageStack.Children.Add((Txt 'Langue du launcher' 15 '#F0F5F9' 'SemiBold'))
+    $languageButtons=New-Object System.Windows.Controls.WrapPanel
+    [void]$languageButtons.Children.Add((Button 'Français' { Set-UiLanguage 'fr' } ($script:UiLanguage -eq 'fr')))
+    [void]$languageButtons.Children.Add((Button 'English' { Set-UiLanguage 'en' } ($script:UiLanguage -eq 'en')))
+    [void]$languageButtons.Children.Add((Button 'Español' { Set-UiLanguage 'es' } ($script:UiLanguage -eq 'es')))
+    [void]$languageButtons.Children.Add((Button 'Русский' { Set-UiLanguage 'ru' } ($script:UiLanguage -eq 'ru')))
+    [void]$languageStack.Children.Add($languageButtons)
+    $languagePanel.Child=$languageStack; [void]$script:Stack.Children.Add($languagePanel)
     $themePanel=Panel 20; $tp=New-Object System.Windows.Controls.StackPanel
     [void]$tp.Children.Add((Txt 'APPARENCE DU LAUNCHER' 15 '#F0F5F9' 'SemiBold'))
-    [void]$tp.Children.Add((Txt ('Thème actuel : ' + $script:UiStyles[$script:UiStyle] + '. Le style s''applique au prochain démarrage de Nebula et ne modifie aucun réglage du jeu.') 10 '#A8B7C6'))
-    $themeButtons=New-Object System.Windows.Controls.WrapPanel
-    [void]$themeButtons.Children.Add((Button 'EMBER • SOBRE' { Set-UiTheme 'ember' } ($script:UiStyle -eq 'ember')))
-    [void]$themeButtons.Children.Add((Button 'NEBULA VIOLET • PLANÈTE' { Set-UiTheme 'hologramme' } ($script:UiStyle -eq 'hologramme')))
-    [void]$themeButtons.Children.Add((Button 'OCÉAN • CYAN' { Set-UiTheme 'ocean' } ($script:UiStyle -eq 'ocean')))
-    [void]$themeButtons.Children.Add((Button 'ROSE • NÉON' { Set-UiTheme 'rose' } ($script:UiStyle -eq 'rose')))
-    [void]$themeButtons.Children.Add((Button 'ÉMERAUDE • JADE' { Set-UiTheme 'emeraude' } ($script:UiStyle -eq 'emeraude')))
-    [void]$themeButtons.Children.Add((Button 'MINUIT • BLEU' { Set-UiTheme 'minuit' } ($script:UiStyle -eq 'minuit')))
-    [void]$tp.Children.Add($themeButtons)
+    [void]$tp.Children.Add((Txt ((Get-UiTranslation 'Style actuel') + ' : ' + (Get-UiTranslation $script:UiStyles[$script:UiStyle])) 10 '#A8B7C6'))
+    $styleRow=New-Object System.Windows.Controls.StackPanel
+    $styleRow.Orientation='Horizontal'; $styleRow.Margin=[System.Windows.Thickness]::new(0,10,0,0)
+    $script:StylePreview=New-Object System.Windows.Controls.Border
+    $script:StylePreview.Width=36; $script:StylePreview.Height=30; $script:StylePreview.CornerRadius=[System.Windows.CornerRadius]::new(8)
+    $script:StylePreview.Margin=[System.Windows.Thickness]::new(0,0,10,0)
+    $script:StylePicker=New-Object System.Windows.Controls.ComboBox
+    $script:StylePicker.Width=260; $script:StylePicker.Height=36; $script:StylePicker.MaxDropDownHeight=330
+    $script:StylePicker=Set-DarkCombo $script:StylePicker
+    foreach ($styleKey in $script:UiStyles.Keys) {
+        $item=New-Object System.Windows.Controls.ComboBoxItem
+        $item.Content=Get-UiTranslation $script:UiStyles[$styleKey]; $item.Tag=[string]$styleKey
+        $item=Style-ComboItem $item; [void]$script:StylePicker.Items.Add($item)
+        if ($styleKey -eq $script:UiStyle) { $script:StylePicker.SelectedItem=$item }
+    }
+    $updateStylePreview = {
+        $selected=$script:StylePicker.SelectedItem
+        if ($null -ne $selected) {
+            $brush=New-Object System.Windows.Media.BrushConverter
+            $script:StylePreview.Background=$brush.ConvertFromString($script:StyleSwatches[[string]$selected.Tag])
+        }
+    }
+    $script:StylePicker.Add_SelectionChanged($updateStylePreview); & $updateStylePreview
+    [void]$styleRow.Children.Add($script:StylePreview); [void]$styleRow.Children.Add($script:StylePicker)
+    [void]$tp.Children.Add($styleRow)
+    [void]$tp.Children.Add((Txt "Le style s'applique au prochain démarrage de Nebula." 10 '#A8B7C6'))
+    [void]$tp.Children.Add((Button 'Appliquer le style' {
+        if ($null -ne $script:StylePicker.SelectedItem) { Set-UiTheme ([string]$script:StylePicker.SelectedItem.Tag) }
+    } $true))
     $themePanel.Child=$tp; [void]$script:Stack.Children.Add($themePanel)
     $rtPanel=Panel 20; $rt=New-Object System.Windows.Controls.StackPanel
     [void]$rt.Children.Add((Txt 'RUNTIMES : TOUS LES DLSS, FSR, XESS ET LE RESTE' 15 '#F0F5F9' 'SemiBold'))
@@ -5930,6 +6356,19 @@ try {
             <Grid Margin="30,0,12,0">
               <TextBlock x:Name="HeaderState" Text="Nebula Engine" Foreground="#BDBACD" FontSize="12.5" VerticalAlignment="Center"/>
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button x:Name="DonateBtn" Content="Don" ToolTip="Faire un don" Width="104" Height="30" Margin="0,0,12,0" Background="#A46B22" Foreground="#FFFFFF" BorderThickness="0" FontSize="13" FontWeight="SemiBold">
+                  <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                      <Border x:Name="DonateBorder" Background="{TemplateBinding Background}" CornerRadius="15" Padding="12,0">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Border>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="DonateBorder" Property="Opacity" Value="0.82"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="DonateBorder" Property="Opacity" Value="0.65"/></Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Button.Template>
+                </Button>
                 <Button x:Name="DiscordBtn" Content="Discord" ToolTip="Ouvrir le serveur Discord" Width="92" Height="30" Margin="0,0,12,0" Background="#5865F2" Foreground="#FFFFFF" BorderThickness="0" FontSize="13" FontWeight="SemiBold">
                   <Button.Template>
                     <ControlTemplate TargetType="Button">
@@ -6016,6 +6455,8 @@ try {
         [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($heroImage,[System.Windows.Media.BitmapScalingMode]::HighQuality)
     }
     $navStack=$script:Window.FindName('NavStack')
+    $script:Window.FindName('DonateBtn').Content = Get-UiTranslation 'Don'
+    $script:Window.FindName('DonateBtn').Add_Click({ Open-NebulaDonation })
     $script:Window.FindName('DiscordBtn').Add_Click({
         try { Start-Process 'https://discord.gg/raoulmass' -ErrorAction Stop }
         catch { Message 'Impossible d''ouvrir le lien Discord.' 'Discord' 'Warning' }
