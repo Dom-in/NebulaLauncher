@@ -2140,6 +2140,10 @@ struct Span {
 // v1.2.5 (FaelSemW, GPL-3.0-or-later).
 pub(super) const LOOP_LIMIT: u32 = 0;
 
+/// The limit asked for unless the shaders are exact: each stage takes its own, far lower
+/// ([`Lower::count_ahead`]), as in 1.8.
+pub(super) const CAPPED_LOOPS: u32 = 1 << 20;
+
 /// Lane masks read as numbers (`s_bcnt1`, `s_ff1`, `v_mbcnt`, scalar
 /// compares, bit tests) are ballots of the lanes' booleans, taken where the
 /// mask is written: structurisation's `active` masks hold only lanes that
@@ -4812,7 +4816,8 @@ pub(crate) fn resolve_host_float_bits(raw_bits: u32, is_nvidia: bool) -> u32 {
 /// Bitmask of the host float short forms that give the console's bits (bit 1: a legacy product
 /// by a constant tests the other factor alone; bit 2: `med3` between two constants is a clamp;
 /// bit 0, once the host's own FMax/FMin, is taken by the exact forms of `Lower::max_min` and
-/// does nothing). On unless `LARP_HOST_FLOAT=0`, on NVIDIA, as in LarpRTX.
+/// does nothing where the shaders are exact). On with [`super::exact_shaders`] unless
+/// `LARP_HOST_FLOAT=0`, on NVIDIA, as in LarpRTX; else off, as in 1.8.
 pub fn host_float_bits() -> u32 {
     #[cfg(test)]
     if let Some(bits) = TEST_HOST_FLOAT_BITS.get() {
@@ -4832,7 +4837,7 @@ pub fn host_float_bits() -> u32 {
                     s.parse::<u32>().ok().map(|b| b & 0b111)
                 }
             })
-            .unwrap_or(0b111)
+            .unwrap_or(if super::exact_shaders() { 0b111 } else { 0 })
     });
     resolve_host_float_bits(bits, HOST_NVIDIA.load(std::sync::atomic::Ordering::Relaxed))
 }
@@ -8266,14 +8271,15 @@ impl<'a> Lower<'a> {
     /// the compare and select DXIL specifies gives either zero.
     fn max_min(&mut self, max: bool, a: V, b: V) -> V {
         let r = self.binary(if max { 35 } else { 36 }, a, b);
-        if self.fast_fp() || a == b {
+        let exact = super::exact_shaders();
+        if self.fast_fp() || (exact && a == b) || (!exact && host_float_bits() & 1 != 0) {
             return r;
         }
         // The order matters between two zeros alone. A constant side decides it (after LarpRTX,
         // GPL-3.0-or-later): one that is not a zero never meets it, and a zero one leaves a
         // single test of the other side.
         let k = |s: &Self, x: V| s.s.m.float_k(x).map(f32::to_bits);
-        if let Some((v, kb)) = k(self, b).map(|kb| (a, kb)).or_else(|| k(self, a).map(|kb| (b, kb))) {
+        if exact && let Some((v, kb)) = k(self, b).map(|kb| (a, kb)).or_else(|| k(self, a).map(|kb| (b, kb))) {
             let constant = f32::from_bits(kb);
             if constant.is_normal() || !constant.is_finite() {
                 return r;
@@ -21306,8 +21312,15 @@ impl<'a> Lower<'a> {
         // runs to the limit in every lane. A million iterations a pixel
         // hung the GPU for seconds a draw until Windows reset it
         // (PS_Textured_Eight).
-        // (Only a diagnostics build that names a limit gets here.)
-        let limit = self.loop_limit;
+        // A pixel loop past 128 iterations, a vertex or mesh loop past 256 or
+        // a compute loop past 4,096 is cut short, as in 1.8; with
+        // `super::exact_shaders` none is, and nothing gets here.
+        let limit = match self.loop_limit {
+            CAPPED_LOOPS if self.s.pixel => 1 << 7,
+            CAPPED_LOOPS if self.s.mesh.is_some() || self.s.threads.is_none() => 1 << 8,
+            CAPPED_LOOPS => 1 << 12,
+            named => named,
+        };
         let limit = self.s.m.i32(limit);
         let checked = if has_body { phi } else { next };
         let over = self.s.m.cmp(c, p, checked, limit);

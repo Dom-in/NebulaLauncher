@@ -5,11 +5,11 @@
 - **Mode Series S fidèle :** les réglages de la console, sa taille d'image et son upscaling. Pas de DLSS, pas de netteté ajoutée, pas d'images générées. C'est le mode d'une nouvelle installation.
 - **Frame Generation coupée dans tous les modes et profils.** Elle reste à un clic sur l'accueil : c'est toi qui la mets.
 - **Tes réglages restent les tiens :** si tu joues déjà avec Nebula, ton image ne change pas. Ce que l'ancien moteur choisissait tout seul est écrit dans tes réglages, une seule fois, après une copie de sécurité.
-- **Calculs rapides :** nouvelle case dans les paramètres. Cochée, les shaders sont plus légers pour la carte. Décochée, ils calculent comme la console, au bit près. Elle est cochée si tu jouais déjà avec Nebula, décochée sur une nouvelle installation.
+- **Calculs rapides :** nouvelle case dans les paramètres, cochée pour tout le monde : ce sont les shaders du moteur 1.8. Décochée, les shaders calculent comme la console, au bit près, mais c'est plus lent : 11 % d'images par seconde en moins, mesuré sur une RTX 4060.
 - **Correction :** le choix du filtrage des textures ne faisait rien, le moteur restait toujours en 16×. « Filtres d'origine du jeu » marche maintenant.
-- **Moteur 1.9 :** les objets attendent leurs shaders au lieu de manquer à l'image, les rayons voient tous les objets, les boucles vont jusqu'au bout. Le journal de la partie d'avant est gardé.
-- **À la première partie, les shaders sont refaits une fois.**
-- Aucun gain de FPS n'est annoncé : le moteur 1.9 n'a pas encore été mesuré en jeu.
+- **Moteur 1.9 :** les objets attendent leurs shaders au lieu de manquer à l'image, les rayons voient tous les objets. Le journal de la partie d'avant est gardé.
+- Le premier lancement peut être plus long : le moteur vérifie les shaders une fois.
+- Aucun gain de FPS n'est annoncé : avec les calculs rapides, le moteur 1.9 n'a pas encore été mesuré en jeu.
 
 ## 1.45.0 — Nouvel accueil, PS5, PS5 Pro et réglage automatique
 

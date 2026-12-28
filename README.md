@@ -7,7 +7,7 @@ Lanceur Windows avec détection matérielle, profils graphiques, options HDR, al
 ## For testers (English)
 
 - The launcher is our own work. The engine is **Tequila 0.8.1 by recompdev, modified by us** (GPL-3.0-or-later). Full source: `engine/`, build steps: `ENGINE.md`, credits: `CREDITS.md`.
-- **A fresh install runs the console's Series S settings:** 1920x1080 output, the game's own upscaler and texture filtering, full textures, exact shader maths, no sharpening, Frame Generation off, 60 FPS cap. The profiles (DLSS, FSR, PS5...) change these when the player picks one. No profile turns Frame Generation on. Players who update keep their own settings, including the engine's simplified shader maths (`LARP_FAST_FP=1`, the box "Calculs rapides").
+- **A fresh install runs the console's Series S settings:** 1920x1080 output, the game's own upscaler and texture filtering, full textures, no sharpening, Frame Generation off, 60 FPS cap. The profiles (DLSS, FSR, PS5...) change these when the player picks one. No profile turns Frame Generation on. Players who update keep their own settings. The shaders use the engine's simplified maths, as in 1.8; unticking the box "Calculs rapides" (`LARP_FAST_FP=0`) gives the console's maths to the bit, which cost 11 % of the frames on an RTX 4060.
 - To test the engine alone, use the `NebulaEngineBeta-1.9.0.zip` archive of release `moteur-1.9.0`: it holds our engine program, without the launcher or its profiles. The shaders and vendor DLLs come from the official Tequila 0.8.1 release. Its defaults are the same as above, without any variable set. Replacement shaders are still used.
 
 ## Licence

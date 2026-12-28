@@ -2463,7 +2463,7 @@ impl Module {
         }
         // Without fast math too: the guards whose removal is proved to leave every bit as it was
         // (FLM3's sound, sign-exact proofs). Its `FMad`s stay behind `fast_fp` ([`Self::plan_gated_fmads`]).
-        if !self.fast_fp && passes & (FOLD | DEAD) == (FOLD | DEAD) {
+        if !self.fast_fp && crate::emit::exact_shaders() && passes & (FOLD | DEAD) == (FOLD | DEAD) {
             p.run(self, "run_flm3_passes", Self::run_flm3_passes);
         }
         if self.fast_fp && passes & (FOLD | DEAD) == (FOLD | DEAD) {

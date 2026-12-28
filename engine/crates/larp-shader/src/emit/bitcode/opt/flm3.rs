@@ -203,7 +203,7 @@ impl Module {
         if !on || self.blocks.is_empty() {
             return false;
         }
-        let order = self.drop_unseen_zero_order();
+        let order = crate::emit::exact_shaders() && self.drop_unseen_zero_order();
         let finite = self.simplify_finite_legacy_mul();
         let (guards, freed) = self.simplify_legacy_mul_guards(true, true);
         let fused = self.fuse_fmad_candidates(&freed);

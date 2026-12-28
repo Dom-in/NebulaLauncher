@@ -3,7 +3,7 @@
 `engine/` is the full source tree of release `moteur-1.9.0`: Tequila 0.8.1 (https://github.com/recompdev/tequila, commit `7a1051a2343a1851d849b9f87ff1dbd120bbbac4`) with our changes applied, December 2026. GPL-3.0-or-later, no warranty.
 
 ## Check it
-- The folder's Git tree is `9d478c290477ff53b6897a5fd8b3e9c9d2de2db9` (`git rev-parse <commit>:engine`).
+- The folder's Git tree is `80dff5a7c1a8226c8a3680b62be7417f860c6455` (`git rev-parse <commit>:engine`).
 - Tequila 0.8.1 plus `nebula-engine-1.9.0.patch`, from the release archive, gives the same tree.
 - To see only our changes, compare `engine/` with Tequila `v0.8.1`: 92 files.
 
