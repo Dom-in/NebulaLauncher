@@ -1,21 +1,5 @@
 # Changelog — Nebula Engine (Tequila 0.8.1, modified)
 
-## Nebula Engine Beta 1.9
-
-The classic engine starts with the game's own picture, and with the shaders of 1.8. No gain in FPS is claimed: none was measured in the game.
-
-- **The game's own picture by default:** its upscaler, no added sharpening, its own texture filtering limit, no frame generation. DLSS, FSR, XeSS, sharpening, 16x filtering (`LARP_ANISO_16=1`) and frame generation are there for who turns them on.
-- **The shaders of 1.8, byte for byte, unless asked otherwise** (checked on 794 programs of the game), so pipelines already made keep their names on disk.
-- **Exact shaders on request, on every card:** `LARP_FAST_FP=0` gives the console's maths to the bit and loops without an iteration limit. It is slower: with exact shaders this engine gave 11 % fewer frames than 1.8 on an RTX 4060, at equal scenes, in one session of each (2026-12-28). That is why it is not the default.
-- **Exact maths made cheaper, to the same bit:** guards proved useless are left out, the order of +0 and -0 is worked out only where something can see it, and min and max against a constant are shorter.
-- **Nothing is left out while pipelines are made:** draws wait for theirs (`LARP_WAIT_PIPELINES=0` for the old way).
-- **Ray tracing sees every object:** a trace recorded before its structure is built uses the place the build fills, not an empty one.
-- **Presents wait** for the work they show; nothing is forced through past an unmet wait.
-- **Mesh dispatches run in full:** all of x, y and z, indirect ones too.
-- **The log of the last session is kept** as `*.previous.log` when the engine starts again.
-- Hand-written replacement shaders are still used, as in 1.8.
-- The native version did not change, but for its log.
-
 ## Nebula Engine Beta 1.8 (2026-12-28)
 
 Based on Tequila 0.8.1 (recompdev, GPL-3.0-or-later), classic engine and native version. Your shaders are kept: the classic engine's translator did not change since 1.7. The speed-ups below are changes to the code; no gain in FPS is claimed, for none was measured in the game.

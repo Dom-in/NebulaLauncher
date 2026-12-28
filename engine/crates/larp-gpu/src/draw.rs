@@ -11074,30 +11074,28 @@ impl State {
         out
     }
 
-    /// Runs a mesh dispatch of `x` by `y` by `z` groups on the host.
-    pub(crate) fn dispatch_mesh(&mut self, list: &HostList, [x, y, z]: [u32; 3]) {
+    /// Runs a mesh dispatch of `x` groups on the host (the title's mesh
+    /// programs are one-dimensional).
+    pub(crate) fn dispatch_mesh(&mut self, list: &HostList, x: u32) {
         self.rect_indirect_cache = None;
         if self.masked_out() {
             return;
         }
-        // More than 65,535 groups in a dimension, or 2^22 in all, is undefined
-        // on the host (D3D12's limits). The title's own dispatches stay far
-        // below; one past them is said, and never cut without a word.
-        let most = |n: u32| {
-            if n > 65_535 {
-                static SAID: std::sync::Once = std::sync::Once::new();
-                SAID.call_once(|| tracing::warn!(groups = n, "a mesh dispatch over 65,535 groups in a dimension is past the host's limit"));
-                note_dropped();
-            }
-            n.min(65_535)
+        // More than 65,535 groups in a dimension is undefined on the host
+        // (D3D12's limit); cut to that, said once.
+        let x = if x > 65_535 {
+            static SAID: std::sync::Once = std::sync::Once::new();
+            SAID.call_once(|| tracing::warn!(groups = x, "a mesh dispatch over 65,535 groups is cut to 65,535"));
+            65_535
+        } else {
+            x
         };
-        let [x, y, z] = [x, y, z].map(most);
         #[cfg(feature = "diagnostics")]
         self.trace("mesh", x, 0);
         let ran = self.prepare_for(list, true).is_some();
         if ran {
             #[cfg(feature = "diagnostics")]
-            list.note_op(|| self.op_text(format!("mesh {x}x{y}x{z}"), false));
+            list.note_op(|| self.op_text(format!("mesh {x}"), false));
             #[cfg(not(feature = "diagnostics"))]
             list.note_program(|| self.program_text("mesh"));
             #[cfg(feature = "diagnostics")]
@@ -11105,11 +11103,11 @@ impl State {
             #[cfg(feature = "diagnostics")]
             let cells = self.cells_before(list);
             #[cfg(feature = "diagnostics")]
-            let recorded = self.record_before(list, false, || format!("mesh {x}x{y}x{z}"));
+            let recorded = self.record_before(list, false, || format!("mesh {x}"));
             list.note_gpu_work();
             list.bump_indirect_epoch();
             // SAFETY: an open list with everything set. List7 inherits DispatchMesh.
-            unsafe { list.list7.DispatchMesh(x, y, z) };
+            unsafe { list.list7.DispatchMesh(x, 1, 1) };
             #[cfg(feature = "diagnostics")]
             crate::passrec::after(list, recorded);
             #[cfg(feature = "diagnostics")]

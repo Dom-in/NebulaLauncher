@@ -3782,10 +3782,9 @@ pub(crate) fn released(at: usize, len: usize) {
 }
 
 /// The host GPU address of the top level a structure view names, for a translated query
-/// (`draw.rs`): the mapped host structure; for one the title allocated whose first build is not
-/// recorded yet, the very place that build will fill ([`awaited`]); our empty one for a null
-/// view only, and for an address in no structure memory of the title's (counted, said once).
-/// The structure is kept alive with what it holds until `list` is reset. `None` before [`Ready`] is made: the dispatch is
+/// (`draw.rs`): the mapped host structure, or our empty one unless an
+/// unbuilt dispatch is skipped ([`drop_unbuilt`]). The structure is kept alive with
+/// what it holds until `list` is reset. `None` before [`Ready`] is made: the dispatch is
 /// dropped. Counted for the program `hash` (as logs name it), whose structure view `view`
 /// (its slot: `sites::view_slot` for a program of the table, the `k` a replacement's
 /// declaration gives otherwise) this is.
@@ -3825,8 +3824,15 @@ pub(crate) fn structure(list: &HostList, title: Option<u64>, hash: &str, view: u
             return Some(binding);
         }
     }
-    // `LARP_DROP_UNBUILT_RT=1` (opt-in, not the console's picture): the dispatch is left out
-    // until the first build is recorded.
+    // A top level in the title's structure memory whose first build has not been recorded
+    // yet: the dispatch is dropped until it has been, not bound to the empty one (SousaTrashBin
+    // 747eec1). With a warm driver cache the title's first builds are recorded before the first
+    // dispatches that trace them. With a cold cache (the driver making pipelines as they are
+    // first used) the builds are recorded seconds later, and a program that traces the empty
+    // top level there never ends: 3592426e3e9142d8 (Primary_GatherVBuffer_WithFar), the first
+    // world frames after a driver cache rebuild, device removed 0x887A0006. A view of an
+    // address outside that memory still gets the empty one. `LARP_DROP_UNBUILT_RT=0` binds the
+    // empty one as before.
     if drop_unbuilt()
         && let Some(t) = title.filter(|&t| t != 0 && in_structure_memory(t))
     {
@@ -3834,95 +3840,9 @@ pub(crate) fn structure(list: &HostList, title: Option<u64>, hash: &str, view: u
         dropped_unbuilt(hash, t, "a top level in the title's structure memory not built yet");
         return None;
     }
-    if let Some(t) = title.filter(|&t| t != 0) {
-        if let Some(array) = awaited(list, t) {
-            count(hash, P_BOUND_HOST);
-            return Some((t, pool + array));
-        }
-        static SAID: std::sync::Once = std::sync::Once::new();
-        SAID.call_once(|| {
-            tracing::warn!(
-                hash,
-                at = format_args!("{t:#x}"),
-                in_memory = in_structure_memory(t),
-                "host ray tracing: a structure view names no top level and no place one is built in; its rays miss \
-                 (said once, counted)"
-            );
-        });
-    }
     list.keep(&ready.empty);
     count(hash, P_BOUND_EMPTY);
     Some((ready.empty_gpu, pool))
-}
-
-/// A list recorded before the first build of the top level `title` and run after it: threads
-/// record in any order, the card runs in the title's. Top levels are built in place at their
-/// name, and their instance array stays at one place ([`instance_array`]), so both are known
-/// before the build is recorded: the list binds them, and traces what the build put there. The
-/// block begins as an empty top level ([`begin_empty`]), so a trace the title itself runs
-/// before any build misses instead of reading what the memory held before.
-///
-/// The place of its instance array in the pool; `None` where `title` is not the start of a
-/// block that began so (the arena's ranges, title memory).
-fn awaited(list: &HostList, title: u64) -> Option<u64> {
-    let (resource, len) = {
-        let b = blocks();
-        let block = b.by_gpu.get(&title).filter(|b| b.first.is_some())?;
-        (block.resource.clone(), block.len)
-    };
-    // The largest count the title sized a top level of this block for.
-    let most = top_asks().range(..=len).map(|(_, &count)| count).max().filter(|&n| n > 0)?;
-    let array = instance_array(title, u64::from(most) * 4)?;
-    let at = array.at;
-    list.keep(&resource);
-    list.hold(Box::new(array));
-    // What the build made of it holds (bottom levels, positions) is known by the submission.
-    let owners: Arc<Mutex<smallvec::SmallVec<[Arc<Generation>; 4]>>> = Default::default();
-    list.hold(Box::new(owners.clone()));
-    list.defer_host(move || {
-        *owners.lock().unwrap_or_else(|e| e.into_inner()) = readers(title);
-    });
-    AWAITED.fetch_add(1, Ordering::Relaxed);
-    Some(at)
-}
-
-/// Views bound to a place whose first build was not recorded yet ([`awaited`]).
-static AWAITED: AtomicU64 = AtomicU64::new(0);
-
-/// Copies the empty top level to the start of a new block, before the title knows its address:
-/// nothing else can write or read it yet, and the copy has run when this returns. What must
-/// stay mapped for it, `None` where it could not be made (the block's views then take the
-/// empty top level until the first build, as an address in no block does).
-fn begin_empty(resource: &ID3D12Resource, sparse: Option<&Arc<Sparse>>, len: u64) -> Option<Option<Arc<Span>>> {
-    if off() {
-        return None;
-    }
-    let ready = made()?;
-    // SAFETY: a live buffer.
-    let need = unsafe { ready.empty.GetDesc() }.Width;
-    if need > len {
-        return None;
-    }
-    let span = match sparse {
-        Some(s) => Some(Arc::new(s.span(0, need)?)),
-        None => None,
-    };
-    let host = host()?;
-    let list = host.new_list().ok()?;
-    let l4 = list.list.cast::<ID3D12GraphicsCommandList4>().ok()?;
-    // SAFETY: an open list of ours and live structures; the destination has the source's size.
-    unsafe {
-        l4.CopyRaytracingAccelerationStructure(
-            resource.GetGPUVirtualAddress(),
-            ready.empty_gpu,
-            D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE_CLONE,
-        );
-    }
-    list.note_gpu_work();
-    list.keep(resource);
-    list.close();
-    host.execute(&[&list]);
-    Some(span)
 }
 
 /// Whether `at` lies in a block of the title's structure memory ([`Block`], named by its card
@@ -3932,29 +3852,32 @@ fn in_structure_memory(at: u64) -> bool {
     b.by_gpu.range(..=at).next_back().is_some_and(|(&gpu, block)| at - gpu < block.width)
 }
 
-/// `LARP_DROP_UNBUILT_RT=1`: leave out a dispatch whose top level has no build recorded yet.
-/// Opt-in on every card: such a dispatch is bound to the place the build fills ([`awaited`]).
+/// Radeon can hang while tracing a top level that is still waiting
+/// for its first build (vodka-rdna 48c2cb4, SousaTrashBin 747eec1).
+/// Other adapters retain the existing empty-TLAS fallback by default.
 fn drop_unbuilt() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| {
-        let on = switched_on(std::env::var("LARP_DROP_UNBUILT_RT").ok().as_deref());
-        if on {
-            tracing::warn!("host ray tracing: non-parity: dispatches are left out before a first build (LARP_DROP_UNBUILT_RT=1)");
-        }
-        on
-    })
+    *ON.get_or_init(|| drop_unbuilt_for(
+        larp_shader::emit::host_is_amd(),
+        std::env::var("LARP_DROP_UNBUILT_RT").ok().as_deref(),
+    ))
 }
 
-fn switched_on(asked: Option<&str>) -> bool {
-    asked.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true"))
+fn drop_unbuilt_for(amd: bool, asked: Option<&str>) -> bool {
+    match asked.map(str::trim).map(str::to_ascii_lowercase).as_deref() {
+        Some("1" | "on" | "true") => true,
+        Some("0" | "off" | "false") => false,
+        _ => amd,
+    }
 }
 
 #[test]
-fn unbuilt_structures_are_never_dropped_unless_asked() {
-    assert!(!switched_on(None));
-    assert!(!switched_on(Some("invalid")));
-    assert!(!switched_on(Some(" OFF ")));
-    assert!(switched_on(Some("1")));
+fn unbuilt_rt_guard_defaults_to_radeon_only() {
+    assert!(drop_unbuilt_for(true, None));
+    assert!(!drop_unbuilt_for(false, None));
+    assert!(!drop_unbuilt_for(true, Some(" OFF ")));
+    assert!(drop_unbuilt_for(false, Some("1")));
+    assert!(!drop_unbuilt_for(false, Some("invalid")));
 }
 
 /// A dispatch of the program `hash` dropped by [`drop_unbuilt`]'s rule: said once per program.
@@ -4516,8 +4439,6 @@ struct Block {
     #[cfg_attr(not(feature = "diagnostics"), allow(dead_code))]
     arena: bool,
     whole: Option<CountedBytes>,
-    /// It began as an empty top level ([`begin_empty`]), with what keeps that mapped.
-    first: Option<Option<Arc<Span>>>,
 }
 
 /// The blocks alive by card address, and addresses and sizes of blocks the title's own function made
@@ -4633,8 +4554,7 @@ pub(crate) fn block(size: u64, title: impl FnOnce(u64) -> u64) -> u64 {
     // SAFETY: a live buffer.
     let (gpu, width) = unsafe { (resource.GetGPUVirtualAddress(), resource.GetDesc().Width) };
     let whole = sparse.is_none().then(|| CountedBytes::new(&WHOLE_BLOCKS, width));
-    let first = begin_empty(&resource, sparse.as_ref(), size);
-    blocks().by_gpu.insert(gpu, Block { resource, sparse, len: size, width, arena: false, whole, first });
+    blocks().by_gpu.insert(gpu, Block { resource, sparse, len: size, width, arena: false, whole });
     C[C_BLOCKS_MADE].fetch_add(1, Ordering::Relaxed);
     tracing::trace!(at = format_args!("{gpu:#x}"), size, "host ray tracing: a block of the title's structure memory made");
     gpu
@@ -4688,7 +4608,7 @@ pub(crate) fn freed(at: u64) -> bool {
         arrays_end(at, block.len);
         C[C_BLOCKS_RELEASED].fetch_add(1, Ordering::Relaxed);
         // (a reserved block's memory goes once no span of it is left either)
-        crate::host::retire((block.resource, block.sparse, block.whole, block.first));
+        crate::host::retire((block.resource, block.sparse, block.whole));
         return false;
     }
     if title.is_none() {
@@ -5242,16 +5162,14 @@ pub(crate) fn walks_bound(hash: &str) {
 /// builds a structure. The first of each program is said once; diagnostics builds count the
 /// dispatches by program for the report.
 ///
-/// False: the dispatch is dropped, on every card, unless `LARP_RUN_UNBUILT_WALKS=1`; none was
-/// met in our own play. Loops have no limit, and its walks read node memory that no
+/// False: the dispatch is dropped ([`drop_unbuilt`]). Its walks read node memory that no
 /// build ever writes in the console's layout (the host builds its own structures, and under
 /// `LARP_RT=off` nothing builds at all), and on AMD such a walk can run without end: the
 /// device removed 0x887A0006 in 6d7fe7745ab9c6d8 (RaytraceVBuffer_..._WithFar) right after
 /// this program was said (2026-12-12). Its effect is lost either way: what it would have
 /// traced is not there.
 pub(crate) fn walks_unbuilt(hash: &str) -> bool {
-    static RUN: OnceLock<bool> = OnceLock::new();
-    let run = *RUN.get_or_init(|| switched_on(std::env::var("LARP_RUN_UNBUILT_WALKS").ok().as_deref()));
+    let run = !drop_unbuilt();
     if !cfg!(feature = "diagnostics") && opt::said_here(opt::SAID_UNBUILT, hash) {
         return run;
     }
@@ -8681,35 +8599,6 @@ fn deferred_rt_wait_orders_scratch_reuse_and_flushes_at_close() {
     host.execute(&[&list]);
     // SAFETY: the adapter and device remain live.
     unsafe { device.GetDeviceRemovedReason() }.unwrap();
-}
-
-/// A list recorded before a top level's first build binds the place that build fills, not a
-/// stand-in, and that place is a valid structure from the block's first moment.
-#[cfg(test)]
-#[test]
-#[ignore = "requires an isolated D3D12 adapter with hardware ray tracing"]
-fn a_view_before_the_first_build_binds_the_place_the_build_fills() {
-    let host = host().expect("D3D12 host");
-    crate::bvh::as_if_hooked();
-    assert!(ready().is_some(), "host ray tracing");
-    let len = 1 << 20;
-    let gpu = block(len, |_| 0);
-    assert_ne!(gpu, 0, "a block of structure memory");
-    let first = blocks().by_gpu.get(&gpu).map(|b| b.first.is_some());
-    assert_eq!(first, Some(true), "the block begins as an empty top level");
-    let list = host.new_list().unwrap();
-    // Without a size asked for, no instance array is known: nothing is bound in its stead.
-    top_asks().clear();
-    assert!(awaited(&list, gpu).is_none());
-    top_asks().insert(4096, 3);
-    let array = awaited(&list, gpu).expect("the place is known before the build");
-    let again = instance_array(gpu, 12).unwrap();
-    assert_eq!(array, again.at, "the build writes the array the view was bound to");
-    assert!(awaited(&list, gpu + 256).is_none(), "not the start of a block");
-    list.close();
-    host.execute(&[&list]);
-    // SAFETY: the adapter and device remain live.
-    unsafe { host.device.GetDeviceRemovedReason() }.unwrap();
 }
 
 /// Instance dispatches share a pipeline and can overlap when they write

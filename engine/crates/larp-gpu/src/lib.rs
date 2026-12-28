@@ -163,8 +163,6 @@ pub mod root;
 pub mod rootsize;
 mod renderopt;
 mod rt;
-#[cfg(test)]
-mod shader_bench;
 mod rtmiss;
 mod sampler;
 pub mod shader_cache;

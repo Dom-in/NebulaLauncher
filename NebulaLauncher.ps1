@@ -279,8 +279,9 @@ $translationRows = @'
 ["MODE CONSOLE", "CONSOLE MODE", "MODO CONSOLA", "РЕЖИМ КОНСОЛИ"],
 ["Choisis le rendu que tu veux. Nebula l'adapte à la mémoire de ta carte.", "Choose the look you want. Nebula adapts it to your card's memory.", "Elige el aspecto que quieras. Nebula lo adapta a la memoria de tu tarjeta.", "Выберите нужную картинку. Nebula подстроит её под память видеокарты."],
 ["Le jeu comme sur la console : ses réglages, sa taille d'image et son upscaling. Rien n'est ajouté.", "The game as on the console: its settings, its picture size and its upscaling. Nothing is added.", "El juego como en la consola: sus ajustes, su tamaño de imagen y su escalado. No se añade nada.", "Игра как на консоли: её настройки, размер картинки и масштабирование. Ничего не добавлено."],
-["Des objets qui attendent leurs shaders au lieu de manquer, et une image plus fidèle. Tes mods et tes réglages sont gardés. Le premier lancement peut être plus long.", "Objects that wait for their shaders instead of missing, and a more faithful picture. Your mods and settings are kept. The first start may take longer.", "Objetos que esperan sus shaders en vez de faltar, y una imagen más fiel. Tus mods y ajustes se conservan. El primer inicio puede tardar más.", "Объекты ждут свои шейдеры, а не пропадают, и картинка точнее. Моды и настройки сохранены. Первый запуск может быть дольше."],
-["Calculs rapides (moteur classique)", "Fast maths (classic engine)", "Cálculos rápidos (motor clásico)", "Быстрые вычисления (классический движок)"],
+["Reviens au moteur 1.8.0.", "Go back to engine 1.8.0.", "Vuelve al motor 1.8.0.", "Вернитесь к движку 1.8.0."],
+["Revenir à la 1.8", "Go back to 1.8", "Volver a la 1.8", "Вернуться к 1.8"],
+["Le moteur 1.9.0 est retiré : il refaisait tous les shaders au premier lancement. Tes mods, tes réglages et les shaders de ta 1.8 sont gardés.", "Engine 1.9.0 was withdrawn: it made every shader again at its first start. Your mods, your settings and the shaders of your 1.8 are kept.", "El motor 1.9.0 se ha retirado: rehacía todos los shaders en el primer inicio. Se conservan tus mods, tus ajustes y los shaders de tu 1.8.", "Движок 1.9.0 отозван: при первом запуске он заново создавал все шейдеры. Моды, настройки и шейдеры вашей 1.8 сохранены."],
 ["Reflets bas, distance 80 %, foule 75 %, DLSS ou FSR selon ta carte.", "Low reflections, 80% distance, 75% crowds, DLSS or FSR depending on your card.", "Reflejos bajos, distancia 80 %, multitud 75 %, DLSS o FSR según tu tarjeta.", "Низкие отражения, дальность 80 %, толпа 75 %, DLSS или FSR в зависимости от карты."],
 ["Textures plus fines et image plus nette que la Series S, sur une base allégée pour ta carte.", "Finer textures and a sharper picture than Series S, on a lighter base for your card.", "Texturas más finas e imagen más nítida que en Series S, con una base ligera para tu tarjeta.", "Более чёткие текстуры и картинка, чем на Series S, с облегчённой основой для вашей карты."],
 ["Textures plus fines des voitures, des personnages et des décors.", "Finer textures for cars, people and scenery.", "Texturas más finas de coches, personajes y decorados.", "Более чёткие текстуры машин, людей и окружения."],
@@ -558,7 +559,7 @@ $script:LaunchComboKeys = @('console','resolution','subrenderWorkers','dlssPrese
 # the 0.7.1 updater skipped them, and the engine then falls back to translated shaders (release notes v0.7.2).
 $script:VodkaBoundShaders = @('2dc364df5d3278b8','34fb51b8a0312e82','940c2635dc1312f4','f0c91b4d2578f5bf')
 $script:VodkaBindingExtensions = @('cbvs','srvs','tsrvs','tuavs')
-$script:LaunchToggleKeys = @('asyncCompute','lazyPipelines','vsync','allowTearing','perfOverlay','autoMinimize','ultrawide','weatherFix','skipIntro','useMfgUnlocker','recordPriority','textureAtCache','parachuteGuard','gpuCrashDiagnostics','batchDetile','scopedBarriers','rainFix','heapDirect','fpsCounter','adaptiveMipLimits','dstoragePriorityMatch','instanceListGuard','reflectionStripeFix','gpuTimes','framePacing','fastMath')
+$script:LaunchToggleKeys = @('asyncCompute','lazyPipelines','vsync','allowTearing','perfOverlay','autoMinimize','ultrawide','weatherFix','skipIntro','useMfgUnlocker','recordPriority','textureAtCache','parachuteGuard','gpuCrashDiagnostics','batchDetile','scopedBarriers','rainFix','heapDirect','fpsCounter','adaptiveMipLimits','dstoragePriorityMatch','instanceListGuard','reflectionStripeFix','gpuTimes','framePacing')
 $script:UpscalerScale = @{ 'native'=1.0; 'ultra quality'=0.77; 'quality'=(2.0/3.0); 'balanced'=0.58; 'performance'=0.5; 'ultra performance'=(1.0/3.0) }
 
 function Test-VodkaValue([string]$Key,[string]$Value) {
@@ -750,9 +751,7 @@ function Read-VodkaConfig {
     if ([string]::IsNullOrWhiteSpace($dataDir)) { $dataDir = Join-Path $script:AppDataPath 'game-data'; $script:Config.paths | Add-Member -NotePropertyName dataDir -NotePropertyValue $dataDir -Force }
     if ([string]::IsNullOrWhiteSpace([string]$script:Config.paths.cacheDir)) { $script:Config.paths | Add-Member -NotePropertyName cacheDir -NotePropertyValue (Join-Path $script:AppDataPath 'cache') -Force }
     if ([string]::IsNullOrWhiteSpace([string]$script:Config.paths.bindings)) { $script:Config.paths | Add-Member -NotePropertyName bindings -NotePropertyValue (Join-Path $dataDir 'bindings.ini') -Force }
-    $launchDefaults = [ordered]@{ fpsCounter=$true; mfgMultiplier='auto'; nrLook='nvidia'; weatherMode='fix'; anisotropy='auto'; console='series-s'; resolution='default'; subrenderWorkers=5; asyncCompute=$false; lazyPipelines=$false; shaderPrepMode='balanced'; vsync=$false; allowTearing=$true; perfOverlay=$true; perfOverlayMode='medium'; autoMinimize=$true; ultrawide=$false; weatherFix=$false; skipIntro=$false; useMfgUnlocker=$false; dlssPreset='default'; rt='hardware'; engineRender='classic'; gamePriority='normal'; mipBias='default'; vramReserveMb=0; dsInput='auto'; recordPriority=$false; textureAtCache=$false; adaptiveMipLimits=$false; dstoragePriorityMatch=$false; instanceListGuard=$false; reflectionStripeFix=$false; gpuTimes=$false; parachuteGuard=$false; gpuCrashDiagnostics=$false; batchDetile=$false; scopedBarriers=$false; rainFix=$false; heapDirect=$false; framePacing=$false; fastMath=$true }
-    # Settings made before engine 1.9, whose defaults became the game's own: Save-PictureBefore19 writes down what the old ones gave.
-    $script:PictureBefore19 = -not $script:ConfigIsNewInstall -and $null -eq $script:Config.launch.PSObject.Properties['fastMath']
+    $launchDefaults = [ordered]@{ fpsCounter=$true; mfgMultiplier='auto'; nrLook='nvidia'; weatherMode='fix'; anisotropy='auto'; console='series-s'; resolution='default'; subrenderWorkers=5; asyncCompute=$false; lazyPipelines=$false; shaderPrepMode='balanced'; vsync=$false; allowTearing=$true; perfOverlay=$true; perfOverlayMode='medium'; autoMinimize=$true; ultrawide=$false; weatherFix=$false; skipIntro=$false; useMfgUnlocker=$false; dlssPreset='default'; rt='hardware'; engineRender='classic'; gamePriority='normal'; mipBias='default'; vramReserveMb=0; dsInput='auto'; recordPriority=$false; textureAtCache=$false; adaptiveMipLimits=$false; dstoragePriorityMatch=$false; instanceListGuard=$false; reflectionStripeFix=$false; gpuTimes=$false; parachuteGuard=$false; gpuCrashDiagnostics=$false; batchDetile=$false; scopedBarriers=$false; rainFix=$false; heapDirect=$false; framePacing=$false }
     foreach ($entry in $launchDefaults.GetEnumerator()) { if ($null -eq $script:Config.launch.PSObject.Properties[$entry.Key]) { $script:Config.launch | Add-Member -NotePropertyName $entry.Key -NotePropertyValue $entry.Value -Force } }
     if ([string]$script:Config.launch.dlssPreset -match '^[a-z]$') { $script:Config.launch.dlssPreset = ([string]$script:Config.launch.dlssPreset).ToUpperInvariant() }
 
@@ -872,13 +871,15 @@ $script:MainEngineSha256 = @('5D1829B78103368620951353CF8C721659E41FDB1BFCDC1EE5
 # What the « Installer le moteur » button gets: Nebula's own build with its licences and source changes, and the
 # shader files of Tequila 0.8.1 (the engine it is made from) at their author's. Both are pinned by SHA-256.
 $script:EnginePackage = [pscustomobject]@{
-    Version='1.9.0'; Folder='nebula-engine-1.9.0'
-    Url='https://github.com/nebulabeta/NebulaLauncher/releases/download/moteur-1.9.0/NebulaEngineBeta-1.9.0.zip'
-    Sha='B4ADF4AED71546E44EC2F28E9AEF49A2671A63B83C3CB8E2610981612EF32DD3'
+    Version='1.8.0'; Folder='nebula-engine-1.8.0'
+    Url='https://github.com/nebulabeta/NebulaLauncher/releases/download/moteur-1.8.0/NebulaEngineBeta-1.8.0.zip'
+    Sha='00B5533A2172EDD2F2592A1F7450AA8E6B0DED923298F1FFC9459FEC16B4D969'
     BaseUrl='https://github.com/recompdev/tequila/releases/download/v0.8.1/tequila-win64.zip'
     BaseSha='402421577603B721CE4E5A10E9F198088F7848BDD01B7F2A6C56E83843F5DB10'
-    Card='{"name":"Nebula Engine Beta","version":"1.9.0","private":true,"note":"Version Beta, installée par Nebula.","sha256":"5D1829B78103368620951353CF8C721659E41FDB1BFCDC1EE57ED80F43D05336","env":[{"name":"LARP_RT_COMPACT_PREBUILT","value":"0","rtx":[20,30,40]},{"name":"LARP_PRELUDE_UPLOADS","value":"0"}]}'
+    Card='{"name":"Nebula Engine Beta","version":"1.8.0","private":true,"note":"Version Beta, installée par Nebula.","sha256":"7BF80FA8B26AED747DE53B834D39E600C574E2CC0083E78A8EE581520E033A9F","env":[{"name":"LARP_RT_COMPACT_PREBUILT","value":"0","rtx":[20,30,40]},{"name":"LARP_PRELUDE_UPLOADS","value":"0"}]}'
 }
+# 1.9.0 made every player's pipelines again at its first start: it was withdrawn, and its players are offered the version above.
+$script:WithdrawnEngine = '1.9.0'
 # Complete engine folders in the usual places (three levels deep, a few seconds at most).
 function Find-EngineOnPc {
     $names = @('vodka.exe','tequila.exe','larp.exe'); $watch = [Diagnostics.Stopwatch]::StartNew()
@@ -1022,13 +1023,13 @@ $script:EngineInstallWork = {
     }
 }
 
-# The engine in use when a newer Nebula Engine Beta exists for it, else nothing.
+# The engine in use when a newer Nebula Engine Beta exists for it, or when it was withdrawn, else nothing.
 function Get-EngineUpdate {
     if (-not (Test-EnginePresent)) { return $null }
     $item = Get-Item -LiteralPath $script:CorePath; $key = [string]$script:CorePath + '|' + $item.Length + '|' + $item.LastWriteTimeUtc.Ticks
     if ($null -eq $script:EngineUpdateCache -or $script:EngineUpdateCache.Key -ne $key) {
         $old = $null; $active = @(Get-EngineChoices | Where-Object Active)[0]; $have = $null
-        if ($null -ne $active -and $active.Name -eq $script:MainEngineName -and [version]::TryParse($active.Version,[ref]$have) -and $have -lt [version]$script:EnginePackage.Version) { $old = $active }
+        if ($null -ne $active -and $active.Name -eq $script:MainEngineName -and [version]::TryParse($active.Version,[ref]$have) -and ($have -lt [version]$script:EnginePackage.Version -or $active.Version -eq $script:WithdrawnEngine)) { $old = $active }
         $script:EngineUpdateCache = @{ Key=$key; Engine=$old }
     }
     return $script:EngineUpdateCache.Engine
@@ -1064,7 +1065,7 @@ function Update-EngineInstall {
         $script:RuntimeStatusCache = @{}; $script:EngineUpdateCache = $null; $script:EngineTextCache = $null
         if (Use-EngineFile $state.Exe) {
             $more = $(if (@($state.Missed).Count -gt 0) { [Environment]::NewLine + 'Non installé : ' + (@($state.Missed) -join ', ') + '. Tu peux réessayer depuis la page Outils.' } else { '' })
-            Message ($(if ($script:EngineJobUpdates) { 'Nebula Engine Beta est à jour (version ' + $script:EnginePackage.Version + '). Tes mods et tes réglages sont gardés. Le premier lancement du jeu peut être plus long.' } else { 'Nebula Engine Beta est installé. Tu peux jouer.' }) + $more) 'Moteur' 'Information'
+            Message ($(if ($script:EngineJobUpdates) { 'Nebula Engine Beta est à jour (version ' + $script:EnginePackage.Version + '). Tes mods, tes réglages et tes shaders sont gardés.' } else { 'Nebula Engine Beta est installé. Tu peux jouer.' }) + $more) 'Moteur' 'Information'
         }
         return
     }
@@ -1090,18 +1091,18 @@ function Request-EngineInstall([string]$Why) {
 # Whether the engine card has something to say: no engine, one being put in place, or a newer version.
 function Test-EngineCard { return ((-not (Test-EnginePresent)) -or $null -ne $script:EngineJob -or (-not $script:EngineUpdateLater -and $null -ne (Get-EngineUpdate))) }
 function New-EngineMissingCard {
-    $script:EngineLine = $null; $script:EngineBar = $null; $busy = $null -ne $script:EngineJob; $newer = Test-EnginePresent
+    $script:EngineLine = $null; $script:EngineBar = $null; $busy = $null -ne $script:EngineJob; $newer = Test-EnginePresent; $back = $newer -and $null -ne (Get-EngineUpdate) -and (Get-EngineUpdate).Version -eq $script:WithdrawnEngine
     $card=New-Object System.Windows.Controls.Border; $card.CornerRadius=[System.Windows.CornerRadius]::new(16); $card.Padding=[System.Windows.Thickness]::new(22,16,16,16); $card.BorderThickness=[System.Windows.Thickness]::new(1); $card.Margin=[System.Windows.Thickness]::new(0,10,0,0)
     $card.Background=[System.Windows.Media.SolidColorBrush]::new((ThemeColor @(238,24,20,46))); $card.BorderBrush=[System.Windows.Media.SolidColorBrush]::new((ThemeColor @(150,139,108,255)))
     $dock=New-Object System.Windows.Controls.DockPanel; $words=New-Object System.Windows.Controls.StackPanel; $words.VerticalAlignment='Center'
     if (-not $busy) {
         $row=New-Object System.Windows.Controls.StackPanel; $row.VerticalAlignment='Center'; $row.Margin=[System.Windows.Thickness]::new(18,0,0,0)
-        $go=$(if ($newer) { Button $(if ($script:EngineInstallError) { 'Réessayer' } else { 'Mettre à jour' }) { Start-EngineInstall -Update } $true } else { Button $(if ($script:EngineInstallError) { 'Réessayer' } else { 'Installer' }) { Start-EngineInstall } $true }); $go.FontSize=15; $go.Margin=[System.Windows.Thickness]::new(0,0,0,8); $go.Padding=[System.Windows.Thickness]::new(34,11,34,11); $go.HorizontalAlignment='Stretch'; [void]$row.Children.Add($go)
+        $go=$(if ($newer) { Button $(if ($script:EngineInstallError) { 'Réessayer' } elseif ($back) { 'Revenir à la 1.8' } else { 'Mettre à jour' }) { Start-EngineInstall -Update } $true } else { Button $(if ($script:EngineInstallError) { 'Réessayer' } else { 'Installer' }) { Start-EngineInstall } $true }); $go.FontSize=15; $go.Margin=[System.Windows.Thickness]::new(0,0,0,8); $go.Padding=[System.Windows.Thickness]::new(34,11,34,11); $go.HorizontalAlignment='Stretch'; [void]$row.Children.Add($go)
         $mine=$(if ($newer) { Button 'Plus tard' { $script:EngineUpdateLater = $true; $script:EngineInstallError = ''; Set-Page $script:CurrentPage } } elseif ($script:FoundEngine) { Button 'Utiliser l''autre moteur' { [void](Use-EngineFile $script:FoundEngine) } } else { Button 'J''ai déjà un moteur' { [void](Select-EngineFile) } }); $mine.Margin=[System.Windows.Thickness]::new(0); $mine.Padding=[System.Windows.Thickness]::new(14,7,14,7); $mine.HorizontalAlignment='Stretch'; [void]$row.Children.Add($mine)
         [System.Windows.Controls.DockPanel]::SetDock($row,'Right'); [void]$dock.Children.Add($row)
     }
-    [void]$words.Children.Add((Txt $(if ($busy) { $(if ($script:EngineJobUpdates) { 'Mise à jour de Nebula Engine Beta' } else { 'Installation de Nebula Engine Beta' }) } elseif ($script:EngineInstallError) { $(if ($newer) { 'Le moteur n''a pas pu être mis à jour.' } else { 'Le moteur n''a pas pu être installé.' }) } elseif ($newer) { 'Nebula Engine Beta ' + $script:EnginePackage.Version + ' est disponible.' } else { 'Installe le moteur pour jouer.' }) 17 '#FFFFFF' 'SemiBold'))
-    $say=$(if ($busy) { 'Préparation...' } elseif ($script:EngineInstallError) { 'Rien n''a été changé. Vérifie ta connexion, puis réessaie. Détail : ' + $script:EngineInstallError } elseif ($newer) { 'Des objets qui attendent leurs shaders au lieu de manquer, et une image plus fidèle. Tes mods et tes réglages sont gardés. Le premier lancement peut être plus long.' } else { 'Nebula Engine Beta n''est pas encore sur ce PC. Nebula télécharge tout, vérifie chaque fichier et le range. Le jeu n''est pas fourni.' })
+    [void]$words.Children.Add((Txt $(if ($busy) { $(if ($script:EngineJobUpdates) { 'Mise à jour de Nebula Engine Beta' } else { 'Installation de Nebula Engine Beta' }) } elseif ($script:EngineInstallError) { $(if ($newer) { 'Le moteur n''a pas pu être mis à jour.' } else { 'Le moteur n''a pas pu être installé.' }) } elseif ($back) { 'Reviens au moteur 1.8.0.' } elseif ($newer) { 'Nebula Engine Beta ' + $script:EnginePackage.Version + ' est disponible.' } else { 'Installe le moteur pour jouer.' }) 17 '#FFFFFF' 'SemiBold'))
+    $say=$(if ($busy) { 'Préparation...' } elseif ($script:EngineInstallError) { 'Rien n''a été changé. Vérifie ta connexion, puis réessaie. Détail : ' + $script:EngineInstallError } elseif ($back) { 'Le moteur 1.9.0 est retiré : il refaisait tous les shaders au premier lancement. Tes mods, tes réglages et les shaders de ta 1.8 sont gardés.' } elseif ($newer) { 'Le rendu natif arrive, avec un seul .exe à poser dans le dossier du jeu si tu veux. Tes mods, tes réglages et tes shaders sont gardés.' } else { 'Nebula Engine Beta n''est pas encore sur ce PC. Nebula télécharge tout, vérifie chaque fichier et le range. Le jeu n''est pas fourni.' })
     $line=Txt $say 13 '#D8E0E9'; $line.TextWrapping='Wrap'; $line.Margin=[System.Windows.Thickness]::new(0,4,0,0); [void]$words.Children.Add($line)
     if ($busy) {
         $bar=New-Object System.Windows.Controls.ProgressBar; $bar.Height=6; $bar.Maximum=100; $bar.BorderThickness=[System.Windows.Thickness]::new(0); $bar.Margin=[System.Windows.Thickness]::new(0,10,0,2)
@@ -3631,24 +3632,6 @@ function Initialize-NewInstallGraphics {
     Save-Json $script:ConfigPath $script:Config
 }
 
-# Engine 1.9 starts from the game's own upscaler and no sharpening; up to 1.8 it was DLSS (else FSR) and 0.2. Players who left
-# those on « default » keep the picture they had: it is written in their file, once, after a copy.
-function Save-PictureBefore19 {
-    if (-not $script:PictureBefore19) { return }
-    $script:PictureBefore19 = $false
-    if (-not (Test-Path -LiteralPath $script:SettingsPath -PathType Leaf)) { return }
-    $keep = @{}
-    foreach ($pair in @(@('upscaler',$(if ([string]$script:HardwareProfile.PreferredUpscaler -eq 'dlss') { 'dlss' } else { 'fsr' })),@('upscaler_sharpening','0.2'))) {
-        if ([string]$script:Ini[$pair[0]] -in @('','default')) { $keep[$pair[0]] = $pair[1] }
-    }
-    if ($keep.Count -eq 0) { return }
-    New-Item -ItemType Directory -Path $script:ConfigBackupPath -Force | Out-Null
-    Copy-Item -LiteralPath $script:SettingsPath -Destination (Join-Path $script:ConfigBackupPath ('settings-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-avant-1.46.ini')) -ErrorAction Stop
-    Write-PictureIni $keep
-    $script:Ini = Read-Ini $script:SettingsPath
-    Write-NebulaLog ('Image gardée comme avant le moteur 1.9 : ' + (@($keep.Keys | Sort-Object | ForEach-Object { $_ + ' = ' + $keep[$_] }) -join ', '))
-}
-
 # ---------------------------------------------------------------- Modes console ------------------------------
 # Series S and Series X run as the game itself chooses for them. PS5 and PS5 Pro are looks: the values of PS5 Pro come from
 # Tequila's preset (after VK and larp-more-better, GPL-3.0-or-later); PS5 is the same picture without the ray-traced shadows,
@@ -4077,11 +4060,9 @@ $script:HomeWords=@{ 'native'='DLAA'; 'ultra quality'='Ultra qualité'; 'quality
 function Add-HomeSegments($Row,[string]$Key,[string[]]$Skip=@()) {
     $combo=$script:Controls[$Key]; if ($combo -isnot [System.Windows.Controls.ComboBox]) { return }
     $now=Get-ComboValue $combo
-    # Nothing chosen is the game's own upscaler since engine 1.9.
-    if ($Key -eq 'upscaler' -and $now -eq 'default') { $now='off' }
     foreach ($item in $combo.Items) {
         $v=[string]$item.Tag; if ($v -in $Skip -or ($v -eq 'default' -and $now -ne 'default')) { continue }
-        $word=$(if ($v -eq 'off') { $(if ($Key -eq 'upscaler') { 'Du jeu' } else { 'Désactivé' }) } else { $script:HomeWords[$v] }); if (-not $word) { $word=[string]$item.Content }
+        $word=$(if ($v -eq 'off') { $(if ($Key -eq 'upscaler') { 'Du jeu' } else { 'Désactivé' }) } elseif ($Key -eq 'upscaler' -and $v -eq 'default') { 'Auto' } else { $script:HomeWords[$v] }); if (-not $word) { $word=[string]$item.Content }
         [void]$Row.Children.Add((New-HomeSegment $Key $word $v ($v -eq $now) $combo.IsEnabled))
     }
 }
@@ -4102,7 +4083,7 @@ function New-HomeSettings {
     if (-not $style) { $own=Txt 'Réglages personnels' 12 '#9A9A9A'; $own.VerticalAlignment='Center'; $own.Margin=[System.Windows.Thickness]::new(8,0,0,0); [void]$r.Row.Children.Add($own) }
     [void]$rows.Children.Add($r.Grid)
     $r=New-HomeRow 'Upscaling'; Add-HomeSegments $r.Row 'upscaler'; [void]$rows.Children.Add($r.Grid)
-    if ((Get-ComboValue $script:Controls['upscaler']) -notin @('off','default')) { $r=New-HomeRow 'Qualité'; Add-HomeSegments $r.Row 'upscaler_mode'; [void]$rows.Children.Add($r.Grid) }
+    if ((Get-ComboValue $script:Controls['upscaler']) -ne 'off') { $r=New-HomeRow 'Qualité'; Add-HomeSegments $r.Row 'upscaler_mode'; [void]$rows.Children.Add($r.Grid) }
     $r=New-HomeRow 'Frame Generation'; $fg=Get-ComboValue $script:Controls['frame_generation']; $gen=Get-ComboValue $script:Controls['frame_generator']
     Add-HomeSegments $r.Row 'frame_generation' $(if ($gen -ne 'dlss') { @('3x','4x') } else { @() })
     if ($fg -ne 'off') { [void]$r.Row.Children.Add((New-HomeGap)); Add-HomeSegments $r.Row 'frame_generator' }
@@ -5546,7 +5527,7 @@ function Page-Graphics {
     [void]$a.Children.Add((ComboRow 'subrenderWorkers' 'Workers de rendu' ('Profil auto : ' + [string]$script:HardwareProfile.Workers + ' workers pour ' + [string]$script:HardwareProfile.CpuName + '.') @(@('Auto (Nebula Engine selon le processeur)','0'),@('5','5'),@('6','6'),@('7','7'),@('8','8'))))
     [void]$a.Children.Add((ComboRow 'shaderPrepMode' 'Préparation shaders / pipelines' 'Équilibré prépare les pipelines déjà utilisés; Complet en prépare davantage avant de jouer (moins de saccades de première visite); Rapide compile en jeu. Le cache n''est jamais vidé.' @(@('Équilibré — conseillé','balanced'),@('Complet — plus long','full'),@('Rapide — compilation en jeu','fast'))))
     $mfgHint = if($script:HardwareProfile.IsTarget3070Profile) { 'Activé en MFG 2× pour le profil RTX 3070 si XeMFG est vérifié; les autres RTX 30 le gardent désactivé par défaut.' } else { 'Option tierce (dashdogy/MFG-Unlocker) intégrée par Nebula Engine; nécessaire pour 3×/4× sur RTX 40.' }
-    foreach($entry in @(@('framePacing','Images régulières (moteur classique)','Quand ta carte graphique est à fond, espace les images de façon plus régulière. Peut baisser un peu les FPS, donc coupé par défaut. Sans effet avec la Frame Generation. Pas encore mesuré en jeu : essaie avec et sans.'),@('fastMath','Calculs rapides (moteur classique)','Conseillé. Décoché : les mêmes calculs que la console, au bit près, mais plus lent : 11 % d''images par seconde en moins, mesuré sur une RTX 4060. Changer ce réglage fait refaire les shaders, et ça peut durer longtemps.'),@('asyncCompute','Calcul asynchrone','Utiliser les files de calcul GPU en parallèle.'),@('lazyPipelines','Pipelines différés','Accélère la préparation mais crée des saccades quand un nouveau pipeline arrive; désactivé conseillé.'),@('vsync','V-Sync','Synchroniser la présentation à lʼécran.'),@('allowTearing','Autoriser le tearing','Décoché : Nebula Engine reçoit LARP_NO_TEARING=1.'),@('fpsCounter','Petit compteur FPS Nebula','Un seul chiffre en haut à droite de l''écran : les images que tu vois, Frame Generation comprise (sans Frame Generation : les vraies). Calculé depuis le journal Nebula Engine (vraies images × images affichées par vraie image), mis à jour toutes les 5 secondes. Les clics passent au travers.'),@('perfOverlay','HUD Nebula Engine au lancement','F9 bascule son affichage en jeu (FPS, temps par image, VRAM).'),@('autoMinimize','Réduire Nebula après lancement','Nebula ne dessine plus rien pendant le jeu.'),@('ultrawide','Ultrawide / taille d''écran','VI-Ultrawide intégré à Nebula Engine : sortie à la taille réelle de l''écran.'),@('weatherFix','Correctif météo','Option de compatibilité Nebula Engine.'),@('skipIntro','Ignorer lʼintroduction','Passer la séquence de démarrage.'),@('parachuteGuard','Garde-fou mission parachute','LARP_PARACHUTE_GUARD (Nebula Engine Beta) : protection facultative contre un crash connu de la mission en parachute, build Series X 1.0.2.1.'),@('recordPriority','Priorité des threads de rendu (test)','LARP_RECORD_PRIORITY (Nebula Engine Beta, expérimental) : priorité plus haute pendant l''enregistrement du rendu, dans la limite du jeu. À mesurer avec F9.'),@('instanceListGuard','Garde anti-crash : liste d''instances (Nebula Engine Beta)','LARP_INSTANCE_LIST_GUARD=1 (coupé par défaut) : le jeu 1.0.2.1 remplit une liste de taille fixe sans vérifier sa capacité; au-delà de 47 500 entrées il écrase sa propre mémoire et plante (crash reproductible à la fin du chapitre 1, hôpital). Ce garde l''empêche. Rien n''est accroché sans cette case.'),@('gpuTimes','Mesurer ce qui coûte des FPS (diagnostic)','LARP_CARD_TIMES=1 (coupé par défaut) : le moteur note dans son journal le temps de carte graphique pris par chaque effet. Active-le pour une partie de 5 minutes, puis coupe-le : la mesure elle-même coûte un peu.'),@('reflectionStripeFix','Reflets sans rayures (Nebula Engine Beta)','LARP_P11_SPLIT=0 (coupé par défaut) : la découpe « phase 11 » de Nebula Engine peut laisser des rayures dans les reflets sur certaines cartes NVIDIA; la couper les enlève, pour un léger coût CPU. La découpe de l''éclairage (LARP_LIGHTING_SPLIT) est déjà coupée par défaut depuis 0.7.7.'),@('adaptiveMipLimits','Textures rattrapées plus vite (test)','LARP_ADAPTIVE_MIP_LIMITS (Nebula Engine, expérimental, coupé par défaut) : après deux images lentes, jusqu''à 4× plus de demandes de textures par image pour rattraper le flou; garde le budget de pages du jeu et revient à la normale sous pression RAM ou VRAM.'),@('dstoragePriorityMatch','Priorité du chargement disque (test)','LARP_DSTORAGE_PRIORITY=match (Nebula Engine, coupé par défaut) : les workers de stockage prennent la priorité des traducteurs de commandes, pour que la ville charge plus tôt quand ça saccade en « Chargement du monde ».'),@('textureAtCache','Cache de textures par worker (test)','LARP_TEXTURE_AT_CACHE (Nebula Engine Beta, expérimental) : chaque worker réutilise ses recherches de textures récentes. À mesurer avec F9.'),@('gpuCrashDiagnostics','Diagnostic de crash GPU','LARP_D3D12_DRED : détails supplémentaires dans les journaux si la carte plante. Un peu de coût CPU; à activer pour enquêter sur un crash.'),@('batchDetile','Décompression des textures par vagues (test)','décompression groupée (Nebula Engine Beta, optionnel) : regroupe le détuilage GPU des textures en streaming. À comparer avec F9 en roulant vite.'),@('rainFix','Correctif pluie (Nebula Engine Beta)','LARP_RAIN_FIX : rend la pluie qui manquait en balade libre (préréglages météo humides remplacés par des pluvieux). Missions et cinématiques gardent leur météo. F10 peut le changer en direct.'),@('heapDirect','Envoi GPU direct (test)','LARP_HEAP_DIRECT (Nebula Engine Beta, optionnel) : chemin d''envoi direct vers la carte. À comparer avec F9; à couper en cas de souci.'),@('scopedBarriers','Barrières GPU ciblées (test)','barrières GPU ciblées (Nebula Engine Beta, optionnel) : attentes GPU limitées aux ressources concernées. À comparer avec F9; à couper en cas de souci.'))) {
+    foreach($entry in @(@('framePacing','Images régulières (moteur classique)','Quand ta carte graphique est à fond, espace les images de façon plus régulière. Peut baisser un peu les FPS, donc coupé par défaut. Sans effet avec la Frame Generation. Pas encore mesuré en jeu : essaie avec et sans.'),@('asyncCompute','Calcul asynchrone','Utiliser les files de calcul GPU en parallèle.'),@('lazyPipelines','Pipelines différés','Accélère la préparation mais crée des saccades quand un nouveau pipeline arrive; désactivé conseillé.'),@('vsync','V-Sync','Synchroniser la présentation à lʼécran.'),@('allowTearing','Autoriser le tearing','Décoché : Nebula Engine reçoit LARP_NO_TEARING=1.'),@('fpsCounter','Petit compteur FPS Nebula','Un seul chiffre en haut à droite de l''écran : les images que tu vois, Frame Generation comprise (sans Frame Generation : les vraies). Calculé depuis le journal Nebula Engine (vraies images × images affichées par vraie image), mis à jour toutes les 5 secondes. Les clics passent au travers.'),@('perfOverlay','HUD Nebula Engine au lancement','F9 bascule son affichage en jeu (FPS, temps par image, VRAM).'),@('autoMinimize','Réduire Nebula après lancement','Nebula ne dessine plus rien pendant le jeu.'),@('ultrawide','Ultrawide / taille d''écran','VI-Ultrawide intégré à Nebula Engine : sortie à la taille réelle de l''écran.'),@('weatherFix','Correctif météo','Option de compatibilité Nebula Engine.'),@('skipIntro','Ignorer lʼintroduction','Passer la séquence de démarrage.'),@('parachuteGuard','Garde-fou mission parachute','LARP_PARACHUTE_GUARD (Nebula Engine Beta) : protection facultative contre un crash connu de la mission en parachute, build Series X 1.0.2.1.'),@('recordPriority','Priorité des threads de rendu (test)','LARP_RECORD_PRIORITY (Nebula Engine Beta, expérimental) : priorité plus haute pendant l''enregistrement du rendu, dans la limite du jeu. À mesurer avec F9.'),@('instanceListGuard','Garde anti-crash : liste d''instances (Nebula Engine Beta)','LARP_INSTANCE_LIST_GUARD=1 (coupé par défaut) : le jeu 1.0.2.1 remplit une liste de taille fixe sans vérifier sa capacité; au-delà de 47 500 entrées il écrase sa propre mémoire et plante (crash reproductible à la fin du chapitre 1, hôpital). Ce garde l''empêche. Rien n''est accroché sans cette case.'),@('gpuTimes','Mesurer ce qui coûte des FPS (diagnostic)','LARP_CARD_TIMES=1 (coupé par défaut) : le moteur note dans son journal le temps de carte graphique pris par chaque effet. Active-le pour une partie de 5 minutes, puis coupe-le : la mesure elle-même coûte un peu.'),@('reflectionStripeFix','Reflets sans rayures (Nebula Engine Beta)','LARP_P11_SPLIT=0 (coupé par défaut) : la découpe « phase 11 » de Nebula Engine peut laisser des rayures dans les reflets sur certaines cartes NVIDIA; la couper les enlève, pour un léger coût CPU. La découpe de l''éclairage (LARP_LIGHTING_SPLIT) est déjà coupée par défaut depuis 0.7.7.'),@('adaptiveMipLimits','Textures rattrapées plus vite (test)','LARP_ADAPTIVE_MIP_LIMITS (Nebula Engine, expérimental, coupé par défaut) : après deux images lentes, jusqu''à 4× plus de demandes de textures par image pour rattraper le flou; garde le budget de pages du jeu et revient à la normale sous pression RAM ou VRAM.'),@('dstoragePriorityMatch','Priorité du chargement disque (test)','LARP_DSTORAGE_PRIORITY=match (Nebula Engine, coupé par défaut) : les workers de stockage prennent la priorité des traducteurs de commandes, pour que la ville charge plus tôt quand ça saccade en « Chargement du monde ».'),@('textureAtCache','Cache de textures par worker (test)','LARP_TEXTURE_AT_CACHE (Nebula Engine Beta, expérimental) : chaque worker réutilise ses recherches de textures récentes. À mesurer avec F9.'),@('gpuCrashDiagnostics','Diagnostic de crash GPU','LARP_D3D12_DRED : détails supplémentaires dans les journaux si la carte plante. Un peu de coût CPU; à activer pour enquêter sur un crash.'),@('batchDetile','Décompression des textures par vagues (test)','décompression groupée (Nebula Engine Beta, optionnel) : regroupe le détuilage GPU des textures en streaming. À comparer avec F9 en roulant vite.'),@('rainFix','Correctif pluie (Nebula Engine Beta)','LARP_RAIN_FIX : rend la pluie qui manquait en balade libre (préréglages météo humides remplacés par des pluvieux). Missions et cinématiques gardent leur météo. F10 peut le changer en direct.'),@('heapDirect','Envoi GPU direct (test)','LARP_HEAP_DIRECT (Nebula Engine Beta, optionnel) : chemin d''envoi direct vers la carte. À comparer avec F9; à couper en cas de souci.'),@('scopedBarriers','Barrières GPU ciblées (test)','barrières GPU ciblées (Nebula Engine Beta, optionnel) : attentes GPU limitées aux ressources concernées. À comparer avec F9; à couper en cas de souci.'))) {
         $toggleKey=[string]$entry[0]
         $toggle=ToggleRow $toggleKey $entry[1] $entry[2] ([bool]$script:Config.launch.$toggleKey)
         $toggle.Add_Click({ Update-VramGuard })
@@ -5918,8 +5899,6 @@ function Get-VodkaSharedEnvironment {
         # Nebula Engine 0.9.1+ uses NVIDIA's value (1) by default; older engines get it sent.
         LARP_NR_LOCAL_TONE=$(switch([string]$launch.nrLook){'balanced'{'0.5'}'discreet'{'0'}default{ if ((Get-Command Test-EngineFeature -ErrorAction SilentlyContinue) -and (Test-EngineFeature 'for the Nebula launcher (built on Tequila')) { $null } else { '1' } }})
         LARP_ULTRAWIDE=$(if($launch.ultrawide){'1'}else{'0'})
-        # Here, not with the play-only ones: it changes the shaders, so their preparation must have it too.
-        LARP_FAST_FP=$(if($launch.fastMath){$null}else{'0'})
         LARP_MODS_DIR=$(if(-not [string]::IsNullOrWhiteSpace($modsDir)){$modsDir}else{$null})
         LARP_NO_MODS=$(if(-not $script:LocalSettings.modsEnabled){'1'}else{$null})
         LARP_MIP_BIAS=$(if(-not [string]::IsNullOrWhiteSpace([string]$launch.mipBias) -and [string]$launch.mipBias -ne 'default'){[string]$launch.mipBias}else{$null})
@@ -6746,7 +6725,6 @@ try {
     $script:LightUiReason = Test-LightUi; $script:LightUi = $null -ne $script:LightUiReason
     if ($script:LightUi) { Write-NebulaLog ('Mode léger du launcher : ' + $script:LightUiReason) }
     Initialize-NewInstallGraphics
-    try { Save-PictureBefore19 } catch { Write-NebulaLog ('Image d''avant le moteur 1.9 non reprise : ' + $_.Exception.Message) }
     Ensure-XeMfgRuntime -GpuName ([string]$script:HardwareProfile.GpuName)
     New-Item -ItemType Directory -Path $script:AppDataPath -Force | Out-Null
     $parsedVodkaVersion = [version]'0.0.0'

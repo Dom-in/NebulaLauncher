@@ -10999,7 +10999,7 @@ fn late_helper() {
             line.poke = false;
         }
         let _zone = larp_tracy::zone!("queues looked at after a landing");
-        crate::queue::release_held(crate::queue::Releaser::Helper);
+        crate::queue::release_held(false, crate::queue::Releaser::Helper);
     }
 }
 
@@ -27670,7 +27670,7 @@ impl MeterReport {
         crate::cardzones::report();
         #[cfg(not(feature = "diagnostics"))]
         crate::rt::completeness(report_frames);
-        crate::queue::present_wait_report(report_frames);
+        crate::queue::forced_report(report_frames);
         crate::mip_bias::report();
         if let Some(report) = ON_EVERY_REPORT.get() {
             report();

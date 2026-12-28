@@ -168,7 +168,7 @@ fn submit_wait32(queue: &GuestObject, newer: bool, words: &'static GuestWords, m
 }
 
 fn pump() {
-    release_held(Releaser::Queue);
+    release_held(false, Releaser::Queue);
 }
 
 fn check_runs_once(host: &Host, words: &GuestWords, case: &str) {

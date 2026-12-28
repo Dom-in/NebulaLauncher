@@ -1,5 +1,12 @@
 # Notes de version
 
+## 1.46.1 — Retour au moteur 1.8.0
+
+- **Le moteur 1.9.0 est retiré.** Au premier lancement, il ne reconnaissait pas les shaders déjà prêts et les refaisait tous, ce qui pouvait durer très longtemps.
+- **Tu as la 1.9.0 ?** Un bouton « Revenir à la 1.8 » est sur l'accueil. Tes mods et tes réglages sont gardés, et les shaders que ta 1.8 avait préparés resservent.
+- **Tu es resté en 1.8 ?** Rien à faire, tu as déjà le bon moteur.
+- La case « Calculs rapides » disparaît : elle ne servait qu'avec la 1.9. Le mode Series S fidèle et le choix du filtrage des textures restent.
+
 ## 1.46.0 — Le jeu comme sur la console, avec Nebula Engine Beta 1.9
 
 - **Mode Series S fidèle :** les réglages de la console, sa taille d'image et son upscaling. Pas de DLSS, pas de netteté ajoutée, pas d'images générées. C'est le mode d'une nouvelle installation.

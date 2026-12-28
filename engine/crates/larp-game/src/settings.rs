@@ -117,9 +117,9 @@ impl Target {
     pub const fn layer_default(self) -> Option<&'static str> {
         match self {
             Target::Field { .. } | Target::OutputSize { .. } => None,
-            Target::Upscaler => Some("off"),
+            Target::Upscaler => Some("DLSS where the card has it, else FSR"),
             Target::UpscalerScale => None,
-            Target::Sharpening => Some("off"),
+            Target::Sharpening => Some("0.2"),
             Target::RayReconstruction => Some("off"),
             Target::BeerRr => Some("off"),
             Target::NeuralRendering => Some("off"),

@@ -163,7 +163,7 @@ pub fn sources() -> &'static [&'static str] {
 /// rows) are not among them: the translator reads none of them, `larp-gpu`'s
 /// `shader_cache` takes them from the settings and keys only the programs they change
 /// ([`emit::with_postfx_strips`]). Both caches include the effective
-/// [`emit::shader_opt`] mask directly, so `LARP_FAST_FP` and `LARP_AMD_FAST_FP` change their
+/// [`emit::shader_opt`] mask directly, so `LARP_AMD_FAST_FP` changes their
 /// keys only through that mask.
 pub const SWITCHES: &[&str] = &[
     "LARP_ABI_WIDE_LOADS",

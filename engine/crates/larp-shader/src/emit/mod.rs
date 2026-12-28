@@ -176,26 +176,26 @@ pub use interphigh::{
 };
 pub use shader::{MESH_REPORT_BUCKETS, MESH_REPORT_DWORDS, mesh_report_cell, mesh_report_slot};
 
-/// The loop limit of exact shaders ([`exact_shaders`]): `0`, none.
+/// The loop limit without an override: 2^20.
 pub const DEFAULT_LOOP_LIMIT: u32 = lower::LOOP_LIMIT;
 
 /// The iteration count after which a translated loop is left, per lane and
-/// per entry into the loop: [`lower::CAPPED_LOOPS`] (each stage's own limit), as in 1.8; with
-/// [`exact_shaders`], [`DEFAULT_LOOP_LIMIT`], `0`: loops end by their own condition only.
+/// per entry into the loop: [`DEFAULT_LOOP_LIMIT`].
 ///
 /// With the `diagnostics` feature, `LARP_SHADER_LOOP_LIMIT` (decimal or
-/// `0x` hex, at least 1) names one: a low limit shows whether a loop that
-/// does not end is what makes a frame slow. The value is part of the
+/// `0x` hex, at least 1) sets it instead. A loop that hits the limit in
+/// every lane of a full-screen pass still runs for seconds (2^20 times a
+/// 4K screen is about 10^13 iterations); a much lower limit shows whether
+/// such loops are what makes a frame slow. The value is part of the
 /// translation, so the shader cache must key on it (`larp-gpu`'s does).
 pub fn loop_limit() -> u32 {
     static LIMIT: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
     *LIMIT.get_or_init(|| {
-        let named = if cfg!(feature = "diagnostics") {
+        if cfg!(feature = "diagnostics") {
             parse_loop_limit(std::env::var("LARP_SHADER_LOOP_LIMIT").ok().as_deref())
         } else {
             lower::LOOP_LIMIT
-        };
-        if named == 0 && !exact_shaders() { lower::CAPPED_LOOPS } else { named }
+        }
     })
 }
 
@@ -274,7 +274,6 @@ pub mod key {
     /// [`EffectiveSettings::kills`]).
     pub const LATER_SWITCHES: &[&str] = &[
         "LARP_AMD_FAST_FP",
-        "LARP_FAST_FP",
         "LARP_CUBE_ARRAYS",
         "LARP_HAIR_SHADOWS",
         "LARP_HOST_FLOAT",
@@ -587,8 +586,8 @@ mod key_tests {
 /// The lowering and clean-up passes that run before DXIL is written.
 /// `LARP_SHADER_OPT`:
 /// - unset: every pass except fast floating-point math on AMD devices
-///   outside the RX 9000 allowlist. `LARP_FAST_FP=0/1` overrides them on
-///   every card, `LARP_AMD_FAST_FP=0/1` on AMD alone, where it wins.
+///   outside the RX 9000 allowlist. `LARP_AMD_FAST_FP=0/1` overrides both
+///   fast passes on AMD.
 /// - `0`: disable all optional passes.
 /// - a number (decimal or `0x` hex): those passes; 1 dead code, 2 constants
 ///   and identities, 4 one instruction for one value, 8 what a branch taken
@@ -618,9 +617,8 @@ pub fn shader_opt() -> u32 {
     static PASSES: std::sync::OnceLock<ShaderPasses> = std::sync::OnceLock::new();
     let passes = PASSES.get_or_init(|| {
         let mask = std::env::var("LARP_SHADER_OPT").ok();
-        let fast = std::env::var("LARP_FAST_FP").ok();
-        let amd = std::env::var("LARP_AMD_FAST_FP").ok();
-        ShaderPasses::asked(mask.as_deref(), fast.as_deref(), amd.as_deref())
+        let fast = std::env::var("LARP_AMD_FAST_FP").ok();
+        ShaderPasses::new(mask.as_deref(), fast.as_deref())
     });
     if !host_is_amd() {
         passes.other
@@ -638,16 +636,6 @@ struct ShaderPasses {
 }
 
 impl ShaderPasses {
-    /// `fast` is `LARP_FAST_FP`, for every card; `amd` `LARP_AMD_FAST_FP`, which wins on AMD.
-    fn asked(mask: Option<&str>, fast: Option<&str>, amd: Option<&str>) -> Self {
-        let amd = if lighting_override(amd).is_some() { amd } else { fast };
-        let mut passes = Self::new(mask, amd);
-        if lighting_override(fast) == Some(false) {
-            passes.other = shader_passes(mask, None, true);
-        }
-        passes
-    }
-
     fn new(mask: Option<&str>, fast: Option<&str>) -> Self {
         let other = shader_passes(mask, fast, false);
         let radeon = shader_passes(mask, fast, true);
@@ -664,18 +652,6 @@ fn lighting_override(value: Option<&str>) -> Option<bool> {
         s if s == "0" || s.eq_ignore_ascii_case("off") || s.eq_ignore_ascii_case("false") => Some(false),
         _ => None,
     }
-}
-
-/// Whether the console's picture is asked for to the bit (`LARP_FAST_FP=0`): exact float maths,
-/// loops without a limit, and the shorter exact forms that make it cheaper. Unset, a translation
-/// is byte for byte what Nebula Engine 1.8 made, so the pipelines a player has are kept: exact
-/// maths cost 11 % of the frames on an RTX 4060 in the game (2026-12-28).
-pub fn exact_shaders() -> bool {
-    if cfg!(test) {
-        return true;
-    }
-    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| lighting_override(std::env::var("LARP_FAST_FP").ok().as_deref()) == Some(false))
 }
 
 /// Adapted from VGLALALA/vodka-rdna 91aa79c. Fast math can spread NaN/Inf
@@ -763,21 +739,6 @@ fn rx_9000_passes_preserve_the_release_mask_and_honor_explicit_settings() {
         let passes = ShaderPasses::new(Some("0x100"), fast);
         assert_eq!((passes.other, passes.radeon, passes.rx_9000), (256, 256, 256));
     }
-}
-
-#[cfg(test)]
-#[test]
-fn exact_maths_is_asked_for_by_name_and_the_amd_switch_wins_on_amd() {
-    let fast = FAST_FP | FAST_MUL_LEGACY | CLASS_CONE_MUL;
-    let all = shader_passes(None, None, false);
-    let strict = all & !fast;
-    let of = |f, a| { let p = ShaderPasses::asked(None, f, a); (p.other, p.radeon, p.rx_9000) };
-    assert_eq!(of(None, None), (all, strict, all));
-    assert_eq!(of(Some("typo"), None), (all, strict, all));
-    assert_eq!(of(Some("0"), None), (strict, strict, strict));
-    assert_eq!(of(Some("1"), None), (all, all, all));
-    assert_eq!(of(Some("0"), Some("1")), (strict, all, all));
-    assert_eq!(of(Some("1"), Some("0")), (all, strict, strict));
 }
 
 /// `LARP_SHADER_LOOP_LIMIT`'s value; the default when it is unset,

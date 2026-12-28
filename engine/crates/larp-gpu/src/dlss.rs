@@ -132,12 +132,12 @@ fn upscaler_of(taken: u64) -> u32 {
     (taken >> UPSCALER_SHIFT) as u32
 }
 
-/// The upscaler asked for, as it can answer: the default is the title's own,
-/// as on the console; DLSS, FSR and XeSS are the player's to pick. One asked
-/// that is not ready leaves the title's own ([`status`] says why).
+/// The upscaler asked for, as it can answer: the default is DLSS where it
+/// is ready, else FSR where it is, else the title's own; one asked that is
+/// not ready leaves the title's own ([`status`] says why).
 fn asked_upscaler() -> u32 {
     match ASKED_UPSCALER.load(Relaxed) {
-        DEFAULT => OWN,
+        DEFAULT => [DLSS, FSR].into_iter().find(|&u| ready(u)).unwrap_or(OWN),
         u if ready(u) => u,
         _ => OWN,
     }
@@ -4001,13 +4001,6 @@ mod tests {
                 assert_eq!(render_size(w, h), expected);
             }
         }
-    }
-
-    #[test]
-    fn the_titles_own_upscaler_answers_until_one_is_picked() {
-        // (No test of this process asks for one: `ASKED_UPSCALER` stays as it starts.)
-        assert_eq!(super::ASKED_UPSCALER.load(super::Relaxed), super::DEFAULT);
-        assert_eq!(super::asked_upscaler(), OWN);
     }
 
     #[test]
