@@ -1,14 +1,16 @@
 # Notes de version
 
-## 1.45.0 — Modes PS5 et PS5 Pro
+## 1.45.0 — Nouvel accueil, PS5, PS5 Pro et réglage automatique
 
-- **Mode console, dans Graphiques :** Xbox Series S, Xbox Series X, PS5 et PS5 Pro, chacun en un clic. Tes réglages actuels sont copiés avant, et tes choix de foule, de flou et de vue ne changent pas.
-- **PS5 :** éclairage et reflets en ray tracing, matières et eau en qualité haute.
-- **PS5 Pro :** la même image avec les ombres en ray tracing. À partir de 12 Go, avec DLSS et Ray Reconstruction sur RTX.
-- **PS5 Pro sur 8 et 10 Go :** version allégée, avec DLSS Performance en 1440p, textures un niveau plus bas et images doublées par le DLSS sur RTX 40 et 50.
-- Les valeurs du mode PS5 Pro viennent du préréglage de Tequila (d'après VK et larp-more-better). Le jeu reste la version Xbox : c'est le rendu qui s'en approche.
-- **Natif sur 8 Go :** Nebula conseille maintenant le classique. Sur une RTX 4060, le natif est tombé à environ 8 images par seconde en jeu.
-- Les FPS des nouveaux modes n'ont pas encore été mesurés en jeu.
+- **Accueil refait :** l'image du jeu, un gros bouton Jouer et tes réglages juste en dessous : mode, DLSS, FSR, qualité, Frame Generation et moteur. Un clic suffit, c'est enregistré tout seul après une copie de sécurité.
+- **Menu en haut et fond uni :** Accueil, Paramètres, Mods, Sauvegardes et Outils sur une ligne. Les planètes, les dégradés et les effets de souris sont partis.
+- **Modes console :** Series S, Series X, PS5 et PS5 Pro. Chacun demande une image au moins aussi belle que le précédent.
+- **PS5 :** lumière, reflets, ombres, matières et eau en qualité haute. **PS5 Pro :** la même chose avec les ombres en ray tracing, et Ray Reconstruction à partir de 12 Go sur RTX.
+- **Sur 8 et 10 Go :** les modes gardent les textures un niveau plus bas et la base légère pour tenir en mémoire. Les images sont doublées par le DLSS sur RTX 40 et 50.
+- **Réglage auto :** choisis « 60 FPS » ou « Le plus beau ». Après chaque partie d'au moins 5 minutes, Nebula lit le journal et propose un seul changement. Rien n'est modifié sans ton clic. Si la partie suivante n'est pas meilleure, il propose de revenir en arrière.
+- **Jauge de mémoire vidéo** sous le bouton Jouer, mise à jour à chaque choix. C'est une estimation.
+- **Natif sur 8 Go :** Nebula conseille le classique. Sur une RTX 4060, le natif est tombé à environ 8 images par seconde en jeu.
+- Les valeurs PS5 Pro viennent du préréglage de Tequila (d'après VK et larp-more-better). Le jeu reste la version Xbox. Les FPS des nouveaux modes n'ont pas encore été mesurés en jeu.
 
 ## 1.44.0 — Le natif arrive, avec Nebula Engine Beta 1.8
 

@@ -279,7 +279,7 @@ $translationRows = @'
 ["MODE CONSOLE", "CONSOLE MODE", "MODO CONSOLA", "РЕЖИМ КОНСОЛИ"],
 ["Choisis le rendu que tu veux. Nebula l'adapte à la mémoire de ta carte.", "Choose the look you want. Nebula adapts it to your card's memory.", "Elige el aspecto que quieras. Nebula lo adapta a la memoria de tu tarjeta.", "Выберите нужную картинку. Nebula подстроит её под память видеокарты."],
 ["Le plus léger. Les réglages que le jeu choisit pour cette console.", "The lightest. The settings the game chooses for this console.", "El más ligero. Los ajustes que el juego elige para esta consola.", "Самый лёгкий. Настройки, которые игра выбирает для этой консоли."],
-["Textures plus fines. Prévu pour 12 Go : sur ta carte, la mémoire peut déborder.", "Finer textures. Made for 12 GB: your card's memory may overflow.", "Texturas más finas. Pensado para 12 GB: la memoria de tu tarjeta puede desbordarse.", "Более чёткие текстуры. Рассчитано на 12 ГБ: памяти вашей карты может не хватить."],
+["Textures plus fines et image plus nette que la Series S, sur une base allégée pour ta carte.", "Finer textures and a sharper picture than Series S, on a lighter base for your card.", "Texturas más finas e imagen más nítida que en Series S, con una base ligera para tu tarjeta.", "Более чёткие текстуры и картинка, чем на Series S, с облегчённой основой для вашей карты."],
 ["Textures plus fines des voitures, des personnages et des décors.", "Finer textures for cars, people and scenery.", "Texturas más finas de coches, personajes y decorados.", "Более чёткие текстуры машин, людей и окружения."],
 ["Éclairage et reflets en ray tracing, matières et eau en qualité haute.", "Ray-traced lighting and reflections, high-quality materials and water.", "Iluminación y reflejos con ray tracing, materiales y agua en calidad alta.", "Освещение и отражения с трассировкой лучей, материалы и вода высокого качества."],
 ["La PS5 avec les ombres en ray tracing. Version allégée pour que la mémoire de ta carte tienne.", "PS5 with ray-traced shadows. A lighter version that fits your card's memory.", "La PS5 con sombras por ray tracing. Versión más ligera para la memoria de tu tarjeta.", "PS5 с тенями на трассировке лучей. Облегчённая версия под память вашей карты."],
@@ -287,6 +287,25 @@ $translationRows = @'
 ["Ce mode est celui de tes réglages enregistrés.", "Your saved settings use this mode.", "Tus ajustes guardados usan este modo.", "Сохранённые настройки используют этот режим."],
 ["Choisis un mode, puis clique sur Appliquer.", "Choose a mode, then click Apply.", "Elige un modo y pulsa Aplicar.", "Выберите режим и нажмите «Применить»."],
 ["APPLIQUER", "APPLY", "APLICAR", "ПРИМЕНИТЬ"],
+["Ultra qualité", "Ultra quality", "Ultra calidad", "Ультра качество"],
+["Performance", "Performance", "Rendimiento", "Производительность"],
+["Ultra perf.", "Ultra perf.", "Ultra rend.", "Ультра произв."],
+["Du jeu", "Game's own", "Del juego", "Игровой"],
+["Upscaling", "Upscaling", "Escalado", "Апскейлинг"],
+["Réglages personnels", "Custom settings", "Ajustes propios", "Свои настройки"],
+["Enregistrement...", "Saving...", "Guardando...", "Сохранение..."],
+["Enregistré pour la prochaine partie", "Saved for your next session", "Guardado para la próxima partida", "Сохранено для следующей игры"],
+["F10 en jeu pour tout régler", "F10 in game for every setting", "F10 en el juego para ajustarlo todo", "F10 в игре — все настройки"],
+["Détails", "Details", "Detalles", "Подробнее"],
+["Sur 8 Go, le natif est trop lent : environ 8 images/s mesurées. Prends le classique.", "On 8 GB, native is too slow: about 8 fps measured. Use classic.", "Con 8 GB, el nativo es demasiado lento: unos 8 fps medidos. Usa el clásico.", "На 8 ГБ нативный слишком медленный: около 8 кадров/с. Выберите классический."],
+["Réglage auto", "Auto tuning", "Ajuste automático", "Автонастройка"],
+["Le plus beau", "Best looking", "Lo más bonito", "Самое красивое"],
+["Mémoire vidéo estimée", "Estimated video memory", "Memoria de vídeo estimada", "Видеопамять (оценка)"],
+["Autre idée", "Another idea", "Otra idea", "Другой вариант"],
+["Remettre comme avant", "Put it back", "Volver a lo anterior", "Вернуть как было"],
+["Garder", "Keep", "Mantener", "Оставить"],
+["Joue 5 minutes ou plus avec ces réglages. Nebula lira ensuite ta partie et te proposera un seul changement.", "Play 5 minutes or more with these settings. Nebula then reads your session and suggests one single change.", "Juega 5 minutos o más con estos ajustes. Nebula leerá la partida y propondrá un solo cambio.", "Поиграйте с этими настройками 5 минут или больше. Затем Nebula прочитает сеанс и предложит одно изменение."],
+["Objectif atteint, rien à changer.", "Goal reached, nothing to change.", "Objetivo alcanzado, nada que cambiar.", "Цель достигнута, менять нечего."],
 ["Utiliser le classique", "Use classic", "Usar el clásico", "Включить классический"],
 ["Choisi", "Selected", "Elegido", "Выбран"],
 ["Il faut Nebula Engine Beta 1.8 : clique sur « Mettre à jour » en haut de cette page.", "Needs Nebula Engine Beta 1.8: click « Update » at the top of this page.", "Necesita Nebula Engine Beta 1.8: pulsa « Actualizar » arriba en esta página.", "Нужен Nebula Engine Beta 1.8: нажмите « Обновить » вверху этой страницы."],
@@ -2479,7 +2498,7 @@ function Initialize-LauncherState {
     $w = $script:Window
     $hw = $script:HardwareProfile
     $facts = New-Object System.Collections.Generic.List[string]
-    $facts.Add('' + $script:EngineName + ' ' + $script:VodkaVersion)
+    $facts.Add('Launcher __VERSION__'); $facts.Add('' + $script:EngineName + ' ' + $script:VodkaVersion)
     if ($script:LightUi) { $facts.Add('MODE LÉGER (' + $script:LightUiReason + ')') }
     try {
         $zen = Join-Path $script:ModsRoot 'Zenix.asi'
@@ -2500,7 +2519,7 @@ function Initialize-LauncherState {
 }
 
 function Initialize-Parallax {
-    if ($script:LightUi) { return }
+    if ($script:LightUi -or $script:UiTheme -ne 'ember') { return }
     $w = $script:Window
     $art = $w.FindName('HeroArt'); $glow = $w.FindName('HoloGlow')
     if ($null -eq $art) { return }
@@ -2956,11 +2975,11 @@ function Txt([string]$Text,[double]$Size=13,[string]$Color='#E5EDF5',[string]$We
 
 function Panel([double]$Padding=20,[string]$Accent='') {
     $b = New-Object System.Windows.Controls.Border
-    $b.CornerRadius = [System.Windows.CornerRadius]::new(16)
+    $b.CornerRadius = [System.Windows.CornerRadius]::new(8)
     $b.Padding = [System.Windows.Thickness]::new($(if ($Padding -gt 0) { $Padding + 2 } else { 0 }))
     $b.Margin = [System.Windows.Thickness]::new(0,0,14,14)
     if ($null -eq $script:PanelFill) {
-        $script:PanelFill = [System.Windows.Media.LinearGradientBrush]::new([System.Windows.Media.Color]::FromArgb(222,27,25,44),[System.Windows.Media.Color]::FromArgb(228,14,14,26),[System.Windows.Point]::new(0,0),[System.Windows.Point]::new(0.6,1)); $script:PanelFill.Freeze()
+        $script:PanelFill = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromRgb(30,30,30)); $script:PanelFill.Freeze()
         $script:PanelEdge = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(34,255,255,255)); $script:PanelEdge.Freeze()
     }
     $b.Background = $script:PanelFill; $b.BorderBrush = $script:PanelEdge; $b.BorderThickness = [System.Windows.Thickness]::new(1)
@@ -2984,10 +3003,7 @@ function Panel([double]$Padding=20,[string]$Accent='') {
     }
     if ($Accent) {
         # A notice: a soft wash of its colour from the left instead of a coloured outline.
-        $ac = (Brush $Accent).Color; $wash = New-Object System.Windows.Media.LinearGradientBrush; $wash.StartPoint = [System.Windows.Point]::new(0,0.5); $wash.EndPoint = [System.Windows.Point]::new(1,0.5)
-        $mix = { param($k) [System.Windows.Media.Color]::FromRgb([byte](18 + ($ac.R - 18) * $k),[byte](18 + ($ac.G - 18) * $k),[byte](22 + ($ac.B - 22) * $k)) }
-        [void]$wash.GradientStops.Add([System.Windows.Media.GradientStop]::new((& $mix 0.11),0)); [void]$wash.GradientStops.Add([System.Windows.Media.GradientStop]::new((& $mix 0.0),0.7)); $wash.Freeze()
-        $b.Background = $wash
+        $b.BorderBrush = Brush $Accent; $b.BorderThickness = [System.Windows.Thickness]::new(3,0,0,0)
     }
     $b.Add_MouseEnter({
         param($s,$e)
@@ -3010,10 +3026,10 @@ function Button([string]$Label,[scriptblock]$Click,[bool]$Primary=$false) {
     $b.Content = (ConvertTo-UiCase $Label); $b.Padding = [System.Windows.Thickness]::new(18,10,18,10)
     $b.Margin = [System.Windows.Thickness]::new(0,8,9,4); $b.HorizontalAlignment = 'Left'; $b.BorderThickness = [System.Windows.Thickness]::new(1)
     if ($Primary) {
-        $accentFill = [System.Windows.Media.LinearGradientBrush]::new((Get-UiColor '#8A5CFF'),(Get-UiColor '#1F8FC4'),[System.Windows.Point]::new(0,0),[System.Windows.Point]::new(1,1))
+        $accentFill = [System.Windows.Media.SolidColorBrush]::new((Get-UiColor '#7444F0'))
         $accentFill.Freeze(); $b.Background = $accentFill
-    } else { $b.Background = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(190,40,38,58)) }
-    $b.BorderBrush = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb($(if($Primary){96}else{34}),255,255,255))
+    } else { $b.Background = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(255,46,46,46)) }
+    $b.BorderBrush = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb($(if($Primary){0}else{22}),255,255,255))
     $b.Foreground = [System.Windows.Media.SolidColorBrush]::new($(if($Primary){[System.Windows.Media.Color]::FromRgb(255,255,255)}else{[System.Windows.Media.Color]::FromRgb(226,224,236)}))
     $b.FontWeight = [System.Windows.FontWeights]::SemiBold; $b.Cursor = [System.Windows.Input.Cursors]::Hand
     $b.FontFamily = [System.Windows.Media.FontFamily]::new('Segoe UI Variable Text, Segoe UI'); $b.FontSize = 13
@@ -3031,8 +3047,8 @@ function Button([string]$Label,[scriptblock]$Click,[bool]$Primary=$false) {
         $template = @'
 <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="{x:Type Button}">
   <Grid x:Name="Chrome">
-    <Border CornerRadius="14" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True"/>
-    <Border x:Name="Lit" CornerRadius="14" Background="#FFFFFF" Opacity="0"/>
+    <Border CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True"/>
+    <Border x:Name="Lit" CornerRadius="6" Background="#FFFFFF" Opacity="0"/>
     <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"/>
   </Grid>
   <ControlTemplate.Triggers>
@@ -3072,7 +3088,7 @@ function Set-DarkCombo($Combo) {
     <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
       <ToggleButton.Template>
         <ControlTemplate TargetType="{x:Type ToggleButton}">
-          <Border x:Name="Box" CornerRadius="10" Background="#1C1C21" BorderBrush="#2C2C33" BorderThickness="1">
+          <Border x:Name="Box" CornerRadius="6" Background="#262626" BorderBrush="#3A3A3A" BorderThickness="1">
             <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" Data="M 0 0 L 5 5 L 10 0" Stroke="#62D8C8" StrokeThickness="1.8"/>
           </Border>
           <ControlTemplate.Triggers>
@@ -3639,13 +3655,13 @@ function Get-ConsoleStyleQuality([string]$Style,[int]$Vram) {
     # What the engine holds off, because it breaks the picture there.
     foreach ($key in @('tree_tessellation_enabled','volumetrics_raymarch_resolution_unclamped','vrs_enabled')) { $q[$key] = 'off' }
     $q.directional_screen_space_shadow_quality = '0'; $q.decoration_resolution_shift = '0'; $q.vehicle_hd_count = '2'; $q.rt_directional_shadows = 'low'
+    # Series S < Series X < PS5 < PS5 Pro: nothing here is under what the Xbox modes ask for (tested by essai-ps5.ps1).
     $pro = $Style -eq 'ps5pro'; $small = $Vram -le 10
     foreach ($key in @('rt_lod_light_shadows','rt_dynamic_shadows')) { $q[$key] = $(if ($pro) { 'on' } else { 'off' }) }
-    foreach ($key in @('directional_shadow_quality','local_shadow_quality','shadow_soft_shadows','shadow_grass_shadows','mirror_quality','fur_display_quality','hair_gpu_memory_budget')) { $q[$key] = $(if ($pro -and -not $small) { 'high' } else { 'medium' }) }
-    foreach ($key in @('ped_max_texture_quality','ped_prop_max_texture_quality','vehicle_max_texture_quality')) { $q[$key] = $(if ($small) { 'high' } else { 'ultra' }) }
-    $q.bvh_quality = $(if ($small) { $(if ($pro) { 'high' } else { 'medium' }) } elseif ($pro) { 'ultra' } else { 'high' })
+    foreach ($key in @('directional_shadow_quality','local_shadow_quality','shadow_soft_shadows','shadow_grass_shadows','mirror_quality','fur_display_quality','hair_gpu_memory_budget')) { $q[$key] = 'high' }
+    foreach ($key in @('ped_max_texture_quality','ped_prop_max_texture_quality','vehicle_max_texture_quality')) { $q[$key] = 'ultra' }
+    $q.bvh_quality = $(if ($pro -and -not $small) { 'ultra' } else { 'high' })
     $q.texture_streaming_quality = $(if ($Vram -ge 14) { 'high' } else { 'medium' })
-    if ($pro) { $q.directional_shadow_quality = 'high' }
     return $q
 }
 
@@ -3653,19 +3669,13 @@ function Get-ConsoleStyleQuality([string]$Style,[int]$Vram) {
 function Get-ConsoleStyleValues([string]$Style) {
     $hw = $script:HardwareProfile; $vram = [int]$hw.VramGb; $small = $vram -le 10
     $base = Get-GraphicsPresetValues -Preset 'Qualité'
-    $full = [string]$base.resolution -ne '1920x1080'
     $v = [ordered]@{
-        console=$(if ($Style -eq 'series-x' -or ($Style -in @('ps5','ps5pro') -and -not $small)) { 'series-x' } else { 'series-s' })
+        console=$(if ($Style -ne 'series-s' -and -not $small) { 'series-x' } else { 'series-s' })
         resolution=[string]$base.resolution; upscaler=[string]$base.upscaler; dlssPreset=[string]$base.dlssPreset; rt='hardware'
         texture_detail=$(if ($small) { '1 level down' } else { 'full' }); neural_rendering='off'; ray_reconstruction='off'
         draw_scale='1.0'; anisotropy='16'; mipBias='auto'
     }
-    $v.upscaler_mode = switch ($Style) {
-        'series-s' { 'balanced' }
-        'ps5' { if ($small -and $full) { 'balanced' } else { 'quality' } }
-        'ps5pro' { if (-not $small) { 'quality' } elseif ($full) { 'performance' } else { 'balanced' } }
-        default { 'quality' }
-    }
+    $v.upscaler_mode = $(if ($Style -eq 'series-s') { 'balanced' } else { 'quality' })
     if ($Style -eq 'ps5pro' -and $hw.IsNvidiaRtx -and $v.upscaler -eq 'dlss' -and $vram -ge 12) { $v.ray_reconstruction = 'on' }
     if ($small) { $v.vramReserveMb = '1024' }
     if ($Style -in @('ps5','ps5pro') -and $small) {
@@ -3683,7 +3693,7 @@ function Get-ActiveConsoleStyle {
             $now = $(if ($script:Ini.ContainsKey($key)) { [string]$script:Ini[$key] } else { 'default' })
             if ($now -ne [string]$quality[$key]) { $same = $false; break }
         }
-        if ($same -and ($style -in @('ps5','ps5pro') -or [string]$script:Config.launch.console -eq $style)) { return $style }
+        if ($same -and ($style -ne 'series-s' -or [string]$script:Config.launch.console -eq $style)) { return $style }
     }
     return ''
 }
@@ -3698,7 +3708,7 @@ function Set-ConsoleExtras($Quality) {
 
 # Another profile after a console mode: the mode's own options go back to the game's.
 function Clear-ConsoleStyle {
-    if ($script:ConsoleExtras.Count -eq 0 -and (Get-ActiveConsoleStyle) -notin @('ps5','ps5pro')) { return }
+    if ($script:ConsoleExtras.Count -eq 0 -and (Get-ActiveConsoleStyle) -in @('','series-s')) { return }
     Set-ConsoleExtras (Get-ConsoleStyleQuality 'series-s' ([int]$script:HardwareProfile.VramGb))
 }
 
@@ -3724,7 +3734,7 @@ function New-ConsoleStylePanel {
     $row=New-Object System.Windows.Controls.WrapPanel; $row.Margin=[System.Windows.Thickness]::new(0,10,0,0)
     $chip = { param($style) if ($on -eq $style) { 'ACTIF' } elseif ($style -eq 'ps5pro') { 'NOUVEAU' } else { '' } }
     [void]$row.Children.Add((New-PresetCard 'Xbox Series S' 'Le plus léger. Les réglages que le jeu choisit pour cette console.' 'FPS ▲▲▲   IMAGE ▲▲' { Apply-ConsoleStyle 'series-s' } (& $chip 'series-s')))
-    [void]$row.Children.Add((New-PresetCard 'Xbox Series X' $(if ($small) { 'Textures plus fines. Prévu pour 12 Go : sur ta carte, la mémoire peut déborder.' } else { 'Textures plus fines des voitures, des personnages et des décors.' }) 'FPS ▲▲   IMAGE ▲▲▲' { Apply-ConsoleStyle 'series-x' } (& $chip 'series-x')))
+    [void]$row.Children.Add((New-PresetCard 'Xbox Series X' $(if ($small) { 'Textures plus fines et image plus nette que la Series S, sur une base allégée pour ta carte.' } else { 'Textures plus fines des voitures, des personnages et des décors.' }) 'FPS ▲▲   IMAGE ▲▲▲' { Apply-ConsoleStyle 'series-x' } (& $chip 'series-x')))
     [void]$row.Children.Add((New-PresetCard 'PS5' 'Éclairage et reflets en ray tracing, matières et eau en qualité haute.' 'FPS ▲▲   IMAGE ▲▲▲' { Apply-ConsoleStyle 'ps5' } (& $chip 'ps5')))
     [void]$row.Children.Add((New-PresetCard 'PS5 Pro' $(if ($small) { 'La PS5 avec les ombres en ray tracing. Version allégée pour que la mémoire de ta carte tienne.' } else { 'La PS5 avec les ombres en ray tracing et toutes les qualités en haut.' }) 'FPS ▲   IMAGE ▲▲▲▲' { Apply-ConsoleStyle 'ps5pro' } (& $chip 'ps5pro') $(if ($on -eq 'ps5pro') { '#4ADE80' } else { '#78E0D3' })))
     [void]$body.Children.Add($row)
@@ -3826,40 +3836,26 @@ function Get-OverlayScrollTemplate {
     }
     return $script:OverlayScroll
 }
-$script:NavTints = @{ home='#A98CFF'; graphics='#FF8AC6'; saves='#7BE0A3'; mods='#FFC46B'; tools='#8FB4FF' }
 function Set-Page([string]$Name) {
+    if ($script:HomePending) { [void](Save-HomeChoice -Leaving) }
     foreach($key in $script:NavButtons.Keys) {
         $active = $key -eq $(if ($Name -eq 'engines') { 'tools' } else { $Name })
         $nb = $script:NavButtons[$key]
-        $accent = $(if ($script:UiTheme -eq 'ember') { Get-UiColor '#FB923C' } else { Get-UiColor $script:NavTints[$key] })
-        if ($active) {
-            $lit = [System.Windows.Media.LinearGradientBrush]::new([System.Windows.Media.Color]::FromArgb(92,$accent.R,$accent.G,$accent.B),[System.Windows.Media.Color]::FromArgb(14,$accent.R,$accent.G,$accent.B),[System.Windows.Point]::new(0,0),[System.Windows.Point]::new(1,0))
-            $lit.Freeze(); $nb.Background = $lit
-            $nb.BorderBrush = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(70,$accent.R,$accent.G,$accent.B))
-        } else { $nb.Background = [System.Windows.Media.Brushes]::Transparent; $nb.BorderBrush = [System.Windows.Media.Brushes]::Transparent }
-        $nb.Foreground = [System.Windows.Media.SolidColorBrush]::new($(if ($active) { Get-UiColor '#FFFFFF' } else { Get-UiColor '#C9C6D8' }))
-        $nb.Effect = $null
-        if ($nb.Content -is [System.Windows.Controls.Panel]) {
-            $nb.Content.Children[0].Background = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb($(if ($active) { 255 } else { 40 }),$accent.R,$accent.G,$accent.B))
-            $nb.Content.Children[0].Child.Foreground = $(if ($active) { [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromRgb(12,10,22)) } else { [System.Windows.Media.SolidColorBrush]::new($accent) })
-        }
+        $nb.Foreground = [System.Windows.Media.SolidColorBrush]::new($(if ($active) { [System.Windows.Media.Color]::FromRgb(255,255,255) } else { [System.Windows.Media.Color]::FromRgb(168,168,168) }))
+        if ($nb.Content -is [System.Windows.Controls.Panel]) { $nb.Content.Children[1].Visibility = $(if ($active) { 'Visible' } else { 'Hidden' }) }
     }
     $root = New-Object System.Windows.Controls.StackPanel
     $scroll = New-Object System.Windows.Controls.ScrollViewer; $scroll.VerticalScrollBarVisibility='Auto'; $scroll.Padding=[System.Windows.Thickness]::new(30,6,14,20); $scroll.Content=$root
-    # The home picture runs edge to edge, behind the title bar; every other page starts under it.
+    # The home picture runs edge to edge under the bar.
     $wide=$Name -eq 'home'; $script:HeroHost=$null
     # One picture at a time: the banner's on the home page, a dimmed one behind the others.
-    if ($script:UiTheme -ne 'ember') { $behind=$script:Window.FindName('HeroArt'); if ($null -ne $behind) { $behind.Opacity=$(if ($wide) { 0.0 } else { 0.28 }) } }
+    if ($script:UiTheme -ne 'ember') { $behind=$script:Window.FindName('HeroArt'); if ($null -ne $behind) { $behind.Opacity=0.0 } }
     if ($wide) {
         $scroll.Content=$null
         $outer=New-Object System.Windows.Controls.StackPanel; $script:HeroHost=New-Object System.Windows.Controls.Grid
         $root.Margin=[System.Windows.Thickness]::new(30,0,16,20); [void]$outer.Children.Add($script:HeroHost); [void]$outer.Children.Add($root)
         $scroll.Padding=[System.Windows.Thickness]::new(0); $scroll.Template=Get-OverlayScrollTemplate; $scroll.Content=$outer
-        # Once the page moves, the title bar gets a backing so its text stays readable.
-        $scroll.Add_ScrollChanged({ param($s,$e) if ($script:CurrentPage -eq 'home') { $script:Window.FindName('HeaderDrag').Background=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb([byte][Math]::Max(1,[Math]::Min(238,$s.VerticalOffset*3)),10,10,13)) } })
     }
-    [System.Windows.Controls.Grid]::SetRow($script:PageHost,$(if ($wide) { 0 } else { 1 })); [System.Windows.Controls.Grid]::SetRowSpan($script:PageHost,$(if ($wide) { 2 } else { 1 }))
-    $script:Window.FindName('HeaderDrag').Background=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(1,0,0,0))
     $sideHost=$script:Window.FindName('SidePlay'); if ($null -ne $sideHost) { $sideHost.Visibility=$(if ($wide) { 'Collapsed' } else { 'Visible' }) }
     $script:Stack=$root; $script:PageHost.Content=$scroll
     Stop-HwMonitor
@@ -3879,77 +3875,265 @@ function Set-Page([string]$Name) {
     switch($Name) { 'home' { Page-Home } 'engines' { Page-Engines } 'graphics' { Page-Graphics } 'saves' { Page-Saves } 'mods' { Page-Mods } 'tools' { Page-Tools } }
 }
 
-function New-CinematicBackdrop($Session) {
-    $layout=New-Object System.Windows.Controls.Grid
-    $layout.ClipToBounds=$true
-    $background=New-Object System.Windows.Controls.Border
-    $gradient=New-Object System.Windows.Media.LinearGradientBrush
-    $gradient.StartPoint=[System.Windows.Point]::new(0,0); $gradient.EndPoint=[System.Windows.Point]::new(1,1)
-    $gradient.GradientStops.Add([System.Windows.Media.GradientStop]::new((Brush '#101722').Color,0)) | Out-Null
-    $gradient.GradientStops.Add([System.Windows.Media.GradientStop]::new((Brush '#1B2032').Color,.58)) | Out-Null
-    $gradient.GradientStops.Add([System.Windows.Media.GradientStop]::new((Brush '#151B2A').Color,1)) | Out-Null
-    $background.Background=$gradient
-    [void]$layout.Children.Add($background)
-
-    $heroImage=New-Object System.Windows.Controls.Image
-    $heroImage.Source=$script:Window.FindName('HeroArt').Source
-    $heroImage.Stretch=[System.Windows.Media.Stretch]::UniformToFill
-    $heroImage.Opacity=.92
-    $heroImage.HorizontalAlignment='Right'; $heroImage.VerticalAlignment='Top'
-    [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($heroImage,[System.Windows.Media.BitmapScalingMode]::HighQuality)
-    # Slow drift of the illustration: one cached bitmap scaled by the GPU, no redraw of the page.
-    $heroImage.CacheMode=New-Object System.Windows.Media.BitmapCache
-    $zoom=New-Object System.Windows.Media.ScaleTransform 1.0,1.0; $heroImage.RenderTransformOrigin=[System.Windows.Point]::new(0.7,0.3)
-    # Depth: the banner art also follows the mouse (Initialize-Parallax), on top of its slow drift. 1.08 keeps the edges hidden.
-    $heroGroup=New-Object System.Windows.Media.TransformGroup; $heroBase=New-Object System.Windows.Media.ScaleTransform 1.08,1.08
-    $script:BannerShift=New-Object System.Windows.Media.TranslateTransform
-    [void]$heroGroup.Children.Add($heroBase); [void]$heroGroup.Children.Add($zoom); [void]$heroGroup.Children.Add($script:BannerShift); $heroImage.RenderTransform=$heroGroup
-    $drift=New-Object System.Windows.Media.Animation.DoubleAnimation; $drift.From=1.0; $drift.To=1.06; $drift.Duration=[System.Windows.Duration]::new([TimeSpan]::FromSeconds(28)); $drift.AutoReverse=$true; $drift.RepeatBehavior=[System.Windows.Media.Animation.RepeatBehavior]::Forever
-    $drift.EasingFunction=New-Object System.Windows.Media.Animation.SineEase
-    # No endless drift in 1.17.2: it kept the GPU redrawing the home page (~3.5 % of an RTX 4060 measured). The mouse parallax moves the art instead.
-    [void]$layout.Children.Add($heroImage)
-
-    $script:PlanetShift=$null
-
-    $shade=New-Object System.Windows.Controls.Border
-    $shadeBrush=New-Object System.Windows.Media.LinearGradientBrush; $shadeBrush.StartPoint=[System.Windows.Point]::new(0,0); $shadeBrush.EndPoint=[System.Windows.Point]::new(1,0)
-    [void]$shadeBrush.GradientStops.Add([System.Windows.Media.GradientStop]::new((ThemeColor @(215,8,7,17)),0))
-    [void]$shadeBrush.GradientStops.Add([System.Windows.Media.GradientStop]::new((ThemeColor @(120,8,7,17)),0.38))
-    [void]$shadeBrush.GradientStops.Add([System.Windows.Media.GradientStop]::new((ThemeColor @(0,8,7,17)),0.62))
-    $shade.Background=$shadeBrush
-    [void]$layout.Children.Add($shade)
-    # The picture melts into the page: no box, no edge.
-    $melt=New-Object System.Windows.Media.LinearGradientBrush; $melt.MappingMode='Absolute'; $melt.StartPoint=[System.Windows.Point]::new(0,0); $melt.EndPoint=[System.Windows.Point]::new(0,$script:HeroHost.Height)
-    foreach ($stop in @(@(255,0.0),@(255,0.50),@(96,0.78),@(26,0.92),@(0,1.0))) { [void]$melt.GradientStops.Add([System.Windows.Media.GradientStop]::new([System.Windows.Media.Color]::FromArgb($stop[0],0,0,0),$stop[1])) }
-    $melt.Freeze(); $layout.OpacityMask=$melt
-
-    $copy=New-Object System.Windows.Controls.StackPanel
-    $copy.Margin=[System.Windows.Thickness]::new(30,0,20,$(if ($null -ne $Session) { 164 } else { 56 }))
-    $copy.Width=600; $copy.HorizontalAlignment='Left'; $copy.VerticalAlignment='Bottom'
-    $title=Txt-Display "Vice City`nt'attend." 76; $title.LineHeight=78; $title.LineStackingStrategy='BlockLineHeight'; [void]$copy.Children.Add($title)
-    $profileLabel = if ($script:HardwareProfile.IsTarget3070Profile) { 'Profil RTX 3070 net et stable disponible' } elseif ($script:HardwareProfile.IsRadeonRdna2Plus -and $script:HardwareProfile.SupportsRadeonCore) { 'Profil FSR expérimental disponible' } elseif ($script:HardwareProfile.IsNvidiaRtx -and $script:HardwareProfile.HasDlss) { 'DLSS disponible' } else { 'Profil manuel, ' + [string]$script:HardwareProfile.Resolution }
-    $facts=Txt (([string]$script:HardwareProfile.GpuName).Replace('NVIDIA ','') + '  ·  ' + [string]$script:HardwareProfile.VramGb + ' Go de VRAM  ·  ' + $profileLabel) 14 '#D8E0E9'; $facts.Margin=[System.Windows.Thickness]::new(0,10,0,0); [void]$copy.Children.Add($facts)
-    $row=New-Object System.Windows.Controls.StackPanel; $row.Orientation='Horizontal'; $row.Margin=[System.Windows.Thickness]::new(0,22,0,0)
-    $play=Button 'Jouer' { Start-GameDirect } $true; $play.FontSize=17; $play.Padding=[System.Windows.Thickness]::new(52,15,52,15); $play.Margin=[System.Windows.Thickness]::new(0,0,10,0); [void]$row.Children.Add($play)
-    [void]$copy.Children.Add($row)
-    $stage=New-Object System.Windows.Controls.Grid; [void]$stage.Children.Add($layout); [void]$stage.Children.Add($copy)
-    if ($null -ne $Session) {
-        $fig=New-Object System.Windows.Controls.StackPanel; $fig.VerticalAlignment='Bottom'; $fig.Margin=[System.Windows.Thickness]::new(30,0,30,14)
-        $line=New-Hairline 0 14; $line.Margin=[System.Windows.Thickness]::new(0,0,0,14); [void]$fig.Children.Add($line)
-        [void]$fig.Children.Add((Txt ('Ta dernière partie, ' + $Session.When.ToString('dd/MM à HH:mm')) 13 '#C9CFDA'))
-        $fg4=New-Object System.Windows.Controls.Primitives.UniformGrid; $fg4.Columns=4; $fg4.Margin=[System.Windows.Thickness]::new(0,4,0,0)
-        [void]$fg4.Children.Add((New-Figure ([string][int]$Session.AvgFps) 'FPS' 'en moyenne, avant Frame Generation'))
-        [void]$fg4.Children.Add((New-Figure ([string][int]$Session.LowFps) 'FPS' 'au plus bas' $(if ($Session.LowFps -lt 15) { '#FBBF24' } else { '#F5F4FA' })))
-        [void]$fg4.Children.Add((New-Figure ([string]$Session.Hitches) '' 'saccades notées' $(if ($Session.Hitches -ge 50) { '#FBBF24' } else { '#F5F4FA' })))
-        $vr=$(if ($Session.BudgetMb -gt 0) { ('{0:0.0}' -f ($Session.CardMb/1024)) } else { '–' }); $vb=$(if ($Session.BudgetMb -gt 0) { ('/ {0:0.0} Go' -f ($Session.BudgetMb/1024)) } else { '' })
-        [void]$fg4.Children.Add((New-Figure $vr $vb 'mémoire vidéo au maximum'))
-        [void]$fig.Children.Add($fg4); [void]$stage.Children.Add($fig)
-    }
+# The game's picture with its name; the settings are right under it.
+function New-HomeBanner {
+    $stage=New-Object System.Windows.Controls.Grid; $stage.ClipToBounds=$true
+    $image=New-Object System.Windows.Controls.Image; $image.Source=$script:Window.FindName('HeroArt').Source; $image.Stretch='UniformToFill'; $image.VerticalAlignment='Top'; $image.HorizontalAlignment='Center'
+    [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($image,[System.Windows.Media.BitmapScalingMode]::HighQuality); [void]$stage.Children.Add($image)
+    $shade=New-Object System.Windows.Controls.Border; $shade.Height=190; $shade.VerticalAlignment='Bottom'
+    $dark=[System.Windows.Media.LinearGradientBrush]::new([System.Windows.Media.Color]::FromArgb(0,18,18,18),[System.Windows.Media.Color]::FromArgb(235,18,18,18),[System.Windows.Point]::new(0,0),[System.Windows.Point]::new(0,1)); $dark.Freeze(); $shade.Background=$dark; [void]$stage.Children.Add($shade)
+    $name=New-Object System.Windows.Controls.TextBlock; $name.Text='Grand Theft Auto VI'; $name.FontSize=34; $name.FontWeight=[System.Windows.FontWeights]::Bold; $name.Foreground=[System.Windows.Media.Brushes]::White
+    $name.FontFamily=[System.Windows.Media.FontFamily]::new('Segoe UI Variable Display, Segoe UI'); $name.VerticalAlignment='Bottom'; $name.Margin=[System.Windows.Thickness]::new(30,0,0,16); [void]$stage.Children.Add($name)
     return $stage
 }
 
+# ---------------------------------------------------------------- Automatic tuning ---------------------------
+# The player picks a goal; after each game of 5 minutes or more Nebula reads the engine's log and offers ONE change, with the
+# reason. Nothing is written before « Appliquer ». The next game says whether it helped; if not, Nebula offers to put it back
+# and never proposes it again for this goal.
+$script:TuneWords=@{ 'ultra quality'='Ultra qualité'; 'quality'='Qualité'; 'balanced'='Équilibré'; 'performance'='Performance'; 'native'='DLAA' }
+$script:TuneNote=$null; $script:TuneHost=$null
+function Read-TuneNote {
+    if ($null -ne $script:TuneNote) { return $script:TuneNote }
+    $note=[pscustomobject]@{ goal='off'; tried=@(); last=$null; answered=''; changedAt='' }
+    $file=Join-Path $script:AppDataPath 'reglage-auto.json'
+    if (Test-Path -LiteralPath $file -PathType Leaf) {
+        try { $kept=Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json; foreach ($n in @('goal','last','answered','changedAt')) { if ($null -ne $kept.$n) { $note.$n=$kept.$n } }; $note.tried=@($kept.tried | Where-Object { $_ }) }
+        catch { Write-NebulaLog ('Réglage auto illisible, repris à zéro : ' + $_.Exception.Message) }
+    }
+    if ($note.changedAt -is [DateTime]) { $note.changedAt=$note.changedAt.ToString('o') }
+    if ($note.goal -notin @('off','fps','image')) { $note.goal='off' }
+    $script:TuneNote=$note; return $note
+}
+function Save-TuneNote { try { Save-Json (Join-Path $script:AppDataPath 'reglage-auto.json') $script:TuneNote } catch { Write-NebulaLog ('Réglage auto non enregistré : ' + $_.Exception.Message) } }
+
+# One advice from plain facts (no window, no file): used by the home page and by the tests.
+# $Game: Real, Shown (with generated images), PrepMs, CardMb, BudgetMb. $Now: the options in use. $Card: Vram, Fg (DLSS Frame Generation there), Native, Rtx.
+function Get-TuneAdvice([string]$Goal,$Game,[hashtable]$Now,$Card,[string[]]$Tried=@()) {
+    $val={ param($k,$d) if ($Now.ContainsKey($k) -and $Now[$k] -and [string]$Now[$k] -ne 'default') { [string]$Now[$k] } else { $d } }
+    $mode=& $val 'upscaler_mode' 'quality'; $fg=& $val 'frame_generation' 'off'; $tex=& $val 'texture_detail' 'full'; $crowd=0.0; $written=& $val 'crowd_density' '100%'; if ([double]::TryParse($written.TrimEnd('%'),[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$crowd) -and $written.EndsWith('%')) { $crowd=$crowd / 100 }
+    $scaled=(& $val 'upscaler' 'dlss') -ne 'off'; $full=$Game.BudgetMb -gt 0 -and $Game.CardMb -ge 0.97 * $Game.BudgetMb; $roomy=$Game.BudgetMb -gt 0 -and $Game.CardMb -lt 0.88 * $Game.BudgetMb
+    $steps=New-Object 'System.Collections.Generic.List[object]'
+    $add={ param($id,$dir,$text,$changes) if ($Tried -notcontains $id) { [void]$steps.Add([pscustomobject]@{ Id=$id; Dir=$dir; Text=$text; Changes=$changes }) } }
+    $down=@{ 'native'='quality'; 'ultra quality'='quality'; 'quality'='balanced'; 'balanced'='performance' }; $up=@{ 'performance'='balanced'; 'balanced'='quality'; 'quality'='ultra quality' }
+    $slow=$Game.Real -lt $(if ($Goal -eq 'fps') { 30 } else { 28 }); $why=''
+    if ($slow -or $full -or ($Goal -eq 'fps' -and $Game.Shown -lt 57)) {
+        if ($Card.Native -and $Card.Vram -le 10 -and $slow) { & $add 'classic' 'down' 'Passer du natif au classique' ([ordered]@{ engine='classic' }) }
+        if ($full) {
+            $why='La mémoire de ta carte est pleine.'
+            if ((& $val 'neural_rendering' 'off') -eq 'on') { & $add 'nr-off' 'memory' 'Couper DLSS 5' ([ordered]@{ neural_rendering='off' }) }
+            if ((& $val 'ray_reconstruction' 'off') -eq 'on') { & $add 'rr-off' 'memory' 'Couper Ray Reconstruction' ([ordered]@{ ray_reconstruction='off' }) }
+            if ($fg -in @('3x','4x')) { & $add 'fg-2x' 'memory' ('Frame Generation ' + $fg.Replace('x','×') + ' → 2×') ([ordered]@{ frame_generation='2x' }) }
+            if ($tex -eq 'full') { & $add 'tex-1' 'memory' 'Textures un niveau plus bas' ([ordered]@{ texture_detail='1 level down' }) }
+        }
+        if (-not $slow -and $Goal -eq 'fps' -and $fg -eq 'off' -and $Card.Fg) { & $add 'fg-on' 'shown' 'Activer la Frame Generation 2×' ([ordered]@{ frame_generation='2x'; frame_generator='dlss' }) }
+        if ($Game.PrepMs -ge 28) { if (-not $why) { $why='C''est ton processeur qui limite.' }; if ($crowd -gt 0.8) { & $add 'crowd' 'down' 'Foule et trafic à 75 %' ([ordered]@{ crowd_density='75%'; traffic_density='75%' }) } }
+        if ($slow -or $Game.Real -lt 57) {
+            if (-not $why) { $why='C''est ta carte graphique qui limite.' }
+            if ($scaled -and $down.ContainsKey($mode) -and $mode -in @('native','ultra quality')) { & $add ('mode-' + $down[$mode]) 'down' ('Upscaling ' + $script:TuneWords[$mode] + ' → ' + $script:TuneWords[$down[$mode]]) ([ordered]@{ upscaler_mode=$down[$mode] }) }
+            if ((& $val 'rt_dynamic_shadows' 'off') -eq 'on') { & $add 'rt-shadows' 'down' 'Couper les ombres en ray tracing' ([ordered]@{ rt_dynamic_shadows='off'; rt_lod_light_shadows='off' }) }
+            if ($scaled -and $mode -in @('quality','balanced')) { & $add ('mode-' + $down[$mode]) 'down' ('Upscaling ' + $script:TuneWords[$mode] + ' → ' + $script:TuneWords[$down[$mode]]) ([ordered]@{ upscaler_mode=$down[$mode] }) }
+            if ((& $val 'global_illumination_quality' 'medium') -in @('high','ultra')) { & $add 'gi' 'down' 'Lumière indirecte en qualité moyenne' ([ordered]@{ global_illumination_quality='medium' }) }
+            if ((& $val 'reflection_quality' 'low') -in @('high','ultra')) { & $add 'reflections' 'down' 'Reflets en qualité moyenne' ([ordered]@{ reflection_quality='medium' }) }
+        }
+    } elseif ($Goal -eq 'image' -and $Game.Real -ge 36 -and -not $full) {
+        $why='Ta carte a de la marge.'
+        if ((& $val 'reflection_quality' 'low') -in @('low','medium')) { & $add 'reflections-up' 'up' 'Reflets en qualité haute' ([ordered]@{ reflection_quality='high' }) }
+        if ((& $val 'global_illumination_quality' 'medium') -in @('low','medium')) { & $add 'gi-up' 'up' 'Lumière indirecte en qualité haute' ([ordered]@{ global_illumination_quality='high' }) }
+        if ($scaled -and $up.ContainsKey($mode)) { & $add ('mode-up-' + $up[$mode]) 'up' ('Upscaling ' + $script:TuneWords[$mode] + ' → ' + $script:TuneWords[$up[$mode]]) ([ordered]@{ upscaler_mode=$up[$mode] }) }
+        if ($Card.Rtx -and (& $val 'rt_dynamic_shadows' 'off') -ne 'on') { & $add 'rt-shadows-up' 'up' 'Activer les ombres en ray tracing' ([ordered]@{ rt_dynamic_shadows='on'; rt_lod_light_shadows='on' }) }
+        if ($roomy -and $tex -eq '1 level down' -and $Card.Vram -ge 10) { & $add 'tex-up' 'up' 'Textures en pleine taille' ([ordered]@{ texture_detail='full' }) }
+    } else { return [pscustomobject]@{ Id=''; Dir='done'; Text='Objectif atteint, rien à changer.'; Why=''; Changes=$null } }
+    if ($steps.Count -eq 0) { return [pscustomobject]@{ Id=''; Dir='done'; Text='Nebula n''a plus de réglage utile à proposer pour cet objectif.'; Why=$why; Changes=$null } }
+    $steps[0] | Add-Member -NotePropertyName Why -NotePropertyValue $why; return $steps[0]
+}
+# Whether the last change kept its promise in the game that followed.
+function Test-TuneHelped($Last,$Game) {
+    switch ([string]$Last.dir) {
+        'up' { return $Game.Real -ge 30 }
+        'shown' { return $Game.Shown -ge 1.1 * [double]$Last.shown }
+        'memory' { return ($Game.CardMb -lt [double]$Last.card - 60 -or $Game.Real -ge 1.05 * [double]$Last.real) }
+        default { return $Game.Real -ge 1.05 * [double]$Last.real }
+    }
+}
+function Get-TuneNow {
+    $now=@{}; foreach ($k in $script:Ini.Keys) { $now[$k]=[string]$script:Ini[$k] }
+    if ([string]$now.frame_generator -eq '') { $now.frame_generator='default' }
+    $now.engine=$(if (Test-NativeChosen) { 'native' } else { 'classic' }); return $now
+}
+function Set-TuneChanges($Changes) {
+    if ($Changes.Contains('engine')) { Set-EngineRender ([string]$Changes['engine']); if ((Test-NativeChosen) -ne ([string]$Changes['engine'] -eq 'native')) { return $false } }
+    $rest=[ordered]@{}; foreach ($k in $Changes.Keys) { if ($k -ne 'engine') { $rest[$k]=[string]$Changes[$k] } }
+    if ($rest.Count -gt 0) { Set-ConsoleExtras $rest; if (-not (Save-CurrentSettings)) { return $false } }
+    (Read-TuneNote).changedAt=(Get-Date).ToString('o'); return $true
+}
+# What to show now: @{ Say; Advice; Undo; Stamp }.
+function Get-TuneState {
+    $note=Read-TuneNote; if ($note.goal -eq 'off') { return $null }
+    $session=$null; try { $session=Get-LastSessionReport } catch { }
+    $wait=@{ Say='Joue 5 minutes ou plus avec ces réglages. Nebula lira ensuite ta partie et te proposera un seul changement.'; Advice=$null; Undo=$false; Stamp='' }
+    if ($null -eq $session -or [double]$session.PlayMinutes -lt $script:CareMinutes -or [double]$session.AvgFps -le 0) { return $wait }
+    $changed=[DateTime]::MinValue; if (Test-Path -LiteralPath $script:SettingsPath) { $changed=(Get-Item -LiteralPath $script:SettingsPath).LastWriteTime }
+    if ($note.changedAt -and [DateTime]$note.changedAt -gt $changed) { $changed=[DateTime]$note.changedAt }
+    # The last game was not played with today's settings: it says nothing about them.
+    if ($changed -gt $session.When) { return $wait }
+    # One change at a time: a correction on trial has to finish first.
+    if (@(Get-CareActive | Where-Object { $_.state -eq 'trial' }).Count -gt 0) { return @{ Say='Une correction de Nebula est à l''essai : le réglage auto attend son résultat.'; Advice=$null; Undo=$false; Stamp='' } }
+    $stamp=$session.When.ToString('o'); $now=Get-TuneNow; $times=1; if ([string]$now.frame_generation -match '^([2-4])x$') { $times=[int]$Matches[1] }
+    $game=[pscustomobject]@{ Real=[double]$session.AvgFps; Shown=[double]$session.AvgFps * $times; PrepMs=[double]$session.PrepMs; CardMb=[double]$session.CardMb; BudgetMb=[double]$session.BudgetMb }
+    $say='Ta partie : ' + [int]$game.Real + ' images calculées par seconde' + $(if ($times -gt 1) { ', jusqu''à ' + [int]$game.Shown + ' affichées' } else { '' }) + '.'
+    if ($note.answered -eq $stamp) { return @{ Say=$say + ' La suite après ta prochaine partie.'; Advice=$null; Undo=$false; Stamp=$stamp } }
+    if ($null -ne $note.last) {
+        $figures=[string][int]$note.last.real + ' images/s avant, ' + [int]$game.Real + ' après'
+        if (-not (Test-TuneHelped $note.last $game)) { return @{ Say='« ' + $note.last.text + ' » n''a pas aidé : ' + $figures + '.'; Advice=$null; Undo=$true; Stamp=$stamp; Game=$game } }
+        $say='« ' + $note.last.text + ' » a aidé : ' + $figures + '.'
+    }
+    $hw=$script:HardwareProfile; $card=[pscustomobject]@{ Vram=[int]$hw.VramGb; Fg=[bool]($hw.HasStreamline -and ($hw.IsRtx40 -or $hw.IsRtx50)); Native=($now.engine -eq 'native'); Rtx=[bool]$hw.IsNvidiaRtx }
+    return @{ Say=$say; Advice=(Get-TuneAdvice $note.goal $game $now $card @($note.tried)); Undo=$false; Stamp=$stamp; Game=$game }
+}
+function Invoke-TuneAdvice {
+    $state=Get-TuneState; $note=Read-TuneNote; if ($null -eq $state -or $null -eq $state.Advice -or $null -eq $state.Advice.Changes) { return }
+    $a=$state.Advice; $now=Get-TuneNow; $before=[ordered]@{}; foreach ($k in $a.Changes.Keys) { $before[$k]=$(if ($now.ContainsKey($k) -and $now[$k]) { [string]$now[$k] } else { 'default' }) }
+    if (-not (Set-TuneChanges $a.Changes)) { return }
+    $note.last=[pscustomobject]@{ id=$a.Id; dir=$a.Dir; text=$a.Text; before=[pscustomobject]$before; real=$state.Game.Real; shown=$state.Game.Shown; card=$state.Game.CardMb }; $note.answered=$state.Stamp; Save-TuneNote
+    Write-NebulaLog ('Réglage auto : ' + $a.Text + ' (accepté)'); Set-Page 'home'
+}
+function Undo-TuneAdvice([bool]$PutBack) {
+    $state=Get-TuneState; $note=Read-TuneNote; if ($null -eq $note.last) { return }
+    if ($PutBack) { $old=[ordered]@{}; foreach ($q in $note.last.before.PSObject.Properties) { $old[$q.Name]=[string]$q.Value }; if (-not (Set-TuneChanges $old)) { return } }
+    $note.tried=@($note.tried) + [string]$note.last.id; $note.last=$null; if ($PutBack -and $null -ne $state) { $note.answered=$state.Stamp }; Save-TuneNote; Set-Page 'home'
+}
+function Skip-TuneAdvice { $state=Get-TuneState; $note=Read-TuneNote; if ($null -ne $state -and $null -ne $state.Advice) { $note.tried=@($note.tried) + [string]$state.Advice.Id; Save-TuneNote; Show-TuneCard } }
+function Set-TuneGoal([string]$Goal) { $note=Read-TuneNote; if ($note.goal -eq $Goal) { return }; $note.goal=$Goal; $note.tried=@(); $note.last=$null; $note.answered=''; Save-TuneNote; Write-NebulaLog ('Réglage auto : ' + $Goal); Show-TuneCard }
+function Show-TuneCard {
+    if ($null -eq $script:TuneHost) { return }
+    $script:TuneHost.Children.Clear(); $state=$null; try { $state=Get-TuneState } catch { Write-NebulaLog ('Réglage auto : ' + $_.Exception.Message) }
+    if ($null -eq $state) { return }
+    $p=Panel 16; $p.Margin=[System.Windows.Thickness]::new(0,12,14,0); $dock=New-Object System.Windows.Controls.DockPanel
+    $row=New-Object System.Windows.Controls.StackPanel; $row.Orientation='Horizontal'; $row.VerticalAlignment='Center'; [System.Windows.Controls.DockPanel]::SetDock($row,'Right'); [void]$dock.Children.Add($row)
+    $words=New-Object System.Windows.Controls.StackPanel; $words.VerticalAlignment='Center'; [void]$words.Children.Add((Txt $state.Say 13 '#C8C8C8'))
+    if ($state.Undo) { [void]$row.Children.Add((Button 'Remettre comme avant' { Undo-TuneAdvice $true } $true)); [void]$row.Children.Add((Button 'Garder' { Undo-TuneAdvice $false })) }
+    elseif ($null -ne $state.Advice) {
+        if ($null -ne $state.Advice.Changes) {
+            [void]$words.Children.Add((Txt ('Nebula propose : ' + $state.Advice.Text) 15 '#FFFFFF' 'SemiBold')); if ($state.Advice.Why) { [void]$words.Children.Add((Txt $state.Advice.Why 12 '#9A9A9A')) }
+            [void]$row.Children.Add((Button 'Appliquer' { Invoke-TuneAdvice } $true)); [void]$row.Children.Add((Button 'Autre idée' { Skip-TuneAdvice }))
+        } else { [void]$words.Children.Add((Txt $state.Advice.Text 14 '#FFFFFF' 'SemiBold')) }
+    }
+    foreach ($b in $row.Children) { $b.Margin=[System.Windows.Thickness]::new(10,0,0,0) }
+    [void]$dock.Children.Add($words); $p.Child=$dock; [void]$script:TuneHost.Children.Add($p)
+}
+
+# ---- Home settings: one row per choice, saved by themselves a moment after the last click (Save-CurrentSettings copies the files first).
+$script:HomePending=$false; $script:HomeStyle=''; $script:HomeSaid=''; $script:HomeTimer=$null; $script:HomeHost=$null
+function New-HomeSegment([string]$Group,[string]$Text,[string]$Value,[bool]$On,[bool]$Enabled=$true) {
+    if ($null -eq $script:SegmentTemplate) {
+        $script:SegmentTemplate=[System.Windows.Markup.XamlReader]::Parse((Convert-ThemeXaml @'
+<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="{x:Type RadioButton}">
+  <Border x:Name="Seg" Background="#2C2C2C" BorderBrush="#2C2C2C" BorderThickness="1" CornerRadius="5" Padding="13,6,13,7"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+  <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Seg" Property="Background" Value="#3A3A3A"/></Trigger>
+    <Trigger Property="IsChecked" Value="True"><Setter TargetName="Seg" Property="Background" Value="#F2F2F2"/><Setter Property="Foreground" Value="#121212"/></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Seg" Property="BorderBrush" Value="#FFFFFF"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Seg" Property="Opacity" Value="0.4"/></Trigger>
+  </ControlTemplate.Triggers>
+</ControlTemplate>
+'@))
+    }
+    $style=New-Object System.Windows.Style ([System.Windows.Controls.RadioButton]); [void]$style.Setters.Add((New-Object System.Windows.Setter ([System.Windows.Controls.Control]::ForegroundProperty),([System.Windows.Media.Brushes]::Gainsboro)))
+    [void]$style.Setters.Add((New-Object System.Windows.Setter ([System.Windows.Controls.Control]::TemplateProperty),$script:SegmentTemplate))
+    $r=New-Object System.Windows.Controls.RadioButton; $r.Style=$style; $r.Content=(Get-UiTranslation $Text); $r.GroupName='home-'+$Group; $r.IsChecked=$On; $r.IsEnabled=$Enabled; $r.FontSize=13; $r.FontWeight=[System.Windows.FontWeights]::SemiBold
+    $r.Cursor='Hand'; $r.Margin=[System.Windows.Thickness]::new(0,3,5,3); $r.FocusVisualStyle=$null; $r.Tag=@($Group,$Value)
+    [System.Windows.Automation.AutomationProperties]::SetName($r,(Get-UiTranslation $Text))
+    $r.Add_Click({ param($s,$e) try { Set-HomeChoice ([string]$s.Tag[0]) ([string]$s.Tag[1]) } catch { Write-NebulaLog ('Accueil : ' + $_.Exception.Message + ' ' + $_.ScriptStackTrace) } })
+    return $r
+}
+# The choices of a list of the settings page, under short names; « default » shows only while it is the one in use.
+$script:HomeWords=@{ 'native'='DLAA'; 'ultra quality'='Ultra qualité'; 'quality'='Qualité'; 'balanced'='Équilibré'; 'performance'='Performance'; 'ultra performance'='Ultra perf.'; 'dlss'='DLSS'; 'fsr'='FSR'; 'xess'='XeSS'; 'default'='Du jeu'; '2x'='2×'; '3x'='3×'; '4x'='4×' }
+function Add-HomeSegments($Row,[string]$Key,[string[]]$Skip=@()) {
+    $combo=$script:Controls[$Key]; if ($combo -isnot [System.Windows.Controls.ComboBox]) { return }
+    $now=Get-ComboValue $combo
+    foreach ($item in $combo.Items) {
+        $v=[string]$item.Tag; if ($v -in $Skip -or ($v -eq 'default' -and $now -ne 'default')) { continue }
+        $word=$(if ($v -eq 'off') { $(if ($Key -eq 'upscaler') { 'Du jeu' } else { 'Désactivé' }) } else { $script:HomeWords[$v] }); if (-not $word) { $word=[string]$item.Content }
+        [void]$Row.Children.Add((New-HomeSegment $Key $word $v ($v -eq $now) $combo.IsEnabled))
+    }
+}
+function New-HomeRow([string]$Label) {
+    $g=New-Object System.Windows.Controls.Grid; $g.MinHeight=44
+    foreach ($w in @([System.Windows.GridLength]::new(150),[System.Windows.GridLength]::new(1,[System.Windows.GridUnitType]::Star))) { $c=New-Object System.Windows.Controls.ColumnDefinition; $c.Width=$w; [void]$g.ColumnDefinitions.Add($c) }
+    $t=Txt '' 14 '#B4B4B4'; $t.Text=(Get-UiTranslation $Label); $t.VerticalAlignment='Center'; [void]$g.Children.Add($t)
+    $row=New-Object System.Windows.Controls.WrapPanel; $row.VerticalAlignment='Center'; [System.Windows.Controls.Grid]::SetColumn($row,1); [void]$g.Children.Add($row)
+    return @{ Grid=$g; Row=$row }
+}
+function New-HomeGap { $b=New-Object System.Windows.Controls.Border; $b.Width=1; $b.Height=20; $b.Margin=[System.Windows.Thickness]::new(7,0,12,0); $b.Background=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromRgb(70,70,70)); return $b }
+function New-HomeSettings {
+    $grid=New-Object System.Windows.Controls.Grid
+    foreach ($w in @([System.Windows.GridLength]::new(1,[System.Windows.GridUnitType]::Star),[System.Windows.GridLength]::new(250))) { $c=New-Object System.Windows.Controls.ColumnDefinition; $c.Width=$w; [void]$grid.ColumnDefinitions.Add($c) }
+    $rows=New-Object System.Windows.Controls.StackPanel
+    $style=$(if ($script:HomeStyle) { $script:HomeStyle } else { Get-ActiveConsoleStyle })
+    $r=New-HomeRow 'Mode'; foreach ($k in @('series-s','series-x','ps5','ps5pro')) { [void]$r.Row.Children.Add((New-HomeSegment 'mode' $script:ConsoleStyleNames[$k].Replace('Xbox ','') $k ($style -eq $k))) }
+    if (-not $style) { $own=Txt 'Réglages personnels' 12 '#9A9A9A'; $own.VerticalAlignment='Center'; $own.Margin=[System.Windows.Thickness]::new(8,0,0,0); [void]$r.Row.Children.Add($own) }
+    [void]$rows.Children.Add($r.Grid)
+    $r=New-HomeRow 'Upscaling'; Add-HomeSegments $r.Row 'upscaler'; [void]$rows.Children.Add($r.Grid)
+    if ((Get-ComboValue $script:Controls['upscaler']) -ne 'off') { $r=New-HomeRow 'Qualité'; Add-HomeSegments $r.Row 'upscaler_mode'; [void]$rows.Children.Add($r.Grid) }
+    $r=New-HomeRow 'Frame Generation'; $fg=Get-ComboValue $script:Controls['frame_generation']; $gen=Get-ComboValue $script:Controls['frame_generator']
+    Add-HomeSegments $r.Row 'frame_generation' $(if ($gen -ne 'dlss') { @('3x','4x') } else { @() })
+    if ($fg -ne 'off') { [void]$r.Row.Children.Add((New-HomeGap)); Add-HomeSegments $r.Row 'frame_generator' }
+    [void]$rows.Children.Add($r.Grid)
+    if (Test-EnginePresent) {
+        $native=Test-NativeChosen; $r=New-HomeRow 'Moteur'
+        [void]$r.Row.Children.Add((New-HomeSegment 'engine' 'Classique' 'classic' (-not $native))); [void]$r.Row.Children.Add((New-HomeSegment 'engine' 'Natif' 'native' $native (Test-NativeEngine)))
+        $say=''; try { $say=Get-NativeRefusal } catch { }
+        if ($say) { $say='Au dernier lancement, le natif n''a pas démarré et le classique a pris sa place : ' + $say }
+        elseif ($native -and [int]$script:HardwareProfile.VramGb -gt 0 -and [int]$script:HardwareProfile.VramGb -le 10) { $say='Sur 8 Go, le natif est trop lent : environ 8 images/s mesurées. Prends le classique.' }
+        if ($say) { $t=Txt $say 12 '#FFD18D'; $t.VerticalAlignment='Center'; $t.MaxWidth=560; $t.Margin=[System.Windows.Thickness]::new(8,0,0,0); [void]$r.Row.Children.Add($t) }
+        [void]$rows.Children.Add($r.Grid)
+    }
+    $goal=(Read-TuneNote).goal; $r=New-HomeRow 'Réglage auto'
+    foreach ($g in @(@('Désactivé','off'),@('60 FPS','fps'),@('Le plus beau','image'))) { [void]$r.Row.Children.Add((New-HomeSegment 'goal' $g[0] $g[1] ($goal -eq $g[1]))) }
+    [void]$rows.Children.Add($r.Grid)
+    [void]$grid.Children.Add($rows)
+    $side=New-Object System.Windows.Controls.StackPanel; $side.VerticalAlignment='Center'; $side.Margin=[System.Windows.Thickness]::new(20,0,0,0); [System.Windows.Controls.Grid]::SetColumn($side,1)
+    $play=Button 'Jouer' { Start-GameDirect } $true; $play.FontSize=19; $play.HorizontalAlignment='Stretch'; $play.HorizontalContentAlignment='Center'; $play.Padding=[System.Windows.Thickness]::new(0,15,0,17); $play.Margin=[System.Windows.Thickness]::new(0,0,0,12); [void]$side.Children.Add($play)
+    try {
+        $g=Get-VramGuard; $res=Get-ComboValue $script:Controls['resolution']
+        if ($res -match '^\d+x\d+$') { $t=Txt ([string]$g.RenderW + '×' + $g.RenderH + '  →  ' + $res.Replace('x','×')) 12 '#C8C8C8'; $t.HorizontalAlignment='Center'; [void]$side.Children.Add($t) }
+        # The memory these choices ask for, against what the card can give (Get-VramFit: hundredths of a GB).
+        $fit=Get-VramFit
+        if ($fit.Budget -gt 0) {
+            $tone=switch ($fit.Verdict) { 'over' { '#F87171' } 'tight' { '#FBBF24' } default { '#4ADE80' } }
+            $bar=New-Object System.Windows.Controls.ProgressBar; $bar.Height=5; $bar.Maximum=[double]$fit.Budget; $bar.Value=[Math]::Min([double]$fit.Budget,[double]$fit.Estimate); $bar.BorderThickness=[System.Windows.Thickness]::new(0); $bar.Margin=[System.Windows.Thickness]::new(0,10,0,5)
+            $bar.Background=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromRgb(56,56,56)); $bar.Foreground=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.ColorConverter]::ConvertFromString($tone)); [void]$side.Children.Add($bar)
+            $t=Txt '' 12 '#9A9A9A'; $t.Text=(Get-UiTranslation 'Mémoire vidéo estimée') + ' : ' + ('{0:0.0} / {1:0.0}' -f ($fit.Estimate/100),($fit.Budget/100)) + $(if ($script:UiLanguage -eq 'fr') { ' Go' } else { ' GB' }); $t.HorizontalAlignment='Center'; [void]$side.Children.Add($t)
+        }
+    } catch { Write-NebulaLog ('Accueil : ' + $_.Exception.Message) }
+    $script:HomeLine=Txt $(if ($script:HomePending) { 'Enregistrement...' } elseif ($script:HomeSaid) { $script:HomeSaid } else { 'F10 en jeu pour tout régler' }) 12 '#9A9A9A'; $script:HomeLine.HorizontalAlignment='Center'; [void]$side.Children.Add($script:HomeLine)
+    [void]$grid.Children.Add($side)
+    return $grid
+}
+function Update-HomeSettings { if ($null -ne $script:HomeHost -and $script:CurrentPage -eq 'home') { $script:HomeHost.Child=New-HomeSettings } }
+function Set-HomeChoice([string]$Key,[string]$Value) {
+    if ($Key -eq 'goal') { Set-TuneGoal $Value; return }
+    if ($Key -eq 'engine') { Set-EngineRender $Value; Update-HomeSettings; return }
+    if ($Key -eq 'mode') { Apply-ConsoleStyle $Value; $script:HomeStyle=$Value }
+    else {
+        Select-Combo $script:Controls[$Key] $Value
+        if ((Get-ComboValue $script:Controls.frame_generator) -ne 'dlss' -and (Get-ComboValue $script:Controls.frame_generation) -in @('3x','4x')) { Select-Combo $script:Controls.frame_generation '2x' }
+    }
+    $script:HomePending=$true
+    if ($null -eq $script:HomeTimer) { $script:HomeTimer=New-Object System.Windows.Threading.DispatcherTimer; $script:HomeTimer.Interval=[TimeSpan]::FromMilliseconds(900); $script:HomeTimer.Add_Tick({ [void](Save-HomeChoice) }) }
+    $script:HomeTimer.Stop(); $script:HomeTimer.Start(); Update-HomeSettings
+}
+function Save-HomeChoice([switch]$Leaving) {
+    if ($null -ne $script:HomeTimer) { $script:HomeTimer.Stop() }
+    if (-not $script:HomePending) { return $true }
+    $script:HomePending=$false; $ok=[bool](Save-CurrentSettings); $script:HomeStyle=''; $script:HomeSaid=$(if ($ok) { 'Enregistré pour la prochaine partie' } else { '' })
+    if (-not $Leaving) { if ($ok) { Update-HomeSettings } else { Set-Page 'graphics'; Set-Page 'home' } }
+    return $ok
+}
+
 function Add-Tilt3D([System.Windows.FrameworkElement]$Element, [double]$Degrees = 2.5, [System.Windows.Controls.Panel]$LightHost = $null) {
-    if ($script:LightUi) { return }
+    if ($script:LightUi -or $script:UiTheme -ne 'ember') { return }
     # Reactive 3D feel: the card leans toward the cursor (skew + slight zoom) and, when a host is given,
     # a soft light follows it. Work happens only while the mouse moves over it; no endless animation.
     $skew = New-Object System.Windows.Media.SkewTransform
@@ -4063,6 +4247,7 @@ function Page-Engines {
     [void]$top.Children.Add($names); [void]$script:Stack.Children.Add($top)
     if (-not (Test-EnginePresent)) { [void]$script:Stack.Children.Add((New-EngineMissingCard)); return }
     if (Test-EngineCard) { $update = New-EngineMissingCard; $update.Margin = [System.Windows.Thickness]::new(0,18,14,0); [void]$script:Stack.Children.Add($update) }
+    [void]$script:Stack.Children.Add((New-RenderCard))
     $picker = New-EnginePicker; if ($null -ne $picker) { [void]$script:Stack.Children.Add($picker) }
     $inside = Txt ('Ce que contient ' + $script:EngineName) 15 '#E5EDF5' 'SemiBold'; $inside.Margin = [System.Windows.Thickness]::new(0,26,0,0); [void]$script:Stack.Children.Add($inside)
     [void]$script:Stack.Children.Add((New-EngineOrbit))
@@ -4234,7 +4419,7 @@ function Set-EngineRender([string]$Choice) {
     $script:Config.launch | Add-Member -NotePropertyName engineRender -NotePropertyValue $Choice -Force
     Save-Json $script:ConfigPath $script:Config
     Write-NebulaLog ('Moteur de rendu choisi : ' + $Choice)
-    Set-Page 'home'
+    Set-Page $(if ($script:CurrentPage -eq 'engines') { 'engines' } else { 'home' })
 }
 # What the engine takes from its command line in the classic version, and from variables in the native one.
 function Add-NativeEnvironment($Environment,[string]$Stamp) {
@@ -4364,51 +4549,22 @@ function New-RenderCard {
 
 function Page-Home {
     $session = $null; try { $session = Get-LastSessionReport } catch { Write-NebulaLog ('Analyse de session impossible : ' + $_.Exception.Message) }
-    $script:HeroHost.Height=$(if ($null -ne $session) { 640 } else { 560 }); $script:HeroHost.ClipToBounds=$true
-    [void]$script:HeroHost.Children.Add((New-CinematicBackdrop $session))
-    $script:UpdateHost=New-Object System.Windows.Controls.StackPanel; $script:UpdateHost.VerticalAlignment='Top'; $script:UpdateHost.Margin=[System.Windows.Thickness]::new(30,58,30,0); $top=New-Object System.Windows.Controls.StackPanel; $top.VerticalAlignment='Top'; $top.Margin=$script:UpdateHost.Margin; $script:UpdateHost.Margin=[System.Windows.Thickness]::new(0)
+    try { [void](Sync-ExternalIniChanges) } catch { Write-NebulaLog ('Relecture de settings.ini impossible : ' + $_.Exception.Message) }
+    $script:HeroHost.Height=340; $script:HeroHost.ClipToBounds=$true; [void]$script:HeroHost.Children.Add((New-HomeBanner))
+    $script:UpdateHost=New-Object System.Windows.Controls.StackPanel; $script:UpdateHost.VerticalAlignment='Top'; $script:UpdateHost.Margin=[System.Windows.Thickness]::new(30,14,30,0); $top=New-Object System.Windows.Controls.StackPanel; $top.VerticalAlignment='Top'; $top.Margin=$script:UpdateHost.Margin; $script:UpdateHost.Margin=[System.Windows.Thickness]::new(0)
     [void]$top.Children.Add($script:UpdateHost); if (Test-EngineCard) { [void]$top.Children.Add((New-EngineMissingCard)) }; [void]$script:HeroHost.Children.Add($top); Show-UpdateBanner
+    $script:HomeHost=New-Object System.Windows.Controls.Border; $script:HomeHost.Background=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromRgb(30,30,30)); $script:HomeHost.CornerRadius=[System.Windows.CornerRadius]::new(8); $script:HomeHost.Padding=[System.Windows.Thickness]::new(22,12,22,12); $script:HomeHost.Margin=[System.Windows.Thickness]::new(0,16,14,0); $script:HomeHost.Child=New-HomeSettings; [void]$script:Stack.Children.Add($script:HomeHost)
+    $script:TuneHost=New-Object System.Windows.Controls.StackPanel; [void]$script:Stack.Children.Add($script:TuneHost); Show-TuneCard
     try { Update-CareReview $session } catch { Write-NebulaLog ('Bilan de la partie impossible : ' + $_.Exception.Message) }
     $script:CareHost=New-Object System.Windows.Controls.StackPanel; $script:CareHost.Margin=[System.Windows.Thickness]::new(0,14,0,0); [void]$script:Stack.Children.Add($script:CareHost); Show-CareCard
     $script:HogHost=New-Object System.Windows.Controls.StackPanel; $script:HogHost.Margin=[System.Windows.Thickness]::new(0,14,0,0); [void]$script:Stack.Children.Add($script:HogHost); Show-CpuHogs; Start-CpuHogCheck
-    # Simple mode: three plain choices; each opens GRAPHIQUES with the values selected, nothing is written before « Appliquer ».
-    $simple=Panel 18; $simple.Background=[System.Windows.Media.Brushes]::Transparent; $simple.BorderThickness=[System.Windows.Thickness]::new(0); $simple.Padding=[System.Windows.Thickness]::new(0,8,0,8); $sv=New-Object System.Windows.Controls.StackPanel
-    [void]$sv.Children.Add((Txt-Display 'Comment veux-tu jouer ?' 28))
-    [void]$sv.Children.Add((Txt 'Choisis un style : Nebula prépare les réglages adaptés à ta carte. Tu vérifies, puis tu cliques APPLIQUER (tes réglages actuels sont sauvegardés avant).' 11 '#D6C8BE'))
-    $hwS=$script:HardwareProfile; $vramS=[int]$hwS.VramGb; $smallS=($vramS -gt 0 -and $vramS -le 8)
-    $choices=New-Object System.Windows.Controls.Primitives.UniformGrid; $choices.Columns=3; $choices.Margin=[System.Windows.Thickness]::new(0,14,-14,0)
-    $fluidText=$(if ($smallS) { 'Pour les petites configs : le moins de VRAM, RAM et GPU possible, sans freeze en ville.' } else { 'Le plus d''images par seconde, image correcte.' })
-    $beauText=$(if ($hwS.IsNvidiaRtx) { 'DLSS 5 visible (modèle 50 %), textures 16×. Demande une RTX; coûte des FPS.' } else { 'Qualité haute, textures filtrées en 16×.' })
-    foreach ($c in @(
-        @('FLUIDE','E945','#D9D6CF', $fluidText, { Set-Page 'graphics'; if ($script:HardwareProfile.VramGb -gt 0 -and $script:HardwareProfile.VramGb -le 8) { Apply-SmallVramGuard } else { Apply-GraphicsPreset 'Performances' } }),
-        @('ÉQUILIBRÉ','E9E9','#A98CFF', 'Bon compromis entre beauté et fluidité pour ta carte.', { Set-Page 'graphics'; Apply-GraphicsPreset 'Équilibré' }),
-        @('LE PLUS BEAU','E790','#D9D6CF', $beauText, { Set-Page 'graphics'; if ($script:HardwareProfile.IsNvidiaRtx) { Apply-Dlss5VisibleProfile } else { Apply-GraphicsPreset 'Qualité' } })
-    )) {
-        $cb=New-Object System.Windows.Controls.Border; $cb.Cursor='Hand'; $cb.Margin=[System.Windows.Thickness]::new(0,0,14,0); $cb.Padding=[System.Windows.Thickness]::new(18,18,18,18)
-        $tone=$(if ($script:UiTheme -eq 'ember') { '#F97316' } else { $c[2] })
-        $rest=New-CardFill $tone 62 14; $lit=New-CardFill $tone 120 34
-        $cb.Background=$rest; $cb.BorderThickness=[System.Windows.Thickness]::new(0); $cb.CornerRadius=[System.Windows.CornerRadius]::new(16)
-        $cb.Add_MouseEnter({ param($s,$e) $s.Background=$lit }.GetNewClosure())
-        $cb.Add_MouseLeave({ param($s,$e) $s.Background=$rest }.GetNewClosure())
-        $cs=New-Object System.Windows.Controls.StackPanel
-        $row=New-Object System.Windows.Controls.StackPanel; $row.Orientation='Horizontal'
-        $tile=New-IconTile $c[1] $tone 36; $tile.Margin=[System.Windows.Thickness]::new(0,0,11,0); [void]$row.Children.Add($tile)
-        $ct=Txt $c[0] 16 '#FFFFFF' 'Bold'; $ct.VerticalAlignment='Center'; [void]$row.Children.Add($ct); [void]$cs.Children.Add($row)
-        $d=Txt $c[3] 11 '#D3CCE4'; $d.TextWrapping='Wrap'; $d.Margin=[System.Windows.Thickness]::new(0,9,0,0); [void]$cs.Children.Add($d)
-        $cb.Child=$cs; $action=$c[4]; $cb.Add_MouseLeftButtonUp({ try { & $action } catch { Write-NebulaLog ('Choix simple : ' + $_.Exception.Message) } }.GetNewClosure())
-        Add-Tilt3D $cb 3
-        [void]$choices.Children.Add($cb)
+    if ($null -ne $session) {
+        $last=New-Object System.Windows.Controls.DockPanel; $last.Margin=[System.Windows.Thickness]::new(2,14,14,0)
+        $script:LastDetails=$null; $more=Button 'Détails' { if ($null -ne $script:LastDetails) { $script:LastDetails.Visibility=$(if ([string]$script:LastDetails.Visibility -eq 'Visible') { 'Collapsed' } else { 'Visible' }) } }; $more.MinHeight=30; $more.Padding=[System.Windows.Thickness]::new(14,4,14,5); $more.Margin=[System.Windows.Thickness]::new(12,0,0,0)
+        [System.Windows.Controls.DockPanel]::SetDock($more,'Right'); [void]$last.Children.Add($more)
+        $sum=Txt ('Dernière partie, ' + $session.When.ToString('dd/MM à HH:mm') + ' : ' + [int]$session.AvgFps + ' FPS en moyenne sans Frame Generation, ' + [int]$session.LowFps + ' au plus bas, ' + $session.Hitches + ' saccades.') 13 '#B4B4B4'; $sum.VerticalAlignment='Center'; [void]$last.Children.Add($sum)
+        [void]$script:Stack.Children.Add($last)
     }
-    if (Test-EnginePresent) { [void]$script:Stack.Children.Add((New-RenderCard)) }
-    [void]$sv.Children.Add($choices); $simple.Child=$sv; [void]$script:Stack.Children.Add($simple)
-    $upscaler=Get-ComboValue $script:Controls['upscaler']; if([string]::IsNullOrWhiteSpace($upscaler)){$upscaler='Default'}
-    $mode=Get-ComboValue $script:Controls['upscaler_mode']; if([string]::IsNullOrWhiteSpace($mode)){$mode='Default'}
-    $generator=Get-ComboValue $script:Controls['frame_generator']; if([string]::IsNullOrWhiteSpace($generator)){$generator='Default'}
-    $frames=Get-ComboValue $script:Controls['frame_generation']; if([string]::IsNullOrWhiteSpace($frames)){$frames='Off'}
-    $data=@(@('IMAGE',($upscaler.ToUpperInvariant() + ' • ' + $mode),'Réglage actuellement sélectionné'),@('MOUVEMENT',($generator.ToUpperInvariant() + ' Frame Gen • ' + $frames),('Cap de base : ' + $($cap=Get-ComboValue $script:Controls['frame_rate']; if([string]::IsNullOrWhiteSpace($cap) -or $cap -eq 'default'){'défaut du jeu'}else{$cap + ' FPS'}))),@('PIPELINES',$script:PipelinePrepStatus,'Cache dédié au GPU et au pilote'))
-    $now=New-Object System.Windows.Controls.Primitives.UniformGrid; $now.Columns=3; $now.Margin=[System.Windows.Thickness]::new(4,6,0,24)
-    foreach ($x in $data) { $inner=New-Object System.Windows.Controls.StackPanel; $inner.Margin=[System.Windows.Thickness]::new(0,0,24,0); [void]$inner.Children.Add((Txt $x[0] 12 '#A0ADBF')); [void]$inner.Children.Add((Txt $x[1] 15 '#EDF4FA' 'SemiBold')); [void]$inner.Children.Add((Txt $x[2] 12 '#A0ADBF')); [void]$now.Children.Add($inner) }
-    [void]$script:Stack.Children.Add($now)
     if ((Get-ShaderHeapState) -eq 'missing') {
         $hp=Panel 18 '#EA7694'; $hv=New-Object System.Windows.Controls.StackPanel
         [void]$hv.Children.Add((Txt 'Un réglage NVIDIA anti-crash a disparu' 15 '#EA7694' 'Bold'))
@@ -4424,17 +4580,6 @@ function Page-Home {
         $db=Button 'OUVRIR LES PARAMÈTRES D''AFFICHAGE' { Start-Process 'ms-settings:display' } $true; $db.Margin=[System.Windows.Thickness]::new(0,10,0,0); $db.HorizontalAlignment='Left'; [void]$dv.Children.Add($db)
         $dp.Child=$dv; [void]$script:Stack.Children.Add($dp)
     }
-    if ($script:HardwareProfile.IsNvidiaRtx) {
-        $g5=Panel 18 '#62D8C8'; $g=New-Object System.Windows.Controls.StackPanel
-        $nrOn = ([string]$script:Ini['neural_rendering'] -eq 'on')
-        [void]$g.Children.Add((Txt $(if ($nrOn) { 'GRAPHISMES DLSS 5 ACTIFS' } else { 'GRAPHISMES DLSS 5 + FPS EN UN CLIC' }) 14 '#78E0D3' 'Bold'))
-        [void]$g.Children.Add((Txt $(if ($nrOn) { 'DLSS 5 Neural Rendering est activé dans tes réglages (intensité ' + $(if ($script:Ini['neural_rendering_scale']) { $script:Ini['neural_rendering_scale'] } else { '100%' }) + ').' } else { 'Nebula installe DLSS 5 Neural Rendering tout seul s''il manque, puis règle tout pour une image plus belle et des FPS : rien à faire à la main. Expérimental, à essayer en jeu.' }) 11 '#C0CAD7'))
-        $gb=New-Object System.Windows.Controls.WrapPanel; $gb.Margin=[System.Windows.Thickness]::new(0,10,0,0)
-        if (-not $nrOn) { [void]$gb.Children.Add((Button 'GRAPHISMES DLSS 5 + FPS' { Start-Dlss5Graphics } $true)) }
-        if (Get-LastDlss5Backup) { [void]$gb.Children.Add((Button 'REVENIR À MES RÉGLAGES D''AVANT' { Restore-BeforeDlss5 })) }
-        [void]$g.Children.Add($gb); $g5.Child=$g; [void]$script:Stack.Children.Add($g5)
-    }
-
     try {
         $missingRt = @(Get-RuntimeOverview | Where-Object { $_.Official -and $_.Wanted -and $_.State -eq 'absent' })
         if ($missingRt.Count -gt 0) {
@@ -4468,7 +4613,7 @@ function Page-Home {
                 [void]$sv.Children.Add((Txt ('• ' + $info[0] + ' : ' + $info[1] + '. ' + $info[2]) 11 '#A89F96'))
             }
         }
-        $sp.Child=$sv; [void]$script:Stack.Children.Add($sp)
+        $sp.Child=$sv; $sp.Margin=[System.Windows.Thickness]::new(0,12,14,14); $sp.Visibility='Collapsed'; $script:LastDetails=$sp; [void]$script:Stack.Children.Add($sp)
     }
     $preflight = Get-LaunchPreflight $script:Ini
     if ($preflight.Count -gt 0) {
@@ -4537,6 +4682,7 @@ function New-Chip([string]$Text,[string]$Color='#FDBA74',[double]$Size=9.5) {
 function Get-UiAccent { if ($script:UiTheme -eq 'ember') { return '#FB923C' }; return (Convert-LauncherPalette '#A879FF') }
 # A raised card: lit from above, darker underneath, with a thicker lower edge.
 function New-CardFill([string]$Color,[int]$Top=58,[int]$Bottom=16) {
+    if ($script:UiTheme -ne 'ember') { $flat = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromRgb(38,38,38)); $flat.Freeze(); return $flat }
     $c = Get-UiColor $Color
     $mix = { param($k,$base) [byte][Math]::Min(255,$base + $k) }
     $b = New-Object System.Windows.Media.LinearGradientBrush; $b.StartPoint = [System.Windows.Point]::new(0.3,0); $b.EndPoint = [System.Windows.Point]::new(0.7,1)
@@ -4632,7 +4778,7 @@ function New-PresetCard([string]$Title,[string]$Desc,[string]$Meter,[scriptblock
     $b.Content = $s; $b.Width = 229; $b.MinHeight = 118; $b.Padding = [System.Windows.Thickness]::new(14,12,14,12)
     $b.HorizontalContentAlignment = 'Stretch'; $b.VerticalContentAlignment = 'Top'; $b.Margin = [System.Windows.Thickness]::new(0,0,9,9)
     $edgeColor = $(if ($Badge) { $BadgeColor } else { Get-UiAccent })
-    $b.Background = New-CardFill $edgeColor 44 10; $b.BorderBrush = New-CardEdge $edgeColor 90; $b.BorderThickness = [System.Windows.Thickness]::new(1)
+    $b.Background = New-CardFill $edgeColor 44 10; $b.BorderBrush = $(if ($Badge) { Get-UiTint $edgeColor 130 } else { [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromRgb(52,52,52)) }); $b.BorderThickness = [System.Windows.Thickness]::new(1)
     Add-Tilt3D $b 2.5
     return $b
 }
@@ -5134,6 +5280,7 @@ function Page-Graphics {
     if ($hwP.IsNvidiaRtx -and $vramP -gt 0 -and $vramP -lt 16) { [void]$quickButtons.Children.Add((New-PresetCard 'DLSS 5 VISIBLE (50 %)' 'Le vrai DLSS 5 de Nebula Engine avec un modèle de 4 fois plus de pixels que l''essai à 25 %. Frame Generation et MFG-Unlocker coupés.' 'EFFET ▲▲▲   FPS ▼' { Apply-Dlss5VisibleProfile } 'NOUVEAU' '#FB923C')) }
     if ($hwP.IsNvidiaRtx -and $vramP -gt 0 -and $vramP -lt 16) { [void]$quickButtons.Children.Add((New-PresetCard ('ESSAI DLSS 5 (25 %)') 'DLSS 5 avec le plus petit modèle : effet léger, le réglage qui a tenu sur 8 Go.' 'EFFET ▲   FPS ▼' { Apply-Dlss5TrialProfile })) }
     if ($hwP.IsNvidiaRtx) { [void]$quickButtons.Children.Add((New-PresetCard 'DLSS 5 + FPS' 'Un clic : installe DLSS 5 s''il manque puis règle tout. Sous 16 Go, Nebula te propose une image nette sans DLSS 5.' 'AUTOMATIQUE' { Start-Dlss5Graphics })) }
+    if (Get-LastDlss5Backup) { [void]$quickButtons.Children.Add((New-PresetCard 'REVENIR À MES RÉGLAGES D''AVANT' 'Remet les réglages copiés avant DLSS 5.' '' { Restore-BeforeDlss5 })) }
     [void]$quickButtons.Children.Add((New-PresetCard 'IMAGE NETTE' 'Coupe flou de mouvement, profondeur de champ, mirage de chaleur et vignettes; netteté RCAS et textures nettes sous DLSS.' 'NETTETÉ ▲▲▲' { Apply-SharpImage }))
     if ($smallP) { [void]$quickButtons.Children.Add((New-PresetCard ('GARDE-FOU ' + $vramP + ' GO') 'Textures un niveau plus bas, sortie limitée à ton écran, sans Ray Reconstruction ni DLSS 5, réserve VRAM de 1 Go.' 'VRAM ▼▼' { Apply-SmallVramGuard })) }
     [void]$quickBody.Children.Add($quickButtons)
@@ -5851,6 +5998,7 @@ function Invoke-PipelinePrewarm {
 }
 
 function Start-GameDirect {
+    if(-not (Save-HomeChoice -Leaving)){return}
     if((Get-GameProcess).Count -gt 0){Message 'Le jeu tourne déjà. Ferme la session avant dʼen démarrer une autre.' 'Session en cours' 'Warning';return}
     if(Get-Process -Name 'vodka-launcher' -ErrorAction SilentlyContinue){Message 'L''ancien launcher Vodka est ouvert. Son site est abandonné et pourrait être repris par quelqu''un d''autre : ferme-le et supprime-le. Nebula n''en a pas besoin.' 'Ancien launcher ouvert' 'Warning';return}
     if(-not (Test-Path -LiteralPath $script:CorePath)){Request-EngineInstall 'Le jeu a besoin d''un moteur pour démarrer.';return}
@@ -6584,7 +6732,7 @@ try {
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Nebula Launcher" Width="1320" Height="860" MinWidth="1080" MinHeight="700"
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResizeWithGrip"
-        AllowsTransparency="False" Background="#03050B" FontFamily="Segoe UI">
+        AllowsTransparency="False" Background="#121212" FontFamily="Segoe UI">
   <Window.Resources>
     <Style TargetType="{x:Type ScrollBar}">
       <Setter Property="Background" Value="Transparent"/>
@@ -6617,11 +6765,11 @@ try {
       </Style.Triggers>
     </Style>
   </Window.Resources>
-  <Border BorderThickness="1" BorderBrush="#26242F" Background="#080711" SnapsToDevicePixels="True">
+  <Border BorderThickness="1" BorderBrush="#2C2C2C" Background="#121212" SnapsToDevicePixels="True">
     <Grid ClipToBounds="True">
       <Image x:Name="HeroArt" Stretch="UniformToFill" Opacity="0.34" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality"/>
       <Rectangle x:Name="HoloGrid" IsHitTestVisible="False" Visibility="Collapsed"/>
-      <Canvas x:Name="HoloGlow" IsHitTestVisible="False" Opacity="0.26" ClipToBounds="True">
+      <Canvas x:Name="HoloGlow" Visibility="Collapsed" IsHitTestVisible="False" Opacity="0.26" ClipToBounds="True">
         <Ellipse Width="900" Height="520" Canvas.Left="420" Canvas.Top="-300">
           <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#408B6CFF" Offset="0"/><GradientStop Color="#008B6CFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
         </Ellipse>
@@ -6630,56 +6778,23 @@ try {
         </Ellipse>
       </Canvas>
       <Grid>
-        <Grid.ColumnDefinitions><ColumnDefinition Width="232"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-        <Border Grid.Column="0" Background="#A8090814" BorderBrush="#24FFFFFF" BorderThickness="0,0,1,0">
-          <Grid Margin="16,18,16,18">
-            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-            <StackPanel Orientation="Horizontal" Margin="2,0,0,26">
-              <Image x:Name="LogoMark" Width="52" Height="52" Margin="-4,0,0,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-              <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="Nebula" Foreground="#FFFFFF" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="23" FontWeight="Bold"/>
-                <TextBlock Text="Launcher __VERSION__" Foreground="#BDBACD" FontSize="11.5"/>
-              </StackPanel>
+        <Grid.RowDefinitions><RowDefinition Height="56"/><RowDefinition Height="*"/><RowDefinition Height="32"/></Grid.RowDefinitions>
+        <Border x:Name="HeaderDrag" Grid.Row="0" Panel.ZIndex="1" Background="#191919" BorderBrush="#2C2C2C" BorderThickness="0,0,0,1">
+          <DockPanel Margin="20,0,10,0" LastChildFill="True">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,26,0">
+              <Image x:Name="LogoMark" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality"/>
+              <TextBlock Text="Nebula" Foreground="#FFFFFF" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="17" FontWeight="SemiBold" Margin="9,0,0,1" VerticalAlignment="Center"/>
             </StackPanel>
-            <StackPanel x:Name="NavStack" Grid.Row="1"/>
-            <StackPanel Grid.Row="2">
-              <Grid Margin="6,0,4,18">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="62"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <StackPanel>
-                  <Border Background="#1FFFFFFF" BorderBrush="#2EFFFFFF" BorderThickness="1" CornerRadius="5" HorizontalAlignment="Left" MinWidth="30" Height="20" Padding="6,0,6,0" Margin="0,0,0,5"><TextBlock Text="F9" Foreground="#F1EFFA" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                  <Border Background="#1FFFFFFF" BorderBrush="#2EFFFFFF" BorderThickness="1" CornerRadius="5" HorizontalAlignment="Left" MinWidth="30" Height="20" Padding="6,0,6,0" Margin="0,0,0,5"><TextBlock Text="F10" Foreground="#F1EFFA" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                  <Border Background="#1FFFFFFF" BorderBrush="#2EFFFFFF" BorderThickness="1" CornerRadius="5" HorizontalAlignment="Left" MinWidth="30" Height="20" Padding="6,0,6,0" Margin="0,0,0,5"><TextBlock Text="F4" Foreground="#F1EFFA" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                  <Border Background="#1FFFFFFF" BorderBrush="#2EFFFFFF" BorderThickness="1" CornerRadius="5" HorizontalAlignment="Left" MinWidth="30" Height="20" Padding="6,0,6,0" Margin="0,0,0,5"><TextBlock Text="Insert" Foreground="#F1EFFA" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                </StackPanel>
-                <StackPanel Grid.Column="1">
-                  <TextBlock Text="FPS et VRAM" Foreground="#BDBACD" FontSize="12" Height="20" Padding="0,2,0,0" Margin="0,0,0,5"/>
-                  <TextBlock Text="Réglages en jeu" Foreground="#BDBACD" FontSize="12" Height="20" Padding="0,2,0,0" Margin="0,0,0,5"/>
-                  <TextBlock Text="Menu Zenix" Foreground="#BDBACD" FontSize="12" Height="20" Padding="0,2,0,0" Margin="0,0,0,5"/>
-                  <TextBlock Text="Perfs Zenix" Foreground="#BDBACD" FontSize="12" Height="20" Padding="0,2,0,0" Margin="0,0,0,5"/>
-                </StackPanel>
-              </Grid>
-              <ContentControl x:Name="SidePlay"/>
-              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
-                <Ellipse Width="7" Height="7" Fill="#8B6CFF" Margin="0,1,8,0" VerticalAlignment="Center"/>
-                <TextBlock x:Name="SideState" Text="Jeu fermé" Foreground="#BDBACD" FontSize="12" VerticalAlignment="Center"/>
-              </StackPanel>
-            </StackPanel>
-          </Grid>
-        </Border>
-        <Grid Grid.Column="1">
-          <Grid.RowDefinitions><RowDefinition Height="50"/><RowDefinition Height="*"/><RowDefinition Height="32"/></Grid.RowDefinitions>
-          <Border x:Name="HeaderDrag" Grid.Row="0" Panel.ZIndex="1" Background="#01000000">
-            <Grid Margin="30,0,12,0">
-              <TextBlock x:Name="HeaderState" Text="Nebula Engine" Foreground="#BDBACD" FontSize="12.5" VerticalAlignment="Center"/>
-              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Button x:Name="DiscordBtn" Height="34" Margin="0,0,12,0" Cursor="Hand" Background="#5865F2" Foreground="#FFFFFF" BorderThickness="0" FontSize="13" FontWeight="SemiBold">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+              <ContentControl x:Name="SidePlay" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <Button x:Name="DiscordBtn" Height="32" Margin="0,0,10,0" Cursor="Hand" Background="#5865F2" Foreground="#FFFFFF" BorderThickness="0" FontSize="13" FontWeight="SemiBold">
                   <StackPanel Orientation="Horizontal">
                     <Path Width="18" Height="14" Stretch="Uniform" Fill="#FFFFFF" Margin="0,0,9,0" VerticalAlignment="Center" Data="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515 0.074 0.074 0 0 0-0.079 0.037c-0.211 0.375-0.445 0.865-0.608 1.25-1.845-0.276-3.68-0.276-5.487 0-0.164-0.393-0.406-0.874-0.618-1.25a0.077 0.077 0 0 0-0.079-0.037 19.736 19.736 0 0 0-4.885 1.515 0.07 0.07 0 0 0-0.032 0.028C0.533 9.046-0.319 13.58 0.099 18.058a0.082 0.082 0 0 0 0.031 0.056c2.053 1.508 4.041 2.423 5.993 3.029a0.078 0.078 0 0 0 0.084-0.028c0.462-0.63 0.873-1.295 1.226-1.994a0.076 0.076 0 0 0-0.042-0.106c-0.653-0.248-1.274-0.55-1.872-0.892a0.077 0.077 0 0 1-0.008-0.128c0.126-0.094 0.252-0.192 0.372-0.291a0.074 0.074 0 0 1 0.078-0.011c3.928 1.793 8.18 1.793 12.061 0a0.074 0.074 0 0 1 0.079 0.01c0.12 0.099 0.246 0.198 0.373 0.292a0.077 0.077 0 0 1-0.007 0.128 12.299 12.299 0 0 1-1.873 0.891 0.077 0.077 0 0 0-0.041 0.107c0.36 0.698 0.772 1.363 1.225 1.993a0.076 0.076 0 0 0 0.084 0.029c1.961-0.607 3.95-1.522 6.002-3.029a0.077 0.077 0 0 0 0.031-0.055c0.5-5.177-0.838-9.674-3.549-13.66a0.061 0.061 0 0 0-0.031-0.029zM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419s0.956-2.419 2.157-2.419c1.211 0 2.176 1.095 2.157 2.419 0 1.333-0.956 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419s0.955-2.419 2.157-2.419c1.211 0 2.176 1.095 2.157 2.419 0 1.333-0.946 2.419-2.157 2.419z"/>
                     <TextBlock x:Name="DiscordText" Text="Rejoindre le Discord" VerticalAlignment="Center"/>
                   </StackPanel>
                   <Button.Template>
                     <ControlTemplate TargetType="Button">
-                      <Border x:Name="DiscordBorder" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1.5" CornerRadius="17" Padding="15,0">
+                      <Border x:Name="DiscordBorder" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1.5" CornerRadius="6" Padding="12,0">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                       </Border>
                       <ControlTemplate.Triggers>
@@ -6693,17 +6808,21 @@ try {
                 <Button x:Name="MinBtn" Content="&#xE921;" ToolTip="Réduire" FontFamily="Segoe MDL2 Assets" Width="40" Height="32" Margin="0,0,4,0" Background="Transparent" Foreground="#CBC9D6" BorderBrush="Transparent" BorderThickness="0" FontSize="10"/>
                 <Button x:Name="MaxBtn" Content="&#xE922;" ToolTip="Agrandir (F11 : plein écran)" FontFamily="Segoe MDL2 Assets" Width="40" Height="32" Margin="0,0,4,0" Background="Transparent" Foreground="#CBC9D6" BorderBrush="Transparent" BorderThickness="0" FontSize="10"/>
                 <Button x:Name="CloseBtn" Content="&#xE8BB;" ToolTip="Fermer" FontFamily="Segoe MDL2 Assets" Width="40" Height="32" Background="Transparent" Foreground="#CBC9D6" BorderBrush="Transparent" BorderThickness="0" FontSize="10"/>
-              </StackPanel>
-            </Grid>
-          </Border>
-          <ContentControl x:Name="PageHost" Grid.Row="1" ClipToBounds="True"/>
-          <Grid Grid.Row="2" Margin="30,0,28,0">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <TextBlock x:Name="FooterFacts" Foreground="#A3A0B4" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-            <TextBlock x:Name="CreatorCredit" Grid.Column="1" Text="MADE BY ZENIXDI" Foreground="#B8A2FF" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="16,0,0,0"/>
-            <TextBlock x:Name="StatusText" Grid.Column="2" Text="Nebula prêt" Foreground="#BDBACD" FontSize="11.5" VerticalAlignment="Center" Margin="16,0,0,0"/>
+            </StackPanel>
+            <StackPanel x:Name="NavStack" Orientation="Horizontal"/>
+          </DockPanel>
+        </Border>
+        <ContentControl x:Name="PageHost" Grid.Row="1" ClipToBounds="True"/>
+        <Border Grid.Row="2" Background="#191919" BorderBrush="#2C2C2C" BorderThickness="0,1,0,0">
+          <Grid Margin="30,0,28,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock x:Name="HeaderState" Visibility="Collapsed"/>
+            <TextBlock x:Name="SideState" Text="Jeu fermé" Foreground="#C8C8C8" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,16,0"/>
+            <TextBlock x:Name="FooterFacts" Grid.Column="1" Foreground="#9A9A9A" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="CreatorCredit" Grid.Column="2" Text="MADE BY ZENIXDI" Foreground="#9A9A9A" FontSize="11.5" VerticalAlignment="Center" Margin="16,0,0,0"/>
+            <TextBlock x:Name="StatusText" Grid.Column="3" Text="Nebula prêt" Foreground="#9A9A9A" FontSize="11.5" VerticalAlignment="Center" Margin="16,0,0,0"/>
           </Grid>
-        </Grid>
+        </Border>
       </Grid>
     </Grid>
   </Border>
@@ -6753,9 +6872,9 @@ try {
         } catch { Write-NebulaLog ('Logo illisible : ' + $_.Exception.Message) }
     }
     $heroImage=$script:Window.FindName('HeroArt')
-    # 1.33.0: Nebula's own 3D scenery (made in Blender); Ember keeps its picture.
-    $heroArtPath=Join-Path $script:AppDataPath 'assets\nebula-space.jpg'
-    if ($script:UiTheme -eq 'ember' -or -not (Test-Path -LiteralPath $heroArtPath -PathType Leaf)) { $heroArtPath=Join-Path $script:AppDataPath 'assets\jason-lucia-robbery.jpg' }
+    # The game's picture, on the home page only; every other page has a plain background.
+    $heroArtPath=Join-Path $script:AppDataPath 'assets\jason-lucia-robbery.jpg'
+    if (-not (Test-Path -LiteralPath $heroArtPath -PathType Leaf)) { $heroArtPath=Join-Path $script:AppDataPath 'assets\nebula-space.jpg' }
     if(Test-Path -LiteralPath $heroArtPath -PathType Leaf) {
         $heroBitmap=New-Object System.Windows.Media.Imaging.BitmapImage
         $heroBitmap.BeginInit(); $heroBitmap.CacheOption=[System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad
@@ -6765,7 +6884,7 @@ try {
         [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($heroImage,[System.Windows.Media.BitmapScalingMode]::HighQuality)
     }
     $navStack=$script:Window.FindName('NavStack')
-    $script:Window.FindName('DiscordText').Text = Get-UiTranslation 'Rejoindre le Discord'
+    $script:Window.FindName('DiscordText').Text = 'Discord'
     $script:Window.FindName('DiscordBtn').ToolTip = Get-UiTranslation 'Aide, nouveautés et entraide : ouvre le serveur Discord'
     [System.Windows.Automation.AutomationProperties]::SetName($script:Window.FindName('DiscordBtn'),(Get-UiTranslation 'Rejoindre le Discord'))
     $script:Window.FindName('DiscordBtn').Add_Click({
@@ -6786,19 +6905,18 @@ try {
         if ($eventArgs.ClickCount -eq 2) { Set-WindowSize $(if ($script:Window.WindowState -eq 'Maximized') { 'normal' } else { 'work' }); return }
         if ($script:Window.WindowState -ne 'Maximized' -and $eventArgs.LeftButton -eq [System.Windows.Input.MouseButtonState]::Pressed) { $script:Window.DragMove() }
     })
-    foreach($entry in @(@('home','ACCUEIL',[char]0xE80F),@('graphics','GRAPHIQUES',[char]0xE7F8),@('saves','SAUVEGARDES',[char]0xE74E),@('mods','MODS',[char]0xE943),@('tools','OUTILS',[char]0xE90F))) {
-        $name=$entry[0]; $button=Button $entry[1] {}
-        $navContent=New-Object System.Windows.Controls.StackPanel; $navContent.Orientation='Horizontal'
-        $navIcon=New-Object System.Windows.Controls.TextBlock; $navIcon.Text=[string]$entry[2]; $navIcon.FontFamily=[System.Windows.Media.FontFamily]::new('Segoe MDL2 Assets'); $navIcon.FontSize=14; $navIcon.HorizontalAlignment='Center'; $navIcon.VerticalAlignment='Center'
-        $navTile=New-Object System.Windows.Controls.Border; $navTile.Width=30; $navTile.Height=30; $navTile.CornerRadius=[System.Windows.CornerRadius]::new(9); $navTile.Margin=[System.Windows.Thickness]::new(0,0,12,0); $navTile.Child=$navIcon
-        $navLabel=New-Object System.Windows.Controls.TextBlock; $navLabel.Text=(ConvertTo-UiCase $entry[1]); $navLabel.FontSize=14; $navLabel.VerticalAlignment='Center'
-        [void]$navContent.Children.Add($navTile); [void]$navContent.Children.Add($navLabel); $button.Content=$navContent; [System.Windows.Automation.AutomationProperties]::SetName($button,[string]$entry[1])
-        $button.Effect=$null
-        $button.HorizontalAlignment='Stretch'; $button.HorizontalContentAlignment='Left'; $button.Margin=[System.Windows.Thickness]::new(0,0,0,4); $button.Padding=[System.Windows.Thickness]::new(9,8,10,8)
+    foreach($entry in @(@('home','Accueil'),@('graphics','Paramètres'),@('mods','Mods'),@('saves','Sauvegardes'),@('tools','Outils'))) {
+        $name=$entry[0]; $button=Button '' {}
+        $navContent=New-Object System.Windows.Controls.Grid; $navContent.Height=56
+        $navLabel=New-Object System.Windows.Controls.TextBlock; $navLabel.Text=(Get-UiTranslation $entry[1]); $navLabel.FontSize=14; $navLabel.VerticalAlignment='Center'
+        $navLine=New-Object System.Windows.Controls.Border; $navLine.Height=3; $navLine.VerticalAlignment='Bottom'; $navLine.Background=[System.Windows.Media.SolidColorBrush]::new((Get-UiColor '#8F66FF'))
+        [void]$navContent.Children.Add($navLabel); [void]$navContent.Children.Add($navLine); $button.Content=$navContent; [System.Windows.Automation.AutomationProperties]::SetName($button,(Get-UiTranslation $entry[1]))
+        $button.Background=[System.Windows.Media.Brushes]::Transparent; $button.BorderThickness=[System.Windows.Thickness]::new(0); $button.Margin=[System.Windows.Thickness]::new(0); $button.Padding=[System.Windows.Thickness]::new(14,0,14,0)
         $handler={Set-Page $name}.GetNewClosure(); $button.Add_Click($handler)
         $script:NavButtons[$name]=$button; [void]$navStack.Children.Add($button)
     }
-    $sidePlay=Button 'Jouer' { Start-GameDirect } $true; $sidePlay.FontSize=15; $sidePlay.HorizontalAlignment='Stretch'; $sidePlay.Margin=[System.Windows.Thickness]::new(0); $sidePlay.Padding=[System.Windows.Thickness]::new(18,13,18,13); $script:Window.FindName('SidePlay').Content=$sidePlay
+    $sidePlay=Button 'Jouer' { Start-GameDirect } $true; $sidePlay.MinHeight=32; $sidePlay.Margin=[System.Windows.Thickness]::new(0); $sidePlay.Padding=[System.Windows.Thickness]::new(22,5,22,6); $script:Window.FindName('SidePlay').Content=$sidePlay
+    $script:Window.Add_Closing({ if ($script:HomePending) { [void](Save-HomeChoice -Leaving) } })
     $script:Window.FindName('MinBtn').Template=$script:ModernButtonTemplate
     $script:Window.FindName('CloseBtn').Template=$script:ModernButtonTemplate
     $script:Window.FindName('MaxBtn').Template=$script:ModernButtonTemplate
