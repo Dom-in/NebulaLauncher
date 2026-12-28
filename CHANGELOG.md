@@ -1,5 +1,15 @@
 # Notes de version
 
+## 1.45.0 — Modes PS5 et PS5 Pro
+
+- **Mode console, dans Graphiques :** Xbox Series S, Xbox Series X, PS5 et PS5 Pro, chacun en un clic. Tes réglages actuels sont copiés avant, et tes choix de foule, de flou et de vue ne changent pas.
+- **PS5 :** éclairage et reflets en ray tracing, matières et eau en qualité haute.
+- **PS5 Pro :** la même image avec les ombres en ray tracing. À partir de 12 Go, avec DLSS et Ray Reconstruction sur RTX.
+- **PS5 Pro sur 8 et 10 Go :** version allégée, avec DLSS Performance en 1440p, textures un niveau plus bas et images doublées par le DLSS sur RTX 40 et 50.
+- Les valeurs du mode PS5 Pro viennent du préréglage de Tequila (d'après VK et larp-more-better). Le jeu reste la version Xbox : c'est le rendu qui s'en approche.
+- **Natif sur 8 Go :** Nebula conseille maintenant le classique. Sur une RTX 4060, le natif est tombé à environ 8 images par seconde en jeu.
+- Les FPS des nouveaux modes n'ont pas encore été mesurés en jeu.
+
 ## 1.44.0 — Le natif arrive, avec Nebula Engine Beta 1.8
 
 - **Rendu natif, au choix :** Nebula Engine Beta 1.8 peut fabriquer une version Windows du jeu à partir de ta propre copie. C'est fait une seule fois, sur ton PC. Ensuite le jeu charge deux gros fichiers au lieu de traduire des milliers de shaders pendant que tu joues. Le choix est à l'accueil : « Natif » ou « Classique ».

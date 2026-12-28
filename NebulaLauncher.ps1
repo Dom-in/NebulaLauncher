@@ -275,6 +275,18 @@ $translationRows = @'
 ["Natif", "Native", "Nativo", "Нативный"],
 ["Classique", "Classic", "Clásico", "Классический"],
 ["Utiliser le natif", "Use native", "Usar el nativo", "Включить нативный"],
+["Avec 8 Go de mémoire vidéo, prends le classique : sur une RTX 4060, le natif est tombé à environ 8 images par seconde en jeu. Nous cherchons à le corriger.", "With 8 GB of video memory, use classic: on an RTX 4060, native dropped to about 8 frames per second in game. We are working on a fix.", "Con 8 GB de memoria de vídeo, usa el clásico: en una RTX 4060, el nativo bajó a unos 8 fotogramas por segundo en el juego. Estamos buscando la solución.", "С 8 ГБ видеопамяти выбирайте классический: на RTX 4060 нативный режим падал примерно до 8 кадров в секунду. Мы работаем над исправлением."],
+["MODE CONSOLE", "CONSOLE MODE", "MODO CONSOLA", "РЕЖИМ КОНСОЛИ"],
+["Choisis le rendu que tu veux. Nebula l'adapte à la mémoire de ta carte.", "Choose the look you want. Nebula adapts it to your card's memory.", "Elige el aspecto que quieras. Nebula lo adapta a la memoria de tu tarjeta.", "Выберите нужную картинку. Nebula подстроит её под память видеокарты."],
+["Le plus léger. Les réglages que le jeu choisit pour cette console.", "The lightest. The settings the game chooses for this console.", "El más ligero. Los ajustes que el juego elige para esta consola.", "Самый лёгкий. Настройки, которые игра выбирает для этой консоли."],
+["Textures plus fines. Prévu pour 12 Go : sur ta carte, la mémoire peut déborder.", "Finer textures. Made for 12 GB: your card's memory may overflow.", "Texturas más finas. Pensado para 12 GB: la memoria de tu tarjeta puede desbordarse.", "Более чёткие текстуры. Рассчитано на 12 ГБ: памяти вашей карты может не хватить."],
+["Textures plus fines des voitures, des personnages et des décors.", "Finer textures for cars, people and scenery.", "Texturas más finas de coches, personajes y decorados.", "Более чёткие текстуры машин, людей и окружения."],
+["Éclairage et reflets en ray tracing, matières et eau en qualité haute.", "Ray-traced lighting and reflections, high-quality materials and water.", "Iluminación y reflejos con ray tracing, materiales y agua en calidad alta.", "Освещение и отражения с трассировкой лучей, материалы и вода высокого качества."],
+["La PS5 avec les ombres en ray tracing. Version allégée pour que la mémoire de ta carte tienne.", "PS5 with ray-traced shadows. A lighter version that fits your card's memory.", "La PS5 con sombras por ray tracing. Versión más ligera para la memoria de tu tarjeta.", "PS5 с тенями на трассировке лучей. Облегчённая версия под память вашей карты."],
+["La PS5 avec les ombres en ray tracing et toutes les qualités en haut.", "PS5 with ray-traced shadows and every quality set high.", "La PS5 con sombras por ray tracing y todas las calidades en alto.", "PS5 с тенями на трассировке лучей и высоким качеством во всём."],
+["Ce mode est celui de tes réglages enregistrés.", "Your saved settings use this mode.", "Tus ajustes guardados usan este modo.", "Сохранённые настройки используют этот режим."],
+["Choisis un mode, puis clique sur Appliquer.", "Choose a mode, then click Apply.", "Elige un modo y pulsa Aplicar.", "Выберите режим и нажмите «Применить»."],
+["APPLIQUER", "APPLY", "APLICAR", "ПРИМЕНИТЬ"],
 ["Utiliser le classique", "Use classic", "Usar el clásico", "Включить классический"],
 ["Choisi", "Selected", "Elegido", "Выбран"],
 ["Il faut Nebula Engine Beta 1.8 : clique sur « Mettre à jour » en haut de cette page.", "Needs Nebula Engine Beta 1.8: click « Update » at the top of this page.", "Necesita Nebula Engine Beta 1.8: pulsa « Actualizar » arriba en esta página.", "Нужен Nebula Engine Beta 1.8: нажмите « Обновить » вверху этой страницы."],
@@ -3602,7 +3614,131 @@ function Initialize-NewInstallGraphics {
     Save-Json $script:ConfigPath $script:Config
 }
 
+# ---------------------------------------------------------------- Modes console ------------------------------
+# Series S and Series X run as the game itself chooses for them. PS5 and PS5 Pro are looks: the values of PS5 Pro come from
+# Tequila's preset (after VK and larp-more-better, GPL-3.0-or-later); PS5 is the same picture without the ray-traced shadows,
+# the difference Digital Foundry describes between both consoles. Each is lowered to what the card's memory holds.
+$script:ConsoleStyleKeys = @('bvh_quality','rt_directional_shadows','rt_lod_light_shadows','rt_dynamic_shadows','global_illumination_quality','reflection_quality','mirror_quality',
+    'directional_shadow_quality','local_shadow_quality','shadow_soft_shadows','directional_screen_space_shadow_quality','lighting_quality','particle_quality','subsurface_scatter_quality',
+    'tessellation','texture_quality','volumetrics_quality','water_quality','damage_models_enabled','decal_quality','decoration_resolution_shift','deepsurface_quality','fur_display_quality',
+    'hair_gpu_memory_budget','hair_simulation_quality','texture_streaming_quality','ped_max_texture_quality','ped_prop_max_texture_quality','pom_quality','shadow_alpha_shadow_quality',
+    'shadow_alpha_tinted_shadows','shadow_grass_shadows','shadow_long_shadows','shadow_particle_shadows','tree_tessellation_enabled','vehicle_max_texture_quality','vehicle_hd_count',
+    'volumetrics_lighting_quality','volumetrics_raymarch_resolution_unclamped','water_lighting_quality','water_simulation_quality','water_surface_wave_sim_quality','weapon_max_texture_quality',
+    'map_msaa','vrs_enabled','timecycle_quality','graphics_quality_preset')
+$script:ConsoleExtras = @{}
+
+# The game's own options of a mode, for a card with that much memory.
+function Get-ConsoleStyleQuality([string]$Style,[int]$Vram) {
+    $q = [ordered]@{}; foreach ($key in $script:ConsoleStyleKeys) { $q[$key] = 'default' }
+    if ($Style -eq 'series-x') { foreach ($pair in @(@('texture_quality','high'),@('vehicle_max_texture_quality','ultra'),@('ped_max_texture_quality','ultra'),@('ped_prop_max_texture_quality','ultra'),@('decal_quality','high'))) { $q[$pair[0]] = $pair[1] } }
+    if ($Style -notin @('ps5','ps5pro')) { return $q }
+    foreach ($key in @('global_illumination_quality','reflection_quality','lighting_quality','particle_quality','subsurface_scatter_quality','tessellation','texture_quality','water_quality','decal_quality',
+        'deepsurface_quality','hair_simulation_quality','pom_quality','shadow_alpha_shadow_quality','water_lighting_quality','water_simulation_quality','water_surface_wave_sim_quality','weapon_max_texture_quality')) { $q[$key] = 'high' }
+    foreach ($key in @('volumetrics_quality','volumetrics_lighting_quality','timecycle_quality')) { $q[$key] = 'medium' }
+    foreach ($key in @('damage_models_enabled','shadow_alpha_tinted_shadows','shadow_long_shadows','shadow_particle_shadows','map_msaa')) { $q[$key] = 'on' }
+    # What the engine holds off, because it breaks the picture there.
+    foreach ($key in @('tree_tessellation_enabled','volumetrics_raymarch_resolution_unclamped','vrs_enabled')) { $q[$key] = 'off' }
+    $q.directional_screen_space_shadow_quality = '0'; $q.decoration_resolution_shift = '0'; $q.vehicle_hd_count = '2'; $q.rt_directional_shadows = 'low'
+    $pro = $Style -eq 'ps5pro'; $small = $Vram -le 10
+    foreach ($key in @('rt_lod_light_shadows','rt_dynamic_shadows')) { $q[$key] = $(if ($pro) { 'on' } else { 'off' }) }
+    foreach ($key in @('directional_shadow_quality','local_shadow_quality','shadow_soft_shadows','shadow_grass_shadows','mirror_quality','fur_display_quality','hair_gpu_memory_budget')) { $q[$key] = $(if ($pro -and -not $small) { 'high' } else { 'medium' }) }
+    foreach ($key in @('ped_max_texture_quality','ped_prop_max_texture_quality','vehicle_max_texture_quality')) { $q[$key] = $(if ($small) { 'high' } else { 'ultra' }) }
+    $q.bvh_quality = $(if ($small) { $(if ($pro) { 'high' } else { 'medium' }) } elseif ($pro) { 'ultra' } else { 'high' })
+    $q.texture_streaming_quality = $(if ($Vram -ge 14) { 'high' } else { 'medium' })
+    if ($pro) { $q.directional_shadow_quality = 'high' }
+    return $q
+}
+
+# The rest of a mode: console profile, DLSS or FSR, textures, Frame Generation.
+function Get-ConsoleStyleValues([string]$Style) {
+    $hw = $script:HardwareProfile; $vram = [int]$hw.VramGb; $small = $vram -le 10
+    $base = Get-GraphicsPresetValues -Preset 'Qualité'
+    $full = [string]$base.resolution -ne '1920x1080'
+    $v = [ordered]@{
+        console=$(if ($Style -eq 'series-x' -or ($Style -in @('ps5','ps5pro') -and -not $small)) { 'series-x' } else { 'series-s' })
+        resolution=[string]$base.resolution; upscaler=[string]$base.upscaler; dlssPreset=[string]$base.dlssPreset; rt='hardware'
+        texture_detail=$(if ($small) { '1 level down' } else { 'full' }); neural_rendering='off'; ray_reconstruction='off'
+        draw_scale='1.0'; anisotropy='16'; mipBias='auto'
+    }
+    $v.upscaler_mode = switch ($Style) {
+        'series-s' { 'balanced' }
+        'ps5' { if ($small -and $full) { 'balanced' } else { 'quality' } }
+        'ps5pro' { if (-not $small) { 'quality' } elseif ($full) { 'performance' } else { 'balanced' } }
+        default { 'quality' }
+    }
+    if ($Style -eq 'ps5pro' -and $hw.IsNvidiaRtx -and $v.upscaler -eq 'dlss' -and $vram -ge 12) { $v.ray_reconstruction = 'on' }
+    if ($small) { $v.vramReserveMb = '1024' }
+    if ($Style -in @('ps5','ps5pro') -and $small) {
+        $v.reflex = $(if ($hw.IsNvidiaRtx) { 'on' } else { 'default' })
+        if ($hw.HasStreamline -and ($hw.IsRtx40 -or $hw.IsRtx50) -and $v.upscaler -eq 'dlss') { $v.frame_generation = '2x'; $v.frame_generator = 'dlss' }
+    }
+    return $v
+}
+
+# The mode the saved settings are in, or ''.
+function Get-ActiveConsoleStyle {
+    foreach ($style in @('ps5pro','ps5','series-x','series-s')) {
+        $quality = Get-ConsoleStyleQuality $style ([int]$script:HardwareProfile.VramGb); $same = $true
+        foreach ($key in $quality.Keys) {
+            $now = $(if ($script:Ini.ContainsKey($key)) { [string]$script:Ini[$key] } else { 'default' })
+            if ($now -ne [string]$quality[$key]) { $same = $false; break }
+        }
+        if ($same -and ($style -in @('ps5','ps5pro') -or [string]$script:Config.launch.console -eq $style)) { return $style }
+    }
+    return ''
+}
+
+# Chooses the game's own options: in their list when the page shows it, kept for « Appliquer » otherwise.
+function Set-ConsoleExtras($Quality) {
+    foreach ($key in $Quality.Keys) {
+        if ($script:Controls.ContainsKey($key) -and $script:Controls[$key] -is [System.Windows.Controls.ComboBox]) { Select-Combo $script:Controls[$key] ([string]$Quality[$key]); [void]$script:ConsoleExtras.Remove($key) }
+        else { $script:ConsoleExtras[$key] = [string]$Quality[$key] }
+    }
+}
+
+# Another profile after a console mode: the mode's own options go back to the game's.
+function Clear-ConsoleStyle {
+    if ($script:ConsoleExtras.Count -eq 0 -and (Get-ActiveConsoleStyle) -notin @('ps5','ps5pro')) { return }
+    Set-ConsoleExtras (Get-ConsoleStyleQuality 'series-s' ([int]$script:HardwareProfile.VramGb))
+}
+
+$script:ConsoleStyleNames = @{ 'series-s'='Xbox Series S'; 'series-x'='Xbox Series X'; 'ps5'='PS5'; 'ps5pro'='PS5 Pro' }
+function Apply-ConsoleStyle([string]$Style) {
+    $values = Get-ConsoleStyleValues $Style
+    Set-ConsoleExtras (Get-ConsoleStyleQuality $Style ([int]$script:HardwareProfile.VramGb))
+    foreach ($key in $values.Keys) {
+        if ($script:Controls.ContainsKey($key) -and $script:Controls[$key] -is [System.Windows.Controls.ComboBox] -and $script:Controls[$key].IsEnabled) { Select-Combo $script:Controls[$key] ([string]$values[$key]) }
+    }
+    Update-VramGuard
+    if ($script:Controls.ContainsKey('presetStatus')) {
+        $g = Get-VramGuard
+        $script:Controls.presetStatus.Text = 'Mode ' + $script:ConsoleStyleNames[$Style] + ' sélectionné, adapté à ' + [string][int]$script:HardwareProfile.VramGb + ' Go. Image calculée en ' + $g.RenderW + '×' + $g.RenderH + ', affichée en ' + ([string]$values.resolution).Replace('x','×') + $(if ($values.frame_generation -eq '2x') { ', images doublées par le DLSS' } else { '' }) + '. Rien n''est écrit avant « Appliquer ».'
+        if ($script:Controls.ContainsKey('consoleStatus')) { $script:Controls.consoleStatus.Text = $script:Controls.presetStatus.Text; Show-Pulse $script:Controls.consoleStatus }
+    }
+}
+
+function New-ConsoleStylePanel {
+    $small = [int]$script:HardwareProfile.VramGb -le 10; $on = Get-ActiveConsoleStyle
+    $panel=Panel 14; $body=New-Object System.Windows.Controls.StackPanel
+    [void]$body.Children.Add((Section 'MODE CONSOLE' 'Choisis le rendu que tu veux. Nebula l''adapte à la mémoire de ta carte.'))
+    $row=New-Object System.Windows.Controls.WrapPanel; $row.Margin=[System.Windows.Thickness]::new(0,10,0,0)
+    $chip = { param($style) if ($on -eq $style) { 'ACTIF' } elseif ($style -eq 'ps5pro') { 'NOUVEAU' } else { '' } }
+    [void]$row.Children.Add((New-PresetCard 'Xbox Series S' 'Le plus léger. Les réglages que le jeu choisit pour cette console.' 'FPS ▲▲▲   IMAGE ▲▲' { Apply-ConsoleStyle 'series-s' } (& $chip 'series-s')))
+    [void]$row.Children.Add((New-PresetCard 'Xbox Series X' $(if ($small) { 'Textures plus fines. Prévu pour 12 Go : sur ta carte, la mémoire peut déborder.' } else { 'Textures plus fines des voitures, des personnages et des décors.' }) 'FPS ▲▲   IMAGE ▲▲▲' { Apply-ConsoleStyle 'series-x' } (& $chip 'series-x')))
+    [void]$row.Children.Add((New-PresetCard 'PS5' 'Éclairage et reflets en ray tracing, matières et eau en qualité haute.' 'FPS ▲▲   IMAGE ▲▲▲' { Apply-ConsoleStyle 'ps5' } (& $chip 'ps5')))
+    [void]$row.Children.Add((New-PresetCard 'PS5 Pro' $(if ($small) { 'La PS5 avec les ombres en ray tracing. Version allégée pour que la mémoire de ta carte tienne.' } else { 'La PS5 avec les ombres en ray tracing et toutes les qualités en haut.' }) 'FPS ▲   IMAGE ▲▲▲▲' { Apply-ConsoleStyle 'ps5pro' } (& $chip 'ps5pro') $(if ($on -eq 'ps5pro') { '#4ADE80' } else { '#78E0D3' })))
+    [void]$body.Children.Add($row)
+    $foot=New-Object System.Windows.Controls.DockPanel
+    $go=Button 'APPLIQUER' { if (Save-CurrentSettings) { Message 'Réglages enregistrés pour la prochaine partie. La configuration précédente a été copiée dans config-backups.' 'Réglages' 'Information'; Set-Page 'graphics' } } $true
+    $go.VerticalAlignment='Center'; [System.Windows.Controls.DockPanel]::SetDock($go,'Right'); [void]$foot.Children.Add($go)
+    $say=Txt $(if ($on) { 'Ce mode est celui de tes réglages enregistrés.' } else { 'Choisis un mode, puis clique sur Appliquer.' }) 12 '#A8B7C6'; $say.TextWrapping='Wrap'; $say.VerticalAlignment='Center'
+    $script:Controls['consoleStatus']=$say; [void]$foot.Children.Add($say); [void]$body.Children.Add($foot)
+    $panel.Child=$body
+    return $panel
+}
+
 function Apply-GraphicsPreset([string]$Preset) {
+    Clear-ConsoleStyle
     $values = Get-GraphicsPresetValues -Preset $Preset
     foreach ($key in $values.Keys) {
         if ($script:Controls.ContainsKey($key) -and $script:Controls[$key] -is [System.Windows.Controls.ComboBox]) {
@@ -3620,6 +3756,7 @@ function Apply-GraphicsPreset([string]$Preset) {
 }
 
 function Reset-GraphicsControls {
+    Clear-ConsoleStyle
     $defaults = [ordered]@{
         upscaler='default'; upscaler_mode='default'; upscaler_sharpening='default'; frame_generation='off'; reflex='default'
         rt='hardware'; reflection_quality='default'; texture_detail='default'; draw_scale='1.0'; crowd_density='1.0'
@@ -4192,6 +4329,7 @@ function New-RenderCard {
     $panel=New-Object System.Windows.Controls.StackPanel; $panel.Margin=[System.Windows.Thickness]::new(0,8,0,18)
     [void]$panel.Children.Add((Txt-Display (Get-UiTranslation 'Choisis ton moteur de rendu') 28))
     if ($refusal) { $r=Txt ('Au dernier lancement, le natif n''a pas démarré et le classique a pris sa place : ' + $refusal) 13 '#FFD18D'; $r.TextWrapping='Wrap'; $r.Margin=[System.Windows.Thickness]::new(0,6,0,0); [void]$panel.Children.Add($r) }
+    if ([int]$script:HardwareProfile.VramGb -gt 0 -and [int]$script:HardwareProfile.VramGb -le 10) { $w=Txt (Get-UiTranslation 'Avec 8 Go de mémoire vidéo, prends le classique : sur une RTX 4060, le natif est tombé à environ 8 images par seconde en jeu. Nous cherchons à le corriger.') 13 '#FFD18D'; $w.TextWrapping='Wrap'; $w.Margin=[System.Windows.Thickness]::new(0,6,0,0); [void]$panel.Children.Add($w) }
     $grid=New-Object System.Windows.Controls.Primitives.UniformGrid; $grid.Columns=2; $grid.Margin=[System.Windows.Thickness]::new(0,14,-14,0)
     $nativeState=$(if (-not $ready) { 'Il faut Nebula Engine Beta 1.8 : clique sur « Mettre à jour » en haut de cette page.' } elseif ($state.Made) { 'Déjà préparé sur ce PC.' } else { (Get-UiTranslation 'Première fois : environ 10 minutes, puis jusqu''à une demi-heure. 7,5 Go libres') + $(if ($state.FreeGb -ge 0) { ' (' + ([string]$state.FreeGb).Replace('.',$(if ($script:UiLanguage -eq 'en') { '.' } else { ',' })) + $(if ($script:UiLanguage -eq 'fr') { ' Go' } else { ' GB' }) + ')' }) + '.' })
     foreach ($c in @(
@@ -4975,6 +5113,8 @@ function Page-Graphics {
     [void]$profileBar.Children.Add($profileCombo); [void]$profileBar.Children.Add((Button 'ENREGISTRER CE PROFIL' { Save-Profile }))
     [void]$script:Stack.Children.Add($profileBar)
 
+    $script:ConsoleExtras=@{}; [void]$script:Stack.Children.Add((New-ConsoleStylePanel))
+
     $quickPresets=Panel 14; $quickBody=New-Object System.Windows.Controls.StackPanel
     [void]$quickBody.Children.Add((Section 'PROFILS ADAPTÉS À TON PC' 'Un clic règle les contrôles ci-dessous; rien n''est écrit avant « Appliquer ».'))
     [void]$quickBody.Children.Add((Txt ('Calculés pour ' + $script:HardwareProfile.GpuName + ' (' + [string]$script:HardwareProfile.VramGb + ' Go) et un écran ' + [string]$script:HardwareProfile.DisplayWidth + '×' + [string]$script:HardwareProfile.DisplayHeight + '. Sortie à la taille de l''écran + DLSS : plus net qu''une sortie 1080p étirée. Tous coupent flou de mouvement, profondeur de champ et mirage.') 10 '#A8B7C6'))
@@ -5228,6 +5368,7 @@ function Page-Graphics {
             [void]$allGrid.Children.Add((ComboRow $key ([string]$info[0]) $hint $options.ToArray()))
         }
         $sender.Content=$allGrid
+        $pending=$script:ConsoleExtras; $script:ConsoleExtras=@{}; Set-ConsoleExtras $pending
     })
     [void]$av.Children.Add($expander)
     $adv.Child=$av; [void]$script:Stack.Children.Add($adv)
@@ -5326,6 +5467,8 @@ function Save-CurrentSettings {
             $ini[$key]=$value
         }
     }
+    # The options of a console mode whose list the page has not opened.
+    foreach ($key in @($script:ConsoleExtras.Keys)) { if (-not $script:Controls.ContainsKey($key) -and ($script:ConsoleExtras[$key] -ne 'default' -or $script:Ini.ContainsKey($key))) { $ini[$key]=$script:ConsoleExtras[$key] } }
     if($ini.frame_generator -ne 'dlss' -and $ini.frame_generation -in @('3x','4x')){$ini.frame_generation='2x'; Select-Combo $script:Controls.frame_generation '2x'}
     foreach ($key in @($ini.Keys)) {
         if (-not (Test-VodkaValue $key ([string]$ini[$key]))) { Message ("Valeur refusée par Nebula Engine : $key = " + $ini[$key] + ". Rien n'a été écrit.") 'Réglage invalide' 'Error'; return $false }
@@ -5373,7 +5516,7 @@ function Save-CurrentSettings {
             if(-not $followGame) { $ini.frame_generation='2x'; if($script:Controls.ContainsKey('frame_generation')) { Select-Combo $script:Controls.frame_generation '2x' } }
             if(Set-MfgUnlockerChoice $mfgConfigPath $followGame $desiredMultiplier (Join-Path $script:ConfigBackupPath "mfg-settings-$stamp.json")) { Write-NebulaLog ('MFG-Unlocker : ' + $desiredMode + ' ' + $desiredMultiplier + 'x, un seul générateur (DLSS)') }
         }
-        Write-PictureIni $ini; $script:Ini=Read-Ini $script:SettingsPath
+        Write-PictureIni $ini; $script:Ini=Read-Ini $script:SettingsPath; $script:ConsoleExtras=@{}
         Write-NebulaLog ('Réglages appliqués (' + $ini.Count + ' valeurs). ' + $guard.Summary)
         return $true
     } catch { Message ("Échec de lʼapplication : " + $_.Exception.Message) 'Erreur de configuration' 'Error'; return $false }
