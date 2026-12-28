@@ -66,12 +66,13 @@ fct=[("Le moteur en un clic","Pas de moteur sur ton PC ? Le bouton Installer té
 ("DLSS, FSR et XeSS selon ta carte","Seules les options lues par le moteur apparaissent. La prise en charge des cartes Radeon et Intel reste expérimentale."),
 ("Des mises à jour contrôlées","Nebula demande ton accord, vérifie l'empreinte du fichier, puis s'installe. Tes réglages restent en place.")]
 # Nouveautés : à refaire à chaque version (le message Discord renvoie ici, il ne change pas).
-NOUV="Nebula 1.43.1 et Nebula Engine Beta 1.7.1"
-nouv=[("FPS corrigés","Le moteur 1.7.0 était plus lent que le 1.6 sur notre RTX 4060. La 1.7.1 revient au même niveau."),
-("Le moteur en un clic","Nebula Engine Beta s'installe et se met à jour depuis l'accueil. Tes mods, tes réglages et tes shaders sont gardés."),
-("Plus de limites de FPS","Tu peux maintenant choisir 80, 100, 144 ou 240."),
-("Images régulières, en option","Les images sont mieux espacées quand la carte graphique est à fond. Cela peut baisser un peu les FPS."),
-("Préparation des shaders plus claire","La vitesse et le temps restant s'affichent en jeu.")]
+NOUV="Nebula 1.44.0 et Nebula Engine Beta 1.8"
+nouv=[("Le mode natif","Ton jeu est préparé une seule fois pour ton PC. Ensuite, il charge deux gros fichiers au lieu de traduire des milliers de shaders pendant que tu joues. Tu peux revenir au mode classique quand tu veux."),
+("Un seul .exe dans le dossier du jeu","Nebula pose « Nebula Engine.exe » à côté du jeu. Un double-clic et tu joues, avec tes sauvegardes et tes réglages."),
+("Un menu F10 tout neuf","Dans le jeu, F10 ouvre de grosses cases sur tout l'écran, bleues quand c'est activé. Clique sur un réglage, puis sur ce que tu veux."),
+("Un vrai programme Windows","Nebula a son logo dans la barre des tâches, un bouton pour agrandir et le plein écran avec F11."),
+("Le Discord à portée de clic","Le bouton Discord est en haut de la fenêtre. Le bouton de don est parti."),
+("Bon à savoir","La première préparation du natif prend environ 10 minutes, puis jusqu'à une demi-heure. Il faut 7,5 Go libres. Les FPS n'ont pas encore été mesurés en jeu.")]
 page("index.html","Nebula Launcher, le launcher qui règle ton jeu pour ton PC","Télécharge Nebula Launcher pour Windows : profils graphiques adaptés à ta carte, sauvegardes, mods et code source public.",f'''
 <section class="hero"><div class="ciel"></div><div class="zone">
   <div>
@@ -79,7 +80,7 @@ page("index.html","Nebula Launcher, le launcher qui règle ton jeu pour ton PC",
     <h1>Ton jeu, réglé pour ton PC.</h1>
     <p class="suite">Nebula reconnaît ta carte graphique, prépare les bons réglages et garde une copie de tes fichiers avant d'y toucher.</p>
     <div data-bouton>{SECOURS}</div>
-    <p class="infos"><span>Version <span data-version>1.43.1</span></span><span>Un seul fichier</span><a data-depot="" data-ouvert hidden>Code source public</a></p>
+    <p class="infos"><span>Version <span data-version>1.44.0</span></span><span>Un seul fichier</span><a data-depot="" data-ouvert hidden>Code source public</a></p>
   </div>
   <div class="scene"><div class="objet"><div class="flotte">
     <div class="lueur"></div><div class="ombres"></div>
@@ -127,7 +128,7 @@ page("index.html","Nebula Launcher, le launcher qui règle ton jeu pour ton PC",
 
 <section class="fin"><div class="zone"><img src="assets/embleme.webp" width="512" height="512" loading="lazy" alt=""><div><h2>Installe Nebula, puis joue.</h2><div data-bouton>{SECOURS}</div></div></div></section>
 ''',f'''
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Nebula Launcher","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","softwareVersion":"1.43.1","url":"{URL}","image":"{URL}assets/partage.jpg"}}</script>''')
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Nebula Launcher","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","softwareVersion":"1.44.0","url":"{URL}","image":"{URL}assets/partage.jpg"}}</script>''')
 postes=[("Moteur graphique","Rendu, traduction de shaders, mémoire vidéo et fluidité.","Rust, Direct3D 12, HLSL"),
 ("Menu Zenix","Nouvelles pages, stabilité et outils pour le mode histoire.","C++, Windows"),
 ("Launcher","Interface, détection du matériel, installation et mises à jour.","PowerShell, WPF, C#"),
