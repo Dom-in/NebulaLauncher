@@ -1334,6 +1334,13 @@ fn ask_again(first: bool, workers: bool, state: u8) -> bool {
 }
 
 fn wait_until_ready(p: &Arc<Pending>, frame: u64) {
+    // A draw or dispatch is not left out nor drawn with another pipeline
+    // because its own is still being made, whatever its kind: it waits.
+    if wait_all_graphics() {
+        wait_for(p, frame);
+        return;
+    }
+    // `LARP_WAIT_PIPELINES=0` (opt-in, not the console's picture):
     // A non-lasting quad mask variant has a made base pipeline to fall back
     // to (`draw::State::quad_pipeline` draws with it): the same geometry,
     // drawn whole for the frames until the variant is made in the
@@ -1397,11 +1404,36 @@ fn wait_until_ready(p: &Arc<Pending>, frame: u64) {
     }
 }
 
-/// `LARP_WAIT_PIPELINES=1` forces synchronous waits even on depth-tested world
-/// geometry and shadow PSOs (useful for deterministic benchmarks or debugging).
+/// Every draw and dispatch waits for its pipeline, however long it takes: the
+/// default. `LARP_WAIT_PIPELINES=0` (also `off`, `false`, `no`) asks for the
+/// earlier behaviour, in which a draw may be left out, or drawn without its
+/// quad mask, while its pipeline is made: fewer stutters, a picture with holes.
 fn wait_all_graphics() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("LARP_WAIT_PIPELINES").is_some_and(|v| v == "1"))
+    *ON.get_or_init(|| {
+        let on = waits_asked(std::env::var("LARP_WAIT_PIPELINES").ok().as_deref());
+        if on {
+            tracing::info!("pipelines: every draw and dispatch waits for its pipeline, without a limit (LARP_WAIT_PIPELINES)");
+        } else {
+            tracing::warn!("pipelines: non-parity: draws may be left out while their pipeline is made (LARP_WAIT_PIPELINES=0)");
+        }
+        on
+    })
+}
+
+fn waits_asked(value: Option<&str>) -> bool {
+    !value.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"))
+}
+
+#[cfg(test)]
+#[test]
+fn every_pipeline_is_waited_for_unless_asked_otherwise() {
+    for on in [None, Some(""), Some("1"), Some("on"), Some("typo")] {
+        assert!(waits_asked(on), "{on:?}");
+    }
+    for off in ["0", " OFF ", "false", "no"] {
+        assert!(!waits_asked(Some(off)), "{off}");
+    }
 }
 
 /// Draws left out within their pipeline's grace (`crate::viking_drop`),
@@ -1850,6 +1882,11 @@ fn warning_due(elapsed: Duration, next: &mut Duration) -> bool {
 }
 
 fn worker_wait_limit(p: &Pending, startup: bool) -> Option<Duration> {
+    if wait_all_graphics() { None } else { bounded_wait_limit(p, startup) }
+}
+
+/// [`worker_wait_limit`] with `LARP_WAIT_PIPELINES=0`.
+fn bounded_wait_limit(p: &Pending, startup: bool) -> Option<Duration> {
     // Missing a cull leaves indirect draws reading another frame's counts.
     if startup || p.culls() {
         return None;
@@ -5810,22 +5847,20 @@ mod tests {
     #[test]
     fn world_wait_is_bounded_and_marks_slow() {
         let p = Arc::new(Pending::new(vec![test_shader("pixel", "0123456789abcdef")], None));
-        assert_eq!(worker_wait_limit(&p, false), Some(Duration::from_secs(4)));
+        assert_eq!(bounded_wait_limit(&p, false), Some(Duration::from_secs(4)));
         let bound = Duration::from_millis(50);
         let started = Instant::now();
         wait_for_worker(&p, 42, started, Some(bound));
         assert!(started.elapsed() >= bound);
         assert!(p.slow.load(Ordering::Relaxed));
         assert!(p.made.get().is_none());
-        // A second request must leave the slow job for a worker, even if
-        // it could otherwise be claimed for synchronous compilation.
-        p.queue_state.store(REQUESTED, Ordering::Relaxed);
-        wait_until_ready(&p, 43);
-        assert_eq!(p.queue_state.load(Ordering::Relaxed), REQUESTED);
+        // Asked for again, it is waited for or claimed whatever it took so far: no draw goes
+        // without it. (With `LARP_WAIT_PIPELINES=0` it is left to a worker.)
+        assert_eq!(worker_wait_limit(&p, false), None);
         assert!(p.made.get().is_none());
 
         let compute = Pending::new(vec![test_shader("compute", "0123456789abcdef")], None);
-        assert_eq!(worker_wait_limit(&compute, false), Some(lasting_wait().max(Duration::from_secs(10))));
+        assert_eq!(bounded_wait_limit(&compute, false), Some(lasting_wait().max(Duration::from_secs(10))));
         wait_for_worker(&compute, 44, Instant::now(), Some(Duration::ZERO));
         assert!(compute.slow.load(Ordering::Relaxed));
     }
@@ -5836,7 +5871,7 @@ mod tests {
             let mut shader = test_shader(stage, "0123456789abcdef");
             Arc::get_mut(&mut shader).unwrap().cull = true;
             let p = Pending::new(vec![shader], None);
-            assert_eq!(worker_wait_limit(&p, false), None);
+            assert_eq!(bounded_wait_limit(&p, false), None);
         }
     }
 
@@ -5862,7 +5897,7 @@ mod tests {
         let p = Pending::new(Vec::new(), None);
         let phases = PhasePreloads::default();
         phases.during(|| {
-            let limit = worker_wait_limit(&p, phases.enabled(false));
+            let limit = bounded_wait_limit(&p, phases.enabled(false));
             assert_eq!(limit, None);
             // The waiter must stay until publication, even after a spurious wake.
             std::thread::scope(|scope| {
@@ -7650,7 +7685,7 @@ mod wave6h_tests {
         assert_eq!(parse_lasting_wait(Some("0")), Duration::ZERO);
         let limit = |stage, name: &[u8]| {
             let p = Pending::new(vec![named(stage, "00000000000000d1", name)], None);
-            worker_wait_limit(&p, false)
+            bounded_wait_limit(&p, false)
         };
         let short = Duration::from_secs(4);
         assert_eq!(limit("pixel", b"g:PS_MuzzleFlash_0123abcd_Wrapped"), Some(short));

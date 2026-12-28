@@ -1,5 +1,20 @@
 # Changelog — Nebula Engine (Tequila 0.8.1, modified)
 
+## Nebula Engine Beta 1.9
+
+The classic engine now starts as the console does. No gain in FPS is claimed: none was measured in the game. Shaders are made again once, for the translator changed.
+
+- **The game's own picture by default:** its upscaler, no added sharpening, its own texture filtering limit, no frame generation. DLSS, FSR, XeSS, sharpening, 16x filtering (`LARP_ANISO_16=1`) and frame generation are there for who turns them on.
+- **Exact shader maths by default, on every card.** `LARP_FAST_FP=1` brings the simplified maths of 1.8 back, which costs the card less.
+- **Exact maths made cheaper, to the same bit:** guards proved useless are left out, the order of +0 and -0 is worked out only where something can see it, and min and max against a constant are shorter.
+- **Nothing is left out while pipelines are made:** draws wait for theirs (`LARP_WAIT_PIPELINES=0` for the old way).
+- **Ray tracing sees every object:** a trace recorded before its structure is built uses the place the build fills, not an empty one.
+- **Presents wait** for the work they show; nothing is forced through past an unmet wait.
+- **Loops and mesh dispatches run in full:** no iteration limit, all of x, y and z, indirect mesh dispatches too.
+- **The log of the last session is kept** as `*.previous.log` when the engine starts again.
+- Hand-written replacement shaders are still used, as in 1.8.
+- The native version did not change, but for its log.
+
 ## Nebula Engine Beta 1.8 (2026-12-28)
 
 Based on Tequila 0.8.1 (recompdev, GPL-3.0-or-later), classic engine and native version. Your shaders are kept: the classic engine's translator did not change since 1.7. The speed-ups below are changes to the code; no gain in FPS is claimed, for none was measured in the game.

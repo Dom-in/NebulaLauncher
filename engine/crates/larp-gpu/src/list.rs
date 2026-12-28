@@ -3091,21 +3091,15 @@ mod state {
         super::count_dispatch();
         with_state(this, |list, s| s.dispatch(list, x, y, z, threads));
     }
-    /// `DispatchMesh(x, y, z)` (the PC method of List6); the title's mesh
-    /// programs take `x` groups only.
+    /// `DispatchMesh(x, y, z)` (the PC method of List6).
     pub(super) extern "system" fn dispatch_mesh(this: This, x: u32, y: u32, z: u32) {
         let _zone = larp_tracy::zone_fine!("list: mesh dispatch");
         super::count_draw();
-        if y * z != 1 {
-            static ONCE: std::sync::Once = std::sync::Once::new();
-            ONCE.call_once(|| tracing::warn!(x, y, z, "mesh dispatches: one with y or z groups; only x is run (said once)"));
-            crate::draw::note_dropped();
-        }
-        with_state(this, |list, s| s.dispatch_mesh(list, x));
+        with_state(this, |list, s| s.dispatch_mesh(list, [x, y, z]));
     }
     /// `DispatchMeshX(x, flags, indirect arguments, payload)`.
-    /// shortcut: dispatches whose group count is in GPU memory (indirect)
-    /// are dropped; make them ExecuteIndirect when the title uses them.
+    /// One whose group count is in GPU memory runs as an ExecuteIndirect of
+    /// the whole (x, y, z) record there (as RAFx NVIDIA v1.2.5, GPL-3.0-or-later).
     pub(super) extern "system" fn dispatch_mesh_x(
         this: This,
         x: u32,
@@ -3116,12 +3110,10 @@ mod state {
         let _zone = larp_tracy::zone_fine!("list: mesh dispatch");
         super::count_draw();
         if indirect != 0 {
-            static ONCE: std::sync::Once = std::sync::Once::new();
-            ONCE.call_once(|| tracing::warn!("mesh dispatches: an indirect one dropped (said once)"));
-            crate::draw::note_dropped();
+            with_state(this, |list, s| super::mesh_record(list, s, indirect));
             return;
         }
-        with_state(this, |list, s| s.dispatch_mesh(list, x));
+        with_state(this, |list, s| s.dispatch_mesh(list, [x, 1, 1]));
     }
     pub(super) extern "system" fn draw_indexed(
         this: This,
@@ -3299,6 +3291,23 @@ fn execute_indirect_back(
         return;
     }
     dropped_indirect(signature, stride, args, max, source, offset, !count.is_null());
+}
+
+/// An indirect `DispatchMeshX`: its (x, y, z) record at `address`, run whole
+/// by the host's indirect execution. One the host cannot run (an address in
+/// no buffer of the title's, a pipeline that is no mesh one) is counted.
+fn mesh_record(list: &crate::host::HostList, s: &mut crate::draw::State, address: u64) {
+    let ran = crate::indirect::mesh_record(address)
+        .is_some_and(|(spec, records)| s.execute_indirect(list, spec, records));
+    s.queried(list, ran);
+    if !ran {
+        INDIRECT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        static ONCE: std::sync::Once = std::sync::Once::new();
+        ONCE.call_once(|| {
+            tracing::warn!(address = format_args!("{address:#x}"), "mesh dispatches: an indirect one could not run (said once)");
+        });
+        crate::draw::note_dropped();
+    }
 }
 
 #[cold]

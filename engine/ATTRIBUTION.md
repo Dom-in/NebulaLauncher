@@ -52,6 +52,13 @@ In addition to Tequila's own development (**recompdev**, **Xmarc**), Tequila bui
 
 - **Shiraz 3.4** (https://github.com/2archiver/Shiraz, by **2archiver**, GPL-3.0): far streamed textures in heaps Windows moves off the card first (`crates/larp-gpu/d3d12ma/shim.cpp`, `crates/larp-gpu/src/texheap.rs`); the idea of sorting cold textures is **LarpCity**'s #786, by **Logan1h** and **RussianSanta12**.
 
+## Nebula Engine Beta 1.9
+
+- **LarpRTX** (https://github.com/cixxwastaken/larp-rtx, by **whysoparasocial**, GPL-3.0-or-later): the short exact forms of min and max against a constant (`crates/larp-shader/src/emit/lower.rs`), and the example of presents that wait and mesh dispatches run in full.
+- **larp-more-better** (GPL-3.0-or-later): its proofs for finite legacy multiplies, already here since Tequila, now also run on exact shaders (`crates/larp-shader/src/emit/bitcode/opt.rs`).
+- **RAFx NVIDIA 1.2.5** (https://github.com/FaelSemW/Rafx-Nvidia, by **FaelSemW**, GPL-3.0-or-later): the order of a present that stands at its waits (`crates/larp-gpu/src/queue.rs`), indirect mesh dispatches in all three dimensions, and shader loops without a limit.
+- **mothercore 0.4.0** (https://github.com/motherforge/mothercore, by **motherforge**, GPL-3.0-only): the test that shader loops have no limit, and the same choice there.
+
 ## Nebula Engine Beta 1.8
 
 - **Tequila 0.8.1** (https://github.com/recompdev/tequila, by **recompdev** and its contributors, GPL-3.0-or-later): the base, classic engine and native version. Whom that takes from is said below, under "The native version" and the versions of Tequila.

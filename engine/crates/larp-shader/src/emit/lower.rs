@@ -2131,14 +2131,14 @@ struct Span {
     written: Vec<(Value, V)>,
 }
 
-/// Iterations after which a loop is left (per entry into it), unless
-/// [`super::loop_limit`] says otherwise. The console runs a loop as long as
-/// its data says; data the host has not mirrored yet (a null view reads
-/// zeros) can make that four billion iterations, which hangs the host GPU
-/// until the driver resets it. A lane that reaches the limit leaves the
-/// program as killed (a pixel discards).
-// shortcut: a genuine loop of more iterations than this is cut short too.
-pub(super) const LOOP_LIMIT: u32 = 1 << 20;
+/// Iterations after which a loop is left (per entry into it): `0`, none. A
+/// loop runs as long as its data says, as on the console, and its translation
+/// carries no counter, no compare and no way out of ours. A build with the
+/// `diagnostics` feature can still name a limit ([`super::loop_limit`]) to
+/// find the loop behind a slow or hung draw.
+// Uncapped as in mothercore v0.4.0 (motherforge, GPL-3.0) and RAFx NVIDIA
+// v1.2.5 (FaelSemW, GPL-3.0-or-later).
+pub(super) const LOOP_LIMIT: u32 = 0;
 
 /// Lane masks read as numbers (`s_bcnt1`, `s_ff1`, `v_mbcnt`, scalar
 /// compares, bit tests) are ballots of the lanes' booleans, taken where the
@@ -4809,9 +4809,10 @@ pub(crate) fn resolve_host_float_bits(raw_bits: u32, is_nvidia: bool) -> u32 {
     if is_nvidia { raw_bits & 0b111 } else { 0 }
 }
 
-/// Bitmask of enabled host float fast-paths (bit 0: FMax/FMin, bit 1: legacy_mul,
-/// bit 2: med3 clamp). Opt-in on NVIDIA via `LARP_HOST_FLOAT=1` (or bitmask `1..7`);
-/// defaults to `0` (off) so existing shader caches and default lowering stay unchanged.
+/// Bitmask of the host float short forms that give the console's bits (bit 1: a legacy product
+/// by a constant tests the other factor alone; bit 2: `med3` between two constants is a clamp;
+/// bit 0, once the host's own FMax/FMin, is taken by the exact forms of `Lower::max_min` and
+/// does nothing). On unless `LARP_HOST_FLOAT=0`, on NVIDIA, as in LarpRTX.
 pub fn host_float_bits() -> u32 {
     #[cfg(test)]
     if let Some(bits) = TEST_HOST_FLOAT_BITS.get() {
@@ -4831,7 +4832,7 @@ pub fn host_float_bits() -> u32 {
                     s.parse::<u32>().ok().map(|b| b & 0b111)
                 }
             })
-            .unwrap_or(0)
+            .unwrap_or(0b111)
     });
     resolve_host_float_bits(bits, HOST_NVIDIA.load(std::sync::atomic::Ordering::Relaxed))
 }
@@ -6688,7 +6689,7 @@ impl<'a> Lower<'a> {
         // that count to a literal (`super::counted`): they end by what
         // the code states.
         let mut counted = None;
-        for &b in &order {
+        for &b in order.iter().filter(|_| self.loop_limit != 0) {
             let back = |q: usize| self.block[q].is_some() && self.rpo[b] <= self.rpo[q];
             let header = p.blocks[b].preds.iter().any(|&q| back(q))
                 && counted.get_or_insert_with(|| super::counted::Counted::new(p)).passes(b, back).is_none();
@@ -8265,8 +8266,29 @@ impl<'a> Lower<'a> {
     /// the compare and select DXIL specifies gives either zero.
     fn max_min(&mut self, max: bool, a: V, b: V) -> V {
         let r = self.binary(if max { 35 } else { 36 }, a, b);
-        if self.fast_fp() || host_float_bits() & 1 != 0 {
+        if self.fast_fp() || a == b {
             return r;
+        }
+        // The order matters between two zeros alone. A constant side decides it (after LarpRTX,
+        // GPL-3.0-or-later): one that is not a zero never meets it, and a zero one leaves a
+        // single test of the other side.
+        let k = |s: &Self, x: V| s.s.m.float_k(x).map(f32::to_bits);
+        if let Some((v, kb)) = k(self, b).map(|kb| (a, kb)).or_else(|| k(self, a).map(|kb| (b, kb))) {
+            let constant = f32::from_bits(kb);
+            if constant.is_normal() || !constant.is_finite() {
+                return r;
+            }
+            if constant == 0.0 {
+                let c = self.cur;
+                let iv = self.as_int(v);
+                let magnitude = self.s.m.i32(0x7FFF_FFFF);
+                let magnitude = self.s.m.bin(c, Bin::And, iv, magnitude);
+                let zero = self.s.m.i32(0);
+                let v_zero = self.s.m.cmp(c, pred::EQ, magnitude, zero);
+                // max with +0 and min with -0 give the constant, else the other side's own zero.
+                let pair = if max == (kb == 0) { self.s.m.f32(kb) } else { v };
+                return self.s.m.select(c, v_zero, pair, r);
+            }
         }
         let c = self.cur;
         let (ia, ib) = (self.as_int(a), self.as_int(b));
@@ -21284,18 +21306,8 @@ impl<'a> Lower<'a> {
         // runs to the limit in every lane. A million iterations a pixel
         // hung the GPU for seconds a draw until Windows reset it
         // (PS_Textured_Eight).
-        // shortcut: a pixel loop past 128 iterations, a vertex or mesh loop
-        // past 256 or a compute loop past 4,096 is cut short. (They were
-        // 1,024, 4,096 and 65,536: the opening cutscene then lost the card
-        // 14-25 frames in, in a minimap or shadow mesh draw; with every
-        // loop cut at 64 it ran 90 frames. Raise them again once shaders
-        // stop reading data that is not there yet.)
-        let limit = match self.loop_limit {
-            LOOP_LIMIT if self.s.pixel => 1 << 7,
-            LOOP_LIMIT if self.s.mesh.is_some() || self.s.threads.is_none() => 1 << 8,
-            LOOP_LIMIT => 1 << 12,
-            named => named,
-        };
+        // (Only a diagnostics build that names a limit gets here.)
+        let limit = self.loop_limit;
         let limit = self.s.m.i32(limit);
         let checked = if has_body { phi } else { next };
         let over = self.s.m.cmp(c, p, checked, limit);
@@ -22597,6 +22609,113 @@ pub(super) mod int_image_load_tests {
                 _ => break,
             }
         }
+    }
+
+    #[cfg(not(feature = "diagnostics"))]
+    #[test]
+    fn loops_have_no_limit_and_no_way_out_but_their_own() {
+        // From mothercore v0.4.0 (motherforge, GPL-3.0-only): LOOP_LIMIT and loop_limit() are 0 in release
+        // builds, and uncounted loops emit no iteration cap and no abort block.
+        assert_eq!(super::LOOP_LIMIT, 0);
+        assert_eq!(super::super::DEFAULT_LOOP_LIMIT, 0);
+        assert_eq!(super::super::loop_limit(), 0);
+
+        // Build an uncounted pixel-shader loop whose trip count depends on runtime
+        // interpolated inputs (v0, v1) and whose back-edge is an unconditional
+        // `s_branch` to the header. If a non-zero loop limit were active, lowering
+        // would insert a counter phi, compare against the limit, and emit an
+        // `abort_block` (`dx.op.discard` + extra `Term::Ret`).
+        const EXEC_LO: u32 = 126;
+        const VCC_LO: u32 = 106;
+        let words: Vec<u32> = vec![
+            // Save original EXEC_LO in s24: s_mov_b32 s24, exec_lo
+            0xBE80_0000 | (24 << 16) | (0x03 << 8) | EXEC_LO,
+            // header (word 1):
+            //   v_add_nc_u32 v0, v0, v1
+            vop2(0x25, 0, 1, 256),
+            //   v_cmp_ne_u32 vcc_lo, v0, v1
+            0x7C00_0000 | (0xC5 << 17) | (1 << 9) | 256,
+            //   s_and_b32 exec_lo, exec_lo, vcc_lo
+            0x8000_0000 | (0x0E << 23) | (EXEC_LO << 16) | (VCC_LO << 8) | EXEC_LO,
+            //   s_cbranch_execz +1 (skip the unconditional back-edge to exit at word 6)
+            0xBF88_0001,
+            // latch (word 5): unconditional `s_branch` back to header (word 1: rel = 1 - 6 = -5)
+            0xBF82_0000 | u32::from((-5i16) as u16),
+            // exit (word 6): restore EXEC_LO, export MRT0, endpgm
+            0xBE80_0000 | (EXEC_LO << 16) | (0x03 << 8) | 24,
+            0xF800_180F,
+            0x0000_0000,
+            S_ENDPGM,
+        ];
+        let native = NativeProgram {
+            stage: HwStage::Ps,
+            wave64: false,
+            vgprs: 8,
+            layout: Vec::new(),
+            used: Vec::new(),
+            io: StageIo::Ps {
+                inputs: Vec::new(),
+                // PERSP_CENTER_ENA: i and j arrive in v0 and v1.
+                input_addr: 1 << 1,
+                db_shader_control: 0,
+                cb_shader_mask: 0xf,
+                patches: Vec::new(),
+            },
+            code: words.iter().flat_map(|w| w.to_le_bytes()).collect(),
+        };
+        let p = ir::build(&native.code, native.wave64, native.vgprs).expect("ir::build");
+        let st = structure::structure(&p).expect("structure");
+        let res = resource::track(&p, &native.layout, native.stage, Some(&st))
+            .expect("resource::track");
+        let stage_io = io::raise(&p, &native).expect("io::raise");
+
+        // Confirm the loop genuinely has a back-edge and is NOT statically counted,
+        // so only `loop_limit() == 0` suppresses counter/abort emission.
+        let rpo_order = crate::ir::reverse_postorder(&p.blocks);
+        let mut rpo = vec![usize::MAX; p.blocks.len()];
+        for (i, &b) in rpo_order.iter().enumerate() {
+            rpo[b] = i;
+        }
+        let counted = super::super::counted::Counted::new(&p);
+        let uncounted_headers: Vec<usize> = rpo_order
+            .iter()
+            .copied()
+            .filter(|&b| {
+                let back = |q: usize| rpo[q] != usize::MAX && rpo[b] <= rpo[q];
+                p.blocks[b].preds.iter().any(|&q| back(q)) && counted.passes(b, back).is_none()
+            })
+            .collect();
+        assert!(
+            !uncounted_headers.is_empty(),
+            "test fixture must contain an uncounted loop header"
+        );
+
+        let target = super::SigElement {
+            name: "SV_Target".into(),
+            index: 0,
+            kind: 16,
+            comp: 9,
+            interp: 0,
+            row: Some(0),
+            col: 0,
+            cols: 4,
+            usage: 15,
+            half: false,
+        };
+        let lowered = super::lower(&super::Parts {
+            native: &native,
+            p: &p,
+            st: &st,
+            io: &stage_io,
+            res: &res,
+            inputs: Vec::new(),
+            outputs: vec![target],
+            prims: Vec::new(),
+            mesh_stride: 0,
+        })
+        .expect("lower uncounted loop");
+
+        assert!(!dxil_names(&lowered.dxil).iter().any(|n| n == "dx.op.discard"), "a lane leaves a loop early");
     }
 
     pub(in crate::emit) fn dxil_names(dxil: &[u8]) -> Vec<String> {
@@ -24127,7 +24246,9 @@ mod lower_opt_tests {
             let inst = &l.x.p.blocks[0].insts[0];
             let n0 = l.s.m.inst_count();
             let _ = l.legacy_mul(inst, x, r);
-            assert_eq!(l.s.m.inst_count() - n0, 1);
+            // The console's exact product (two tests, their or, the select) unless fast math is asked for.
+            let fast = super::super::shader_opt() & super::super::FAST_MUL_LEGACY != 0;
+            assert_eq!(l.s.m.inst_count() - n0, if fast { 1 } else { 5 });
             // Any other divisor stays as it is.
             let other = l.s.m.bin(c, Bin::Sub, one, x);
             let other = l.unary(7, other);
@@ -24151,8 +24272,10 @@ mod lower_opt_tests {
             });
             found
         };
-        assert!(bounded(&[&max, &rest, &rcp]));
-        assert!(bounded(&[&some, &max, &rest, &rcp, &all]));
+        // (needed with fast math alone: the console's exact products keep the zero rule themselves)
+        let fast = super::super::shader_opt() & super::super::FAST_FP != 0;
+        assert_eq!(bounded(&[&max, &rest, &rcp]), fast);
+        assert_eq!(bounded(&[&some, &max, &rest, &rcp, &all]), fast);
         assert!(!bounded(&[&max, &rcp]));
         // Only the reciprocal of 0 changes, and it is finite.
         let recip = |f0: f32| (1.0 - f0).clamp(0.0, 1.0).recip();
@@ -24197,6 +24320,14 @@ mod lower_opt_tests {
             let n0 = l.s.m.inst_count();
             let _ = l.legacy_mul(inst, inf_cand, inf_cand);
             assert_eq!(l.s.m.inst_count() - n0, 1);
+
+            // The rest is the fast form (`LARP_FAST_FP=1`); the default is the console's product.
+            if super::super::shader_opt() & super::super::FAST_MUL_LEGACY == 0 {
+                let n0 = l.s.m.inst_count();
+                let _ = l.legacy_mul(inst, x, inf_cand);
+                assert_eq!(l.s.m.inst_count() - n0, 5, "both factors are tested");
+                return;
+            }
 
             // Finite constant 0.0 -> constant +0.0 (no fmul/fcmp/select).
             let zero = l.s.m.f32(0);

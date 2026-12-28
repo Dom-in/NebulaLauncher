@@ -441,7 +441,7 @@ fn ours(target: Target, value: Option<f64>) {
         }
         Target::Upscaler => larp_gpu::dlss::ask_upscaler(value.map(|v| v as u32)),
         Target::UpscalerScale => larp_gpu::dlss::ask_scale(value),
-        Target::Sharpening => larp_gpu::sharpen::ask(value.unwrap_or(0.2)),
+        Target::Sharpening => larp_gpu::sharpen::ask(value.unwrap_or(0.0)),
         Target::Sharpener => larp_gpu::sharpen::ask_mode(value.unwrap_or(0.0) as u32),
         Target::RayReconstruction => {
             larp_gpu::rr::ask_force(value == Some(2.0));

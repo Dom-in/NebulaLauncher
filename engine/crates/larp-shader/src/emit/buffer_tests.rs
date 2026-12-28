@@ -757,8 +757,9 @@ mod lane_loop_exit_tests {
         );
         assert!(found.iter().any(|o| o.starts_with("dx.op.barrier")), "{found:?}");
         assert!(stats.0 > 0, "{stats:?}");
-        // the loop's limit is taken at its exit test: a lane it stops runs on to the barriers
-        assert_eq!(stats.1, 1, "{stats:?}");
+        // a loop's limit, where a diagnostics build names one, is taken at its exit test: a lane
+        // it stops runs on to the barriers
+        assert_eq!(stats.1, u32::from(super::super::loop_limit() != 0), "{stats:?}");
     }
 
     #[test]

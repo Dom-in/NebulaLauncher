@@ -278,7 +278,10 @@ $translationRows = @'
 ["Avec 8 Go de mémoire vidéo, prends le classique : sur une RTX 4060, le natif est tombé à environ 8 images par seconde en jeu. Nous cherchons à le corriger.", "With 8 GB of video memory, use classic: on an RTX 4060, native dropped to about 8 frames per second in game. We are working on a fix.", "Con 8 GB de memoria de vídeo, usa el clásico: en una RTX 4060, el nativo bajó a unos 8 fotogramas por segundo en el juego. Estamos buscando la solución.", "С 8 ГБ видеопамяти выбирайте классический: на RTX 4060 нативный режим падал примерно до 8 кадров в секунду. Мы работаем над исправлением."],
 ["MODE CONSOLE", "CONSOLE MODE", "MODO CONSOLA", "РЕЖИМ КОНСОЛИ"],
 ["Choisis le rendu que tu veux. Nebula l'adapte à la mémoire de ta carte.", "Choose the look you want. Nebula adapts it to your card's memory.", "Elige el aspecto que quieras. Nebula lo adapta a la memoria de tu tarjeta.", "Выберите нужную картинку. Nebula подстроит её под память видеокарты."],
-["Le plus léger. Les réglages que le jeu choisit pour cette console.", "The lightest. The settings the game chooses for this console.", "El más ligero. Los ajustes que el juego elige para esta consola.", "Самый лёгкий. Настройки, которые игра выбирает для этой консоли."],
+["Le jeu comme sur la console : ses réglages, sa taille d'image et son upscaling. Rien n'est ajouté.", "The game as on the console: its settings, its picture size and its upscaling. Nothing is added.", "El juego como en la consola: sus ajustes, su tamaño de imagen y su escalado. No se añade nada.", "Игра как на консоли: её настройки, размер картинки и масштабирование. Ничего не добавлено."],
+["L'image de la console par défaut, et des objets qui attendent leurs shaders au lieu de manquer. Tes mods et tes réglages sont gardés. Les shaders seront refaits une fois.", "The console's picture by default, and objects that wait for their shaders instead of missing. Your mods and settings are kept. The shaders will be made again once.", "La imagen de la consola por defecto, y objetos que esperan sus shaders en vez de faltar. Tus mods y ajustes se conservan. Los shaders se rehacen una vez.", "Картинка как на консоли по умолчанию, и объекты ждут свои шейдеры, а не пропадают. Моды и настройки сохранены. Шейдеры будут созданы заново один раз."],
+["Calculs rapides (moteur classique)", "Fast maths (classic engine)", "Cálculos rápidos (motor clásico)", "Быстрые вычисления (классический движок)"],
+["Reflets bas, distance 80 %, foule 75 %, DLSS ou FSR selon ta carte.", "Low reflections, 80% distance, 75% crowds, DLSS or FSR depending on your card.", "Reflejos bajos, distancia 80 %, multitud 75 %, DLSS o FSR según tu tarjeta.", "Низкие отражения, дальность 80 %, толпа 75 %, DLSS или FSR в зависимости от карты."],
 ["Textures plus fines et image plus nette que la Series S, sur une base allégée pour ta carte.", "Finer textures and a sharper picture than Series S, on a lighter base for your card.", "Texturas más finas e imagen más nítida que en Series S, con una base ligera para tu tarjeta.", "Более чёткие текстуры и картинка, чем на Series S, с облегчённой основой для вашей карты."],
 ["Textures plus fines des voitures, des personnages et des décors.", "Finer textures for cars, people and scenery.", "Texturas más finas de coches, personajes y decorados.", "Более чёткие текстуры машин, людей и окружения."],
 ["Éclairage et reflets en ray tracing, matières et eau en qualité haute.", "Ray-traced lighting and reflections, high-quality materials and water.", "Iluminación y reflejos con ray tracing, materiales y agua en calidad alta.", "Освещение и отражения с трассировкой лучей, материалы и вода высокого качества."],
@@ -555,7 +558,7 @@ $script:LaunchComboKeys = @('console','resolution','subrenderWorkers','dlssPrese
 # the 0.7.1 updater skipped them, and the engine then falls back to translated shaders (release notes v0.7.2).
 $script:VodkaBoundShaders = @('2dc364df5d3278b8','34fb51b8a0312e82','940c2635dc1312f4','f0c91b4d2578f5bf')
 $script:VodkaBindingExtensions = @('cbvs','srvs','tsrvs','tuavs')
-$script:LaunchToggleKeys = @('asyncCompute','lazyPipelines','vsync','allowTearing','perfOverlay','autoMinimize','ultrawide','weatherFix','skipIntro','useMfgUnlocker','recordPriority','textureAtCache','parachuteGuard','gpuCrashDiagnostics','batchDetile','scopedBarriers','rainFix','heapDirect','fpsCounter','adaptiveMipLimits','dstoragePriorityMatch','instanceListGuard','reflectionStripeFix','gpuTimes','framePacing')
+$script:LaunchToggleKeys = @('asyncCompute','lazyPipelines','vsync','allowTearing','perfOverlay','autoMinimize','ultrawide','weatherFix','skipIntro','useMfgUnlocker','recordPriority','textureAtCache','parachuteGuard','gpuCrashDiagnostics','batchDetile','scopedBarriers','rainFix','heapDirect','fpsCounter','adaptiveMipLimits','dstoragePriorityMatch','instanceListGuard','reflectionStripeFix','gpuTimes','framePacing','fastMath')
 $script:UpscalerScale = @{ 'native'=1.0; 'ultra quality'=0.77; 'quality'=(2.0/3.0); 'balanced'=0.58; 'performance'=0.5; 'ultra performance'=(1.0/3.0) }
 
 function Test-VodkaValue([string]$Key,[string]$Value) {
@@ -747,7 +750,9 @@ function Read-VodkaConfig {
     if ([string]::IsNullOrWhiteSpace($dataDir)) { $dataDir = Join-Path $script:AppDataPath 'game-data'; $script:Config.paths | Add-Member -NotePropertyName dataDir -NotePropertyValue $dataDir -Force }
     if ([string]::IsNullOrWhiteSpace([string]$script:Config.paths.cacheDir)) { $script:Config.paths | Add-Member -NotePropertyName cacheDir -NotePropertyValue (Join-Path $script:AppDataPath 'cache') -Force }
     if ([string]::IsNullOrWhiteSpace([string]$script:Config.paths.bindings)) { $script:Config.paths | Add-Member -NotePropertyName bindings -NotePropertyValue (Join-Path $dataDir 'bindings.ini') -Force }
-    $launchDefaults = [ordered]@{ fpsCounter=$true; mfgMultiplier='auto'; nrLook='nvidia'; weatherMode='fix'; anisotropy='auto'; console='series-s'; resolution='default'; subrenderWorkers=5; asyncCompute=$false; lazyPipelines=$false; shaderPrepMode='balanced'; vsync=$false; allowTearing=$true; perfOverlay=$true; perfOverlayMode='medium'; autoMinimize=$true; ultrawide=$false; weatherFix=$false; skipIntro=$false; useMfgUnlocker=$false; dlssPreset='default'; rt='hardware'; engineRender='classic'; gamePriority='normal'; mipBias='default'; vramReserveMb=0; dsInput='auto'; recordPriority=$false; textureAtCache=$false; adaptiveMipLimits=$false; dstoragePriorityMatch=$false; instanceListGuard=$false; reflectionStripeFix=$false; gpuTimes=$false; parachuteGuard=$false; gpuCrashDiagnostics=$false; batchDetile=$false; scopedBarriers=$false; rainFix=$false; heapDirect=$false; framePacing=$false }
+    $launchDefaults = [ordered]@{ fpsCounter=$true; mfgMultiplier='auto'; nrLook='nvidia'; weatherMode='fix'; anisotropy='auto'; console='series-s'; resolution='default'; subrenderWorkers=5; asyncCompute=$false; lazyPipelines=$false; shaderPrepMode='balanced'; vsync=$false; allowTearing=$true; perfOverlay=$true; perfOverlayMode='medium'; autoMinimize=$true; ultrawide=$false; weatherFix=$false; skipIntro=$false; useMfgUnlocker=$false; dlssPreset='default'; rt='hardware'; engineRender='classic'; gamePriority='normal'; mipBias='default'; vramReserveMb=0; dsInput='auto'; recordPriority=$false; textureAtCache=$false; adaptiveMipLimits=$false; dstoragePriorityMatch=$false; instanceListGuard=$false; reflectionStripeFix=$false; gpuTimes=$false; parachuteGuard=$false; gpuCrashDiagnostics=$false; batchDetile=$false; scopedBarriers=$false; rainFix=$false; heapDirect=$false; framePacing=$false; fastMath=(-not $script:ConfigIsNewInstall) }
+    # Settings made before engine 1.9, whose defaults became the game's own: Save-PictureBefore19 writes down what the old ones gave.
+    $script:PictureBefore19 = -not $script:ConfigIsNewInstall -and $null -eq $script:Config.launch.PSObject.Properties['fastMath']
     foreach ($entry in $launchDefaults.GetEnumerator()) { if ($null -eq $script:Config.launch.PSObject.Properties[$entry.Key]) { $script:Config.launch | Add-Member -NotePropertyName $entry.Key -NotePropertyValue $entry.Value -Force } }
     if ([string]$script:Config.launch.dlssPreset -match '^[a-z]$') { $script:Config.launch.dlssPreset = ([string]$script:Config.launch.dlssPreset).ToUpperInvariant() }
 
@@ -863,16 +868,16 @@ function Install-NebulaRuntime {
 
 $script:MainEngineName = 'Nebula Engine Beta'
 # The published files, newest first, then 1.6 as it was kept on the PC it was made on.
-$script:MainEngineSha256 = @('7BF80FA8B26AED747DE53B834D39E600C574E2CC0083E78A8EE581520E033A9F','B5E183CCB8464AD5032122DAA4F764005FCBEED386E035A13481F93A88EE6839','81AF61EE80D43798DD71E540EB0EBEAF0E0C36CFEB88FEB4B1CFBC1E0FE854F2','B34C854436EF6C2704803A214B2587AB05BC8B6ED0FAC2EF4A004B9D8B4A3775')
+$script:MainEngineSha256 = @('1D3E0B80FD498B0F96916AC9BF5903EE6DAEDEBE71CAF020576BBDF3304AE849','7BF80FA8B26AED747DE53B834D39E600C574E2CC0083E78A8EE581520E033A9F','B5E183CCB8464AD5032122DAA4F764005FCBEED386E035A13481F93A88EE6839','81AF61EE80D43798DD71E540EB0EBEAF0E0C36CFEB88FEB4B1CFBC1E0FE854F2','B34C854436EF6C2704803A214B2587AB05BC8B6ED0FAC2EF4A004B9D8B4A3775')
 # What the « Installer le moteur » button gets: Nebula's own build with its licences and source changes, and the
 # shader files of Tequila 0.8.1 (the engine it is made from) at their author's. Both are pinned by SHA-256.
 $script:EnginePackage = [pscustomobject]@{
-    Version='1.8.0'; Folder='nebula-engine-1.8.0'
-    Url='https://github.com/nebulabeta/NebulaLauncher/releases/download/moteur-1.8.0/NebulaEngineBeta-1.8.0.zip'
-    Sha='00B5533A2172EDD2F2592A1F7450AA8E6B0DED923298F1FFC9459FEC16B4D969'
+    Version='1.9.0'; Folder='nebula-engine-1.9.0'
+    Url='https://github.com/nebulabeta/NebulaLauncher/releases/download/moteur-1.9.0/NebulaEngineBeta-1.9.0.zip'
+    Sha='BC075406F0A8F726911F1B27C2888E6734B85B08251E33CBE25FFF381B34F1EB'
     BaseUrl='https://github.com/recompdev/tequila/releases/download/v0.8.1/tequila-win64.zip'
     BaseSha='402421577603B721CE4E5A10E9F198088F7848BDD01B7F2A6C56E83843F5DB10'
-    Card='{"name":"Nebula Engine Beta","version":"1.8.0","private":true,"note":"Version Beta, installée par Nebula.","sha256":"7BF80FA8B26AED747DE53B834D39E600C574E2CC0083E78A8EE581520E033A9F","env":[{"name":"LARP_RT_COMPACT_PREBUILT","value":"0","rtx":[20,30,40]},{"name":"LARP_PRELUDE_UPLOADS","value":"0"}]}'
+    Card='{"name":"Nebula Engine Beta","version":"1.9.0","private":true,"note":"Version Beta, installée par Nebula.","sha256":"1D3E0B80FD498B0F96916AC9BF5903EE6DAEDEBE71CAF020576BBDF3304AE849","env":[{"name":"LARP_RT_COMPACT_PREBUILT","value":"0","rtx":[20,30,40]},{"name":"LARP_PRELUDE_UPLOADS","value":"0"}]}'
 }
 # Complete engine folders in the usual places (three levels deep, a few seconds at most).
 function Find-EngineOnPc {
@@ -1059,7 +1064,7 @@ function Update-EngineInstall {
         $script:RuntimeStatusCache = @{}; $script:EngineUpdateCache = $null; $script:EngineTextCache = $null
         if (Use-EngineFile $state.Exe) {
             $more = $(if (@($state.Missed).Count -gt 0) { [Environment]::NewLine + 'Non installé : ' + (@($state.Missed) -join ', ') + '. Tu peux réessayer depuis la page Outils.' } else { '' })
-            Message ($(if ($script:EngineJobUpdates) { 'Nebula Engine Beta est à jour (version ' + $script:EnginePackage.Version + '). Tes mods, tes réglages et tes shaders sont gardés.' } else { 'Nebula Engine Beta est installé. Tu peux jouer.' }) + $more) 'Moteur' 'Information'
+            Message ($(if ($script:EngineJobUpdates) { 'Nebula Engine Beta est à jour (version ' + $script:EnginePackage.Version + '). Tes mods et tes réglages sont gardés. Les shaders seront refaits une fois, au prochain lancement du jeu.' } else { 'Nebula Engine Beta est installé. Tu peux jouer.' }) + $more) 'Moteur' 'Information'
         }
         return
     }
@@ -1096,7 +1101,7 @@ function New-EngineMissingCard {
         [System.Windows.Controls.DockPanel]::SetDock($row,'Right'); [void]$dock.Children.Add($row)
     }
     [void]$words.Children.Add((Txt $(if ($busy) { $(if ($script:EngineJobUpdates) { 'Mise à jour de Nebula Engine Beta' } else { 'Installation de Nebula Engine Beta' }) } elseif ($script:EngineInstallError) { $(if ($newer) { 'Le moteur n''a pas pu être mis à jour.' } else { 'Le moteur n''a pas pu être installé.' }) } elseif ($newer) { 'Nebula Engine Beta ' + $script:EnginePackage.Version + ' est disponible.' } else { 'Installe le moteur pour jouer.' }) 17 '#FFFFFF' 'SemiBold'))
-    $say=$(if ($busy) { 'Préparation...' } elseif ($script:EngineInstallError) { 'Rien n''a été changé. Vérifie ta connexion, puis réessaie. Détail : ' + $script:EngineInstallError } elseif ($newer) { 'Le rendu natif arrive, avec un seul .exe à poser dans le dossier du jeu si tu veux. Tes mods, tes réglages et tes shaders sont gardés.' } else { 'Nebula Engine Beta n''est pas encore sur ce PC. Nebula télécharge tout, vérifie chaque fichier et le range. Le jeu n''est pas fourni.' })
+    $say=$(if ($busy) { 'Préparation...' } elseif ($script:EngineInstallError) { 'Rien n''a été changé. Vérifie ta connexion, puis réessaie. Détail : ' + $script:EngineInstallError } elseif ($newer) { 'L''image de la console par défaut, et des objets qui attendent leurs shaders au lieu de manquer. Tes mods et tes réglages sont gardés. Les shaders seront refaits une fois.' } else { 'Nebula Engine Beta n''est pas encore sur ce PC. Nebula télécharge tout, vérifie chaque fichier et le range. Le jeu n''est pas fourni.' })
     $line=Txt $say 13 '#D8E0E9'; $line.TextWrapping='Wrap'; $line.Margin=[System.Windows.Thickness]::new(0,4,0,0); [void]$words.Children.Add($line)
     if ($busy) {
         $bar=New-Object System.Windows.Controls.ProgressBar; $bar.Height=6; $bar.Maximum=100; $bar.BorderThickness=[System.Windows.Thickness]::new(0); $bar.Margin=[System.Windows.Thickness]::new(0,10,0,2)
@@ -3236,14 +3241,14 @@ function Get-GraphicsPresetValues([string]$Preset) {
     if ($upscaler -notin @('dlss','fsr')) { $upscaler = 'default' }
     $dlssPreset = [string]$hw.DlssPreset
     if ([string]::IsNullOrWhiteSpace($dlssPreset)) { $dlssPreset = 'default' }
-    $canDlssFg = [bool]($hw.HasStreamline -and ($hw.IsRtx40 -or $hw.IsRtx50))
+    # Frame Generation is off in every profile: the player turns it on.
     $values = [ordered]@{
         resolution=$resolution; upscaler=$upscaler; upscaler_mode='quality'; dlssPreset=$dlssPreset
         frame_rate='60'; frame_generation='off'; reflex=$(if($hw.IsNvidiaRtx){'on'}else{'default'})
         texture_detail=$(if($small){'1 level down'}else{'full'}); rt='hardware'
         reflection_quality=$(if($small){'medium'}else{'high'})
         draw_scale='0.9'; crowd_density='0.85'; traffic_density='0.85'; upscaler_sharpening='0.3'
-        motion_blur='off'; depth_of_field='off'; heat_haze='off'
+        motion_blur='off'; depth_of_field='off'; heat_haze='off'; anisotropy='auto'
     }
     switch ($Preset) {
         'Économie' {
@@ -3255,8 +3260,6 @@ function Get-GraphicsPresetValues([string]$Preset) {
         'Performances' {
             $values.upscaler_mode=if($resolution -eq '1920x1080'){'quality'}else{'balanced'}
             $values.rt='hardware'; $values.reflection_quality='low'; $values.draw_scale='0.8'; $values.crowd_density='0.75'; $values.traffic_density='0.75'
-            # DLSS Frame Generation 2x is official on RTX 40/50; it doubles shown frames, not the game's own rate.
-            if ($canDlssFg -and $upscaler -eq 'dlss') { $values.frame_generation='2x'; $values.frame_generator='dlss' }
             $values.upscaler_sharpening='0.4'
         }
         'Équilibré' {
@@ -3268,11 +3271,11 @@ function Get-GraphicsPresetValues([string]$Preset) {
             $values.reflection_quality=if($small){'high'}else{'ultra'}
             $values.draw_scale='1.0'; $values.crowd_density='1.0'; $values.traffic_density='1.0'
             $values.ray_reconstruction=if($hw.IsNvidiaRtx -and $upscaler -eq 'dlss' -and -not $small){'on'}else{'off'}
-            $values.anisotropy='16'  # sharp roads and floors at an angle (engine with LARP_ANISOTROPY)
+            $values.anisotropy='auto'  # sharp roads and floors at an angle (engine with LARP_ANISOTROPY)
         }
         'DLSS 5' {
             # DLSS 5 Neural Rendering redraws the finished picture; ray tracing (the largest GPU cost measured in
-            # the logs) goes off on 8 GB cards to pay for it, Frame Generation doubles the frames shown.
+            # the logs) goes off on 8 GB cards to pay for it.
             $values.upscaler='dlss'
             $values.upscaler_mode='quality'
             if (Test-Dlss5Viable) {
@@ -3288,7 +3291,6 @@ function Get-GraphicsPresetValues([string]$Preset) {
             $values.texture_detail=if($small){'1 level down'}else{'full'}
             $values.draw_scale='1.0'; $values.crowd_density='1.0'; $values.traffic_density='1.0'
             $values.upscaler_sharpening='0.3'
-            if ($canDlssFg) { $values.frame_generation='2x'; $values.frame_generator='dlss' }
         }
         'Qualité maximale' {
             $values.texture_detail=if($small){'1 level down'}else{'full'}
@@ -3297,7 +3299,7 @@ function Get-GraphicsPresetValues([string]$Preset) {
             $values.draw_scale='1.0'; $values.crowd_density='1.0'; $values.traffic_density='1.0'
             $values.ray_reconstruction=if($hw.IsNvidiaRtx -and $upscaler -eq 'dlss'){'on'}else{'off'}
             $values.aim_vignette='off'
-            $values.anisotropy='16'
+            $values.anisotropy='auto'
             if ($vram -eq 0 -or $vram -le 6) {
                 $values.resolution='1920x1080'; $values.texture_detail='2 levels down'; $values.rt='hardware'
                 $values.reflection_quality='low'; $values.upscaler_mode='balanced'; $values.draw_scale='0.9'
@@ -3400,7 +3402,7 @@ function Apply-Dlss5TrialProfile {
     & $set 'neural_rendering_scale' '25%'
     & $set 'ray_reconstruction' 'off'
     & $set 'rt' 'hardware'  # RT off breaks indoor lighting (VODKA CHANGELOG 0.4.5)
-    & $set 'frame_generation' $(if ($script:HardwareProfile.IsRtx40 -and [bool]$script:HardwareProfile.HasStreamline -and (Test-Dlss5WithFrameGen '2x' $false)) { '2x' } else { 'off' })
+    & $set 'frame_generation' 'off'
     & $set 'mfgMultiplier' 'auto'
     if ($script:Controls.ContainsKey('useMfgUnlocker') -and $script:Controls.useMfgUnlocker.IsEnabled) { $script:Controls.useMfgUnlocker.IsChecked = $false }
     & $set 'texture_detail' '1 level down'
@@ -3613,21 +3615,38 @@ function Update-VramGuard {
 function Initialize-NewInstallGraphics {
     if (-not $script:ConfigIsNewInstall) { return }
     if (Test-Path -LiteralPath $script:SettingsPath) { return }
-    $values = Get-GraphicsPresetValues -Preset 'Qualité'
-    $script:Config.launch.resolution = [string]$values.resolution
+    # The game as the Series S runs it: its own size, upscaler and options, nothing added.
+    $values = Get-ConsoleStyleValues 'series-s'
+    foreach ($key in @('console','resolution','rt','anisotropy','mipBias')) { $script:Config.launch.$key = [string]$values[$key] }
     $script:Config.launch.subrenderWorkers = [int]$script:HardwareProfile.Workers
     $script:Config.launch.dlssPreset = [string]$script:HardwareProfile.DlssPreset
     $script:Config.launch.shaderPrepMode = 'balanced'
     $script:Config.launch.lazyPipelines = $false
-    $script:Config.launch.rt = [string]$values.rt
     $picture = @{}
     foreach ($key in @($values.Keys)) {
-        if ($script:VodkaPictureKeys.Contains($key) -or $script:VodkaUntestedKeys.Contains($key)) { $picture[$key] = [string]$values[$key] }
+        if ([string]$values[$key] -ne 'default' -and ($script:VodkaPictureKeys.Contains($key) -or $script:VodkaUntestedKeys.Contains($key))) { $picture[$key] = [string]$values[$key] }
     }
-    $picture.aim_vignette = 'off'
     Write-PictureIni $picture
     $script:Ini = Read-Ini $script:SettingsPath
     Save-Json $script:ConfigPath $script:Config
+}
+
+# Engine 1.9 starts from the game's own upscaler and no sharpening; up to 1.8 it was DLSS (else FSR) and 0.2. Players who left
+# those on « default » keep the picture they had: it is written in their file, once, after a copy.
+function Save-PictureBefore19 {
+    if (-not $script:PictureBefore19) { return }
+    $script:PictureBefore19 = $false
+    if (-not (Test-Path -LiteralPath $script:SettingsPath -PathType Leaf)) { return }
+    $keep = @{}
+    foreach ($pair in @(@('upscaler',$(if ([string]$script:HardwareProfile.PreferredUpscaler -eq 'dlss') { 'dlss' } else { 'fsr' })),@('upscaler_sharpening','0.2'))) {
+        if ([string]$script:Ini[$pair[0]] -in @('','default')) { $keep[$pair[0]] = $pair[1] }
+    }
+    if ($keep.Count -eq 0) { return }
+    New-Item -ItemType Directory -Path $script:ConfigBackupPath -Force | Out-Null
+    Copy-Item -LiteralPath $script:SettingsPath -Destination (Join-Path $script:ConfigBackupPath ('settings-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-avant-1.46.ini')) -ErrorAction Stop
+    Write-PictureIni $keep
+    $script:Ini = Read-Ini $script:SettingsPath
+    Write-NebulaLog ('Image gardée comme avant le moteur 1.9 : ' + (@($keep.Keys | Sort-Object | ForEach-Object { $_ + ' = ' + $keep[$_] }) -join ', '))
 }
 
 # ---------------------------------------------------------------- Modes console ------------------------------
@@ -3667,20 +3686,26 @@ function Get-ConsoleStyleQuality([string]$Style,[int]$Vram) {
 
 # The rest of a mode: console profile, DLSS or FSR, textures, Frame Generation.
 function Get-ConsoleStyleValues([string]$Style) {
+    if ($Style -eq 'series-s') {
+        return [ordered]@{
+            console='series-s'; resolution='1920x1080'; upscaler='off'; upscaler_mode='default'; upscaler_sharpening='off'; frame_generation='off'; ray_reconstruction='off'; neural_rendering='off'
+            rt='hardware'; texture_detail='full'; draw_scale='1.0'; crowd_density='1.0'; traffic_density='1.0'; anisotropy='off'; mipBias='default'
+            motion_blur='default'; depth_of_field='default'; heat_haze='default'; vignette='default'; aim_vignette='default'; dark_edges='default'; lod_scale='default'; grass_lod='default'; frame_rate='60'
+        }
+    }
     $hw = $script:HardwareProfile; $vram = [int]$hw.VramGb; $small = $vram -le 10
     $base = Get-GraphicsPresetValues -Preset 'Qualité'
     $v = [ordered]@{
-        console=$(if ($Style -ne 'series-s' -and -not $small) { 'series-x' } else { 'series-s' })
+        console=$(if (-not $small) { 'series-x' } else { 'series-s' })
         resolution=[string]$base.resolution; upscaler=[string]$base.upscaler; dlssPreset=[string]$base.dlssPreset; rt='hardware'
         texture_detail=$(if ($small) { '1 level down' } else { 'full' }); neural_rendering='off'; ray_reconstruction='off'
-        draw_scale='1.0'; anisotropy='16'; mipBias='auto'
+        draw_scale='1.0'; anisotropy='auto'; mipBias='auto'
+        upscaler_mode='quality'; upscaler_sharpening='0.2'; frame_generation='off'
     }
-    $v.upscaler_mode = $(if ($Style -eq 'series-s') { 'balanced' } else { 'quality' })
     if ($Style -eq 'ps5pro' -and $hw.IsNvidiaRtx -and $v.upscaler -eq 'dlss' -and $vram -ge 12) { $v.ray_reconstruction = 'on' }
     if ($small) { $v.vramReserveMb = '1024' }
     if ($Style -in @('ps5','ps5pro') -and $small) {
         $v.reflex = $(if ($hw.IsNvidiaRtx) { 'on' } else { 'default' })
-        if ($hw.HasStreamline -and ($hw.IsRtx40 -or $hw.IsRtx50) -and $v.upscaler -eq 'dlss') { $v.frame_generation = '2x'; $v.frame_generator = 'dlss' }
     }
     return $v
 }
@@ -3733,7 +3758,7 @@ function New-ConsoleStylePanel {
     [void]$body.Children.Add((Section 'MODE CONSOLE' 'Choisis le rendu que tu veux. Nebula l''adapte à la mémoire de ta carte.'))
     $row=New-Object System.Windows.Controls.WrapPanel; $row.Margin=[System.Windows.Thickness]::new(0,10,0,0)
     $chip = { param($style) if ($on -eq $style) { 'ACTIF' } elseif ($style -eq 'ps5pro') { 'NOUVEAU' } else { '' } }
-    [void]$row.Children.Add((New-PresetCard 'Xbox Series S' 'Le plus léger. Les réglages que le jeu choisit pour cette console.' 'FPS ▲▲▲   IMAGE ▲▲' { Apply-ConsoleStyle 'series-s' } (& $chip 'series-s')))
+    [void]$row.Children.Add((New-PresetCard 'Xbox Series S' 'Le jeu comme sur la console : ses réglages, sa taille d''image et son upscaling. Rien n''est ajouté.' 'FPS ▲▲▲   IMAGE ▲▲' { Apply-ConsoleStyle 'series-s' } (& $chip 'series-s')))
     [void]$row.Children.Add((New-PresetCard 'Xbox Series X' $(if ($small) { 'Textures plus fines et image plus nette que la Series S, sur une base allégée pour ta carte.' } else { 'Textures plus fines des voitures, des personnages et des décors.' }) 'FPS ▲▲   IMAGE ▲▲▲' { Apply-ConsoleStyle 'series-x' } (& $chip 'series-x')))
     [void]$row.Children.Add((New-PresetCard 'PS5' 'Éclairage et reflets en ray tracing, matières et eau en qualité haute.' 'FPS ▲▲   IMAGE ▲▲▲' { Apply-ConsoleStyle 'ps5' } (& $chip 'ps5')))
     [void]$row.Children.Add((New-PresetCard 'PS5 Pro' $(if ($small) { 'La PS5 avec les ombres en ray tracing. Version allégée pour que la mémoire de ta carte tienne.' } else { 'La PS5 avec les ombres en ray tracing et toutes les qualités en haut.' }) 'FPS ▲   IMAGE ▲▲▲▲' { Apply-ConsoleStyle 'ps5pro' } (& $chip 'ps5pro') $(if ($on -eq 'ps5pro') { '#4ADE80' } else { '#78E0D3' })))
@@ -4052,6 +4077,8 @@ $script:HomeWords=@{ 'native'='DLAA'; 'ultra quality'='Ultra qualité'; 'quality
 function Add-HomeSegments($Row,[string]$Key,[string[]]$Skip=@()) {
     $combo=$script:Controls[$Key]; if ($combo -isnot [System.Windows.Controls.ComboBox]) { return }
     $now=Get-ComboValue $combo
+    # Nothing chosen is the game's own upscaler since engine 1.9.
+    if ($Key -eq 'upscaler' -and $now -eq 'default') { $now='off' }
     foreach ($item in $combo.Items) {
         $v=[string]$item.Tag; if ($v -in $Skip -or ($v -eq 'default' -and $now -ne 'default')) { continue }
         $word=$(if ($v -eq 'off') { $(if ($Key -eq 'upscaler') { 'Du jeu' } else { 'Désactivé' }) } else { $script:HomeWords[$v] }); if (-not $word) { $word=[string]$item.Content }
@@ -4075,7 +4102,7 @@ function New-HomeSettings {
     if (-not $style) { $own=Txt 'Réglages personnels' 12 '#9A9A9A'; $own.VerticalAlignment='Center'; $own.Margin=[System.Windows.Thickness]::new(8,0,0,0); [void]$r.Row.Children.Add($own) }
     [void]$rows.Children.Add($r.Grid)
     $r=New-HomeRow 'Upscaling'; Add-HomeSegments $r.Row 'upscaler'; [void]$rows.Children.Add($r.Grid)
-    if ((Get-ComboValue $script:Controls['upscaler']) -ne 'off') { $r=New-HomeRow 'Qualité'; Add-HomeSegments $r.Row 'upscaler_mode'; [void]$rows.Children.Add($r.Grid) }
+    if ((Get-ComboValue $script:Controls['upscaler']) -notin @('off','default')) { $r=New-HomeRow 'Qualité'; Add-HomeSegments $r.Row 'upscaler_mode'; [void]$rows.Children.Add($r.Grid) }
     $r=New-HomeRow 'Frame Generation'; $fg=Get-ComboValue $script:Controls['frame_generation']; $gen=Get-ComboValue $script:Controls['frame_generator']
     Add-HomeSegments $r.Row 'frame_generation' $(if ($gen -ne 'dlss') { @('3x','4x') } else { @() })
     if ($fg -ne 'off') { [void]$r.Row.Children.Add((New-HomeGap)); Add-HomeSegments $r.Row 'frame_generator' }
@@ -5043,8 +5070,7 @@ function Apply-Dlss5VisibleProfile {
     if ($null -ne $script:Dlss5Ui) { Show-Pulse $script:Dlss5Ui.State }
 }
 
-# One click for the RTX 4060 family (8 GB): the game at 720p for 1440p, the DLSS 5 model at 50 %, the strongest look and
-# NVIDIA's own 2x. Logs of an RTX 4060: this model with the game at 720p ran at about 37 real frames a second (median),
+# One click for the RTX 4060 family (8 GB): the game at 720p for 1440p, the DLSS 5 model at 50 %, the strongest look. Logs of an RTX 4060: this model with the game at 720p ran at about 37 real frames a second (median),
 # against 19 with the full model. The engine still pauses DLSS 5 when the card runs out of memory.
 function Apply-Rtx4060Profile {
     if (-not ($script:Controls.ContainsKey('neural_rendering') -and $script:Controls.neural_rendering.IsEnabled)) { Apply-Dlss5TrialProfile; return }
@@ -5054,11 +5080,6 @@ function Apply-Rtx4060Profile {
     & $set 'neural_rendering_scale' '50%'
     & $set 'nrLook' 'vivid'
     $fgText = 'Frame Generation coupée'
-    if ([bool]$script:HardwareProfile.HasStreamline -and (Test-Dlss5WithFrameGen '2x' $false)) {
-        & $set 'frame_generator' 'dlss'
-        & $set 'frame_generation' '2x'
-        $fgText = 'Frame Generation NVIDIA en 2×'
-    }
     Update-VramGuard
     if ($script:Controls.ContainsKey('presetStatus')) { $script:Controls.presetStatus.Text = 'Mode RTX 4060 sélectionné : DLSS 5 à 50 % avec le rendu « Très visible », DLSS Performance, ' + $fgText + ', MFG-Unlocker coupé (avec 3× à 6×, le moteur met DLSS 5 en pause), textures 1 niveau en moins pour la mémoire vidéo, flous coupés. Rien n''est écrit avant « Appliquer ».' }
     if ($null -ne $script:Dlss5Ui) { Show-Pulse $script:Dlss5Ui.State }
@@ -5268,7 +5289,7 @@ function Page-Graphics {
     $smallP = ($vramP -gt 0 -and $vramP -le 8)
     $quickButtons=New-Object System.Windows.Controls.WrapPanel; $quickButtons.Margin=[System.Windows.Thickness]::new(0,10,0,0)
     [void]$quickButtons.Children.Add((New-PresetCard 'ÉCONOMIE' 'Le plus de FPS : upscaler plus agressif, textures et reflets baissés, distance de dessin 80 %, foule et trafic 65 %.' 'FPS ▲▲▲   IMAGE ▲' { Apply-GraphicsPreset 'Économie' }))
-    [void]$quickButtons.Children.Add((New-PresetCard 'PERFORMANCES' 'Reflets bas, distance 80 %, foule 75 %. Ajoute la Frame Generation DLSS 2× sur RTX 40/50.' 'FPS ▲▲▲   IMAGE ▲▲' { Apply-GraphicsPreset 'Performances' }))
+    [void]$quickButtons.Children.Add((New-PresetCard 'PERFORMANCES' 'Reflets bas, distance 80 %, foule 75 %, DLSS ou FSR selon ta carte.' 'FPS ▲▲▲   IMAGE ▲▲' { Apply-GraphicsPreset 'Performances' }))
     [void]$quickButtons.Children.Add((New-PresetCard 'ÉQUILIBRÉ' ('DLSS Qualité, distance 90 %, foule 85 %, sans flous.' + $(if ($smallP) { ' Textures un niveau plus bas pour ' + $vramP + ' Go.' } else { '' })) 'FPS ▲▲   IMAGE ▲▲' { Apply-GraphicsPreset 'Équilibré' } $(if (-not ($hwP.IsNvidiaRtx -and $smallP)) { 'RECOMMANDÉ POUR TA CARTE' } else { '' })))
     [void]$quickButtons.Children.Add((New-PresetCard 'QUALITÉ' ('Reflets hauts, distance, foule et trafic à 100 %, textures filtrées en 16×.' + $(if ($smallP) { '' } else { ' Ray Reconstruction sur RTX.' })) 'FPS ▲▲   IMAGE ▲▲▲' { Apply-GraphicsPreset 'Qualité' }))
     [void]$quickButtons.Children.Add((New-PresetCard 'QUALITÉ MAX' ('Le plus beau que ta carte tient' + $(if ($smallP) { ' : DLSS Qualité, Ray Reconstruction sur RTX.' } else { ' : rendu natif (DLAA), reflets ultra, Ray Reconstruction sur RTX.' })) 'FPS ▲   IMAGE ▲▲▲▲' { Apply-GraphicsPreset 'Qualité maximale' }))
@@ -5525,7 +5546,7 @@ function Page-Graphics {
     [void]$a.Children.Add((ComboRow 'subrenderWorkers' 'Workers de rendu' ('Profil auto : ' + [string]$script:HardwareProfile.Workers + ' workers pour ' + [string]$script:HardwareProfile.CpuName + '.') @(@('Auto (Nebula Engine selon le processeur)','0'),@('5','5'),@('6','6'),@('7','7'),@('8','8'))))
     [void]$a.Children.Add((ComboRow 'shaderPrepMode' 'Préparation shaders / pipelines' 'Équilibré prépare les pipelines déjà utilisés; Complet en prépare davantage avant de jouer (moins de saccades de première visite); Rapide compile en jeu. Le cache n''est jamais vidé.' @(@('Équilibré — conseillé','balanced'),@('Complet — plus long','full'),@('Rapide — compilation en jeu','fast'))))
     $mfgHint = if($script:HardwareProfile.IsTarget3070Profile) { 'Activé en MFG 2× pour le profil RTX 3070 si XeMFG est vérifié; les autres RTX 30 le gardent désactivé par défaut.' } else { 'Option tierce (dashdogy/MFG-Unlocker) intégrée par Nebula Engine; nécessaire pour 3×/4× sur RTX 40.' }
-    foreach($entry in @(@('framePacing','Images régulières (moteur classique)','Quand ta carte graphique est à fond, espace les images de façon plus régulière. Peut baisser un peu les FPS, donc coupé par défaut. Sans effet avec la Frame Generation. Pas encore mesuré en jeu : essaie avec et sans.'),@('asyncCompute','Calcul asynchrone','Utiliser les files de calcul GPU en parallèle.'),@('lazyPipelines','Pipelines différés','Accélère la préparation mais crée des saccades quand un nouveau pipeline arrive; désactivé conseillé.'),@('vsync','V-Sync','Synchroniser la présentation à lʼécran.'),@('allowTearing','Autoriser le tearing','Décoché : Nebula Engine reçoit LARP_NO_TEARING=1.'),@('fpsCounter','Petit compteur FPS Nebula','Un seul chiffre en haut à droite de l''écran : les images que tu vois, Frame Generation comprise (sans Frame Generation : les vraies). Calculé depuis le journal Nebula Engine (vraies images × images affichées par vraie image), mis à jour toutes les 5 secondes. Les clics passent au travers.'),@('perfOverlay','HUD Nebula Engine au lancement','F9 bascule son affichage en jeu (FPS, temps par image, VRAM).'),@('autoMinimize','Réduire Nebula après lancement','Nebula ne dessine plus rien pendant le jeu.'),@('ultrawide','Ultrawide / taille d''écran','VI-Ultrawide intégré à Nebula Engine : sortie à la taille réelle de l''écran.'),@('weatherFix','Correctif météo','Option de compatibilité Nebula Engine.'),@('skipIntro','Ignorer lʼintroduction','Passer la séquence de démarrage.'),@('parachuteGuard','Garde-fou mission parachute','LARP_PARACHUTE_GUARD (Nebula Engine Beta) : protection facultative contre un crash connu de la mission en parachute, build Series X 1.0.2.1.'),@('recordPriority','Priorité des threads de rendu (test)','LARP_RECORD_PRIORITY (Nebula Engine Beta, expérimental) : priorité plus haute pendant l''enregistrement du rendu, dans la limite du jeu. À mesurer avec F9.'),@('instanceListGuard','Garde anti-crash : liste d''instances (Nebula Engine Beta)','LARP_INSTANCE_LIST_GUARD=1 (coupé par défaut) : le jeu 1.0.2.1 remplit une liste de taille fixe sans vérifier sa capacité; au-delà de 47 500 entrées il écrase sa propre mémoire et plante (crash reproductible à la fin du chapitre 1, hôpital). Ce garde l''empêche. Rien n''est accroché sans cette case.'),@('gpuTimes','Mesurer ce qui coûte des FPS (diagnostic)','LARP_CARD_TIMES=1 (coupé par défaut) : le moteur note dans son journal le temps de carte graphique pris par chaque effet. Active-le pour une partie de 5 minutes, puis coupe-le : la mesure elle-même coûte un peu.'),@('reflectionStripeFix','Reflets sans rayures (Nebula Engine Beta)','LARP_P11_SPLIT=0 (coupé par défaut) : la découpe « phase 11 » de Nebula Engine peut laisser des rayures dans les reflets sur certaines cartes NVIDIA; la couper les enlève, pour un léger coût CPU. La découpe de l''éclairage (LARP_LIGHTING_SPLIT) est déjà coupée par défaut depuis 0.7.7.'),@('adaptiveMipLimits','Textures rattrapées plus vite (test)','LARP_ADAPTIVE_MIP_LIMITS (Nebula Engine, expérimental, coupé par défaut) : après deux images lentes, jusqu''à 4× plus de demandes de textures par image pour rattraper le flou; garde le budget de pages du jeu et revient à la normale sous pression RAM ou VRAM.'),@('dstoragePriorityMatch','Priorité du chargement disque (test)','LARP_DSTORAGE_PRIORITY=match (Nebula Engine, coupé par défaut) : les workers de stockage prennent la priorité des traducteurs de commandes, pour que la ville charge plus tôt quand ça saccade en « Chargement du monde ».'),@('textureAtCache','Cache de textures par worker (test)','LARP_TEXTURE_AT_CACHE (Nebula Engine Beta, expérimental) : chaque worker réutilise ses recherches de textures récentes. À mesurer avec F9.'),@('gpuCrashDiagnostics','Diagnostic de crash GPU','LARP_D3D12_DRED : détails supplémentaires dans les journaux si la carte plante. Un peu de coût CPU; à activer pour enquêter sur un crash.'),@('batchDetile','Décompression des textures par vagues (test)','décompression groupée (Nebula Engine Beta, optionnel) : regroupe le détuilage GPU des textures en streaming. À comparer avec F9 en roulant vite.'),@('rainFix','Correctif pluie (Nebula Engine Beta)','LARP_RAIN_FIX : rend la pluie qui manquait en balade libre (préréglages météo humides remplacés par des pluvieux). Missions et cinématiques gardent leur météo. F10 peut le changer en direct.'),@('heapDirect','Envoi GPU direct (test)','LARP_HEAP_DIRECT (Nebula Engine Beta, optionnel) : chemin d''envoi direct vers la carte. À comparer avec F9; à couper en cas de souci.'),@('scopedBarriers','Barrières GPU ciblées (test)','barrières GPU ciblées (Nebula Engine Beta, optionnel) : attentes GPU limitées aux ressources concernées. À comparer avec F9; à couper en cas de souci.'))) {
+    foreach($entry in @(@('framePacing','Images régulières (moteur classique)','Quand ta carte graphique est à fond, espace les images de façon plus régulière. Peut baisser un peu les FPS, donc coupé par défaut. Sans effet avec la Frame Generation. Pas encore mesuré en jeu : essaie avec et sans.'),@('fastMath','Calculs rapides (moteur classique)','Les shaders font des calculs un peu simplifiés, plus légers pour la carte. Décoché : les mêmes calculs que la console, au bit près. Changer ce réglage fait refaire les shaders au prochain lancement.'),@('asyncCompute','Calcul asynchrone','Utiliser les files de calcul GPU en parallèle.'),@('lazyPipelines','Pipelines différés','Accélère la préparation mais crée des saccades quand un nouveau pipeline arrive; désactivé conseillé.'),@('vsync','V-Sync','Synchroniser la présentation à lʼécran.'),@('allowTearing','Autoriser le tearing','Décoché : Nebula Engine reçoit LARP_NO_TEARING=1.'),@('fpsCounter','Petit compteur FPS Nebula','Un seul chiffre en haut à droite de l''écran : les images que tu vois, Frame Generation comprise (sans Frame Generation : les vraies). Calculé depuis le journal Nebula Engine (vraies images × images affichées par vraie image), mis à jour toutes les 5 secondes. Les clics passent au travers.'),@('perfOverlay','HUD Nebula Engine au lancement','F9 bascule son affichage en jeu (FPS, temps par image, VRAM).'),@('autoMinimize','Réduire Nebula après lancement','Nebula ne dessine plus rien pendant le jeu.'),@('ultrawide','Ultrawide / taille d''écran','VI-Ultrawide intégré à Nebula Engine : sortie à la taille réelle de l''écran.'),@('weatherFix','Correctif météo','Option de compatibilité Nebula Engine.'),@('skipIntro','Ignorer lʼintroduction','Passer la séquence de démarrage.'),@('parachuteGuard','Garde-fou mission parachute','LARP_PARACHUTE_GUARD (Nebula Engine Beta) : protection facultative contre un crash connu de la mission en parachute, build Series X 1.0.2.1.'),@('recordPriority','Priorité des threads de rendu (test)','LARP_RECORD_PRIORITY (Nebula Engine Beta, expérimental) : priorité plus haute pendant l''enregistrement du rendu, dans la limite du jeu. À mesurer avec F9.'),@('instanceListGuard','Garde anti-crash : liste d''instances (Nebula Engine Beta)','LARP_INSTANCE_LIST_GUARD=1 (coupé par défaut) : le jeu 1.0.2.1 remplit une liste de taille fixe sans vérifier sa capacité; au-delà de 47 500 entrées il écrase sa propre mémoire et plante (crash reproductible à la fin du chapitre 1, hôpital). Ce garde l''empêche. Rien n''est accroché sans cette case.'),@('gpuTimes','Mesurer ce qui coûte des FPS (diagnostic)','LARP_CARD_TIMES=1 (coupé par défaut) : le moteur note dans son journal le temps de carte graphique pris par chaque effet. Active-le pour une partie de 5 minutes, puis coupe-le : la mesure elle-même coûte un peu.'),@('reflectionStripeFix','Reflets sans rayures (Nebula Engine Beta)','LARP_P11_SPLIT=0 (coupé par défaut) : la découpe « phase 11 » de Nebula Engine peut laisser des rayures dans les reflets sur certaines cartes NVIDIA; la couper les enlève, pour un léger coût CPU. La découpe de l''éclairage (LARP_LIGHTING_SPLIT) est déjà coupée par défaut depuis 0.7.7.'),@('adaptiveMipLimits','Textures rattrapées plus vite (test)','LARP_ADAPTIVE_MIP_LIMITS (Nebula Engine, expérimental, coupé par défaut) : après deux images lentes, jusqu''à 4× plus de demandes de textures par image pour rattraper le flou; garde le budget de pages du jeu et revient à la normale sous pression RAM ou VRAM.'),@('dstoragePriorityMatch','Priorité du chargement disque (test)','LARP_DSTORAGE_PRIORITY=match (Nebula Engine, coupé par défaut) : les workers de stockage prennent la priorité des traducteurs de commandes, pour que la ville charge plus tôt quand ça saccade en « Chargement du monde ».'),@('textureAtCache','Cache de textures par worker (test)','LARP_TEXTURE_AT_CACHE (Nebula Engine Beta, expérimental) : chaque worker réutilise ses recherches de textures récentes. À mesurer avec F9.'),@('gpuCrashDiagnostics','Diagnostic de crash GPU','LARP_D3D12_DRED : détails supplémentaires dans les journaux si la carte plante. Un peu de coût CPU; à activer pour enquêter sur un crash.'),@('batchDetile','Décompression des textures par vagues (test)','décompression groupée (Nebula Engine Beta, optionnel) : regroupe le détuilage GPU des textures en streaming. À comparer avec F9 en roulant vite.'),@('rainFix','Correctif pluie (Nebula Engine Beta)','LARP_RAIN_FIX : rend la pluie qui manquait en balade libre (préréglages météo humides remplacés par des pluvieux). Missions et cinématiques gardent leur météo. F10 peut le changer en direct.'),@('heapDirect','Envoi GPU direct (test)','LARP_HEAP_DIRECT (Nebula Engine Beta, optionnel) : chemin d''envoi direct vers la carte. À comparer avec F9; à couper en cas de souci.'),@('scopedBarriers','Barrières GPU ciblées (test)','barrières GPU ciblées (Nebula Engine Beta, optionnel) : attentes GPU limitées aux ressources concernées. À comparer avec F9; à couper en cas de souci.'))) {
         $toggleKey=[string]$entry[0]
         $toggle=ToggleRow $toggleKey $entry[1] $entry[2] ([bool]$script:Config.launch.$toggleKey)
         $toggle.Add_Click({ Update-VramGuard })
@@ -5892,9 +5913,13 @@ function Get-VodkaSharedEnvironment {
         # 16x anisotropic filtering of the title's repeating surfaces (Nebula Engine, opt-in; adapted from the engine PR #4136).
         # Nebula Engine 0.9.1+: 16x by default; only « Filtres du jeu » is sent. Older engines read only '16'.
         LARP_ANISOTROPY=$(if([string]$launch.anisotropy -eq 'off'){'0'}elseif(-not ((Get-Command Test-EngineFeature -ErrorAction SilentlyContinue) -and (Test-EngineFeature 'for the Nebula launcher (built on Tequila')) -and [string]$launch.anisotropy -eq '16'){'16'}else{$null})
+        # The name Nebula Engine reads since 1.8 (the one above did nothing there).
+        LARP_ANISO_16=$(if([string]$launch.anisotropy -eq 'off'){'0'}else{'1'})
         # Nebula Engine 0.9.1+ uses NVIDIA's value (1) by default; older engines get it sent.
         LARP_NR_LOCAL_TONE=$(switch([string]$launch.nrLook){'balanced'{'0.5'}'discreet'{'0'}default{ if ((Get-Command Test-EngineFeature -ErrorAction SilentlyContinue) -and (Test-EngineFeature 'for the Nebula launcher (built on Tequila')) { $null } else { '1' } }})
         LARP_ULTRAWIDE=$(if($launch.ultrawide){'1'}else{'0'})
+        # Here, not with the play-only ones: it changes the shaders, so their preparation must have it too.
+        LARP_FAST_FP=$(if($launch.fastMath){'1'}else{$null})
         LARP_MODS_DIR=$(if(-not [string]::IsNullOrWhiteSpace($modsDir)){$modsDir}else{$null})
         LARP_NO_MODS=$(if(-not $script:LocalSettings.modsEnabled){'1'}else{$null})
         LARP_MIP_BIAS=$(if(-not [string]::IsNullOrWhiteSpace([string]$launch.mipBias) -and [string]$launch.mipBias -ne 'default'){[string]$launch.mipBias}else{$null})
@@ -6721,6 +6746,7 @@ try {
     $script:LightUiReason = Test-LightUi; $script:LightUi = $null -ne $script:LightUiReason
     if ($script:LightUi) { Write-NebulaLog ('Mode léger du launcher : ' + $script:LightUiReason) }
     Initialize-NewInstallGraphics
+    try { Save-PictureBefore19 } catch { Write-NebulaLog ('Image d''avant le moteur 1.9 non reprise : ' + $_.Exception.Message) }
     Ensure-XeMfgRuntime -GpuName ([string]$script:HardwareProfile.GpuName)
     New-Item -ItemType Directory -Path $script:AppDataPath -Force | Out-Null
     $parsedVodkaVersion = [version]'0.0.0'

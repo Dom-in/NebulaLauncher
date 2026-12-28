@@ -2461,6 +2461,11 @@ impl Module {
                 Self::contract_non_strict_fmad,
             );
         }
+        // Without fast math too: the guards whose removal is proved to leave every bit as it was
+        // (FLM3's sound, sign-exact proofs). Its `FMad`s stay behind `fast_fp` ([`Self::plan_gated_fmads`]).
+        if !self.fast_fp && passes & (FOLD | DEAD) == (FOLD | DEAD) {
+            p.run(self, "run_flm3_passes", Self::run_flm3_passes);
+        }
         if self.fast_fp && passes & (FOLD | DEAD) == (FOLD | DEAD) {
             if nextgen_codegen()
                 && p.run(
@@ -17811,7 +17816,9 @@ mod tests {
                     let product = s.m.bin(b, Bin::Mul, x, scale);
                     let guarded = s.m.select(b, check, zero, product);
                     s.m.store(b, out, guarded);
-                    expected.push(guarded);
+                    // A whole number's zero is +0, and +0 by a positive finite scale, however
+                    // small, is +0: FLM3 proves that the plain product keeps every bit.
+                    expected.push(if k == f32::from_bits(1) && passes & FOLD != 0 { product } else { guarded });
                 }
                 s.m.terminate(b, Term::Ret);
                 s.m.optimise(passes);

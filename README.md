@@ -7,8 +7,8 @@ Lanceur Windows avec détection matérielle, profils graphiques, options HDR, al
 ## For testers (English)
 
 - The launcher is our own work. The engine is **Tequila 0.8.1 by recompdev, modified by us** (GPL-3.0-or-later). Full source: `engine/`, build steps: `ENGINE.md`, credits: `CREDITS.md`.
-- **The launcher changes graphics settings.** On a fresh install it picks resolution, upscaler and texture detail from the hardware and sets a 60 FPS cap. Draw distance, crowd and traffic stay at 100% and Frame Generation stays off. Frame Generation 2x is turned on only by the Performances, DLSS 5, PS5 and PS5 Pro modes, on RTX 40/50. FPS measured with these settings are not comparable with a build at default settings.
-- To test the engine alone, use the `NebulaEngineBeta-1.8.0.zip` archive of release `moteur-1.8.0`: it holds our engine program, without the launcher or its profiles. The shaders and vendor DLLs come from the official Tequila 0.8.1 release.
+- **A fresh install runs the console's Series S settings:** 1920x1080 output, the game's own upscaler and texture filtering, full textures, exact shader maths, no sharpening, Frame Generation off, 60 FPS cap. The profiles (DLSS, FSR, PS5...) change these when the player picks one. No profile turns Frame Generation on. Players who update keep their own settings, including the engine's simplified shader maths (`LARP_FAST_FP=1`, the box "Calculs rapides").
+- To test the engine alone, use the `NebulaEngineBeta-1.9.0.zip` archive of release `moteur-1.9.0`: it holds our engine program, without the launcher or its profiles. The shaders and vendor DLLs come from the official Tequila 0.8.1 release. Its defaults are the same as above, without any variable set. Replacement shaders are still used.
 
 ## Licence
 
@@ -18,18 +18,15 @@ Launcher et moteur : GPL-3.0-or-later (`LICENSE`). Zenix : MIT (`Zenix/LICENSE`)
 
 Téléchargez `NebulaLauncher.exe` depuis la dernière publication GitHub et placez-le dans un dossier utilisateur. Il faut votre propre copie du jeu : Nebula ne la fournit pas. Si aucun moteur n'est sur le PC, le bouton **Installer** de l'accueil télécharge Nebula Engine Beta (environ 425 Mo une fois installé sur une RTX 40), le vérifie et le range. Au premier lancement, Nebula réutilise la configuration existante si elle est présente. Sinon, il demande le dossier du jeu une seule fois.
 
-Sur une installation neuve, Nebula amorce un profil Qualité selon le matériel détecté uniquement si aucun `settings.ini` n'existe dans le dossier de données. Les réglages existants ne sont jamais réécrits au démarrage. Sur un PC déjà configuré, les profils restent un choix manuel et le bouton d'application sauvegarde d'abord les fichiers actuels.
+Sur une installation neuve, Nebula démarre en mode **Series S** : le jeu comme sur la console, sans DLSS ni netteté ajoutée. Les réglages existants gardent leur image : à la première ouverture de la 1.46, l'upscaler et la netteté que l'ancien moteur choisissait tout seul sont écrits une fois dans `settings.ini`, après une copie. Sur un PC déjà configuré, les profils restent un choix manuel et le bouton d'application sauvegarde d'abord les fichiers actuels.
 
 ## Profils graphiques
 
 La page **Configuration** propose **Économie**, **Équilibré**, **Qualité**, **Qualité maximale** et **Performances**. Ils adaptent résolution, DLSS/FSR disponible, détails de textures, reflets, ray tracing, densités et plafond natif de 30/40/60 FPS à la VRAM détectée. Ils changent d'abord les contrôles à l'écran; le bouton **Appliquer au prochain lancement** sauvegarde réellement les valeurs après avoir créé une copie de sécurité. **Restaurer les défauts graphiques** remet les valeurs neutres dans l'interface sans écrire les fichiers.
 
-**Frame Generation peut être activée par un profil.** Elle est mise en 2× dans ces cas :
+**Aucun profil n'active la Frame Generation.** Elle se met à l'accueil ou dans les paramètres.
 
-- **Performances** et **DLSS 5**, sur RTX 40/50 avec Streamline (l'essai DLSS 5 à 25 % : RTX 40, si la mémoire suffit) ;
-- les modes **PS5** et **PS5 Pro**, sur RTX 40/50 jusqu'à 10 Go avec DLSS.
-
-Le profil d'une première installation, **Économie**, **Équilibré**, **Qualité** et **Qualité maximale** la laissent désactivée. Le réglage auto « 60 FPS » peut la proposer, sans rien changer sans un clic. On peut la couper à l'accueil. Les images générées ne valent pas autant d'images calculées par le jeu : pour comparer des FPS, coupe-la d'abord. Nebula Engine 0.7+ permet aussi de régler la qualité des reflets (Low, Medium, High ou Ultra), qui s'applique au prochain lancement.
+Le réglage auto « 60 FPS » peut la proposer, sans rien changer sans un clic. Les images générées ne valent pas autant d'images calculées par le jeu : pour comparer des FPS, coupe-la d'abord. Nebula Engine 0.7+ permet aussi de régler la qualité des reflets (Low, Medium, High ou Ultra), qui s'applique au prochain lancement.
 
 Nebula n'impose pas de plafond VRAM : Nebula Engine n'en expose pas. Les profils limitent plutôt la résolution, la qualité des textures, les reflets et le ray tracing. **Mémoire système** agit sur la RAM, pas sur la VRAM; les mesures réelles se consultent dans le HUD F9 du jeu. Nebula Engine prend en charge les réglages qu'il expose; Nebula n'ajoute pas de faux curseurs pour l'anti-aliasing, le filtrage anisotrope ou la résolution dynamique.
 
@@ -41,7 +38,7 @@ Pour publier une version, créez une publication GitHub avec un tag `vX.Y.Z`; Gi
 
 Le moteur est téléchargé seulement quand on clique sur **Installer** :
 
-- Nebula Engine Beta vient de la publication `moteur-1.8.0` de ce dépôt. C'est Tequila 0.8.1 (recompdev) modifié, moteur classique et version native, sous licence GPL-3.0-or-later. Son code complet est dans `engine/` (voir `ENGINE.md`). L'archive contient aussi la licence, les crédits et nos changements (`SOURCE.md`).
+- Nebula Engine Beta vient de la publication `moteur-1.9.0` de ce dépôt. C'est Tequila 0.8.1 (recompdev) modifié, moteur classique et version native, sous licence GPL-3.0-or-later. Son code complet est dans `engine/` (voir `ENGINE.md`). L'archive contient aussi la licence, les crédits et nos changements (`SOURCE.md`).
 - Les shaders viennent de la publication officielle de Tequila 0.8.1.
 - Les DLL de NVIDIA, AMD, Intel, Microsoft, SDL et MFG-Unlocker viennent de leurs auteurs. Nebula ne les redistribue pas, sauf `D3D12Core.dll` (DirectX 12 Agility SDK de Microsoft) : le programme du moteur la porte, sans la changer, avec sa licence (`licenses/D3D12-LICENSE.txt`).
 
@@ -59,7 +56,7 @@ Le profil choisit les options disponibles dans le moteur récupéré par Nebula 
 
 ## Profil net / stable
 
-Une nouvelle installation reçoit le profil **Qualité**, qui change des réglages du jeu selon le matériel : DLSS sur RTX ou FSR sur Radeon si leurs fichiers sont installés, rendu limité à 60 FPS, netteté 0,3, filtrage 16×, flou de mouvement, profondeur de champ et brume de chaleur coupés. Jusqu'à 8 Go, les textures baissent d'un niveau. La sortie est en 1440p à partir de 8 Go et en 4K à partir de 12 Go si l'écran le permet, sinon en 1080p. La distance de dessin, la foule et le trafic restent à 100 %, le ray tracing reste actif et Frame Generation reste désactivée. **Qualité maximale** adapte ces limites : jusqu'à 8 Go, pas de 4K et textures un cran plus bas; sous 8 Go ou VRAM inconnue, sortie en 1080p; jusqu'à 6 Go, textures deux crans plus bas. Le ray tracing reste actif. L'enregistrement d'une combinaison manuelle risquée affiche un avertissement, que l'utilisateur peut outrepasser. Cela ne constitue pas un plafond matériel strict : Nebula Engine ne fournit pas cette API.
+Le profil **Qualité** change des réglages du jeu selon le matériel : DLSS sur RTX ou FSR sur Radeon si leurs fichiers sont installés, rendu limité à 60 FPS, netteté 0,3, filtrage 16×, flou de mouvement, profondeur de champ et brume de chaleur coupés. Jusqu'à 8 Go, les textures baissent d'un niveau. La sortie est en 1440p à partir de 8 Go et en 4K à partir de 12 Go si l'écran le permet, sinon en 1080p. La distance de dessin, la foule et le trafic restent à 100 %, le ray tracing reste actif et Frame Generation reste désactivée. **Qualité maximale** adapte ces limites : jusqu'à 8 Go, pas de 4K et textures un cran plus bas; sous 8 Go ou VRAM inconnue, sortie en 1080p; jusqu'à 6 Go, textures deux crans plus bas. Le ray tracing reste actif. L'enregistrement d'une combinaison manuelle risquée affiche un avertissement, que l'utilisateur peut outrepasser. Cela ne constitue pas un plafond matériel strict : Nebula Engine ne fournit pas cette API.
 
 Sur RTX 20/30, le modèle DLSS K garde un bon équilibre de qualité et de coût GPU; M/L restent proposés pour comparaison, mais peuvent coûter davantage sans FP8. Sur RTX 40/50, Auto laisse le moteur et le pilote choisir un modèle selon le mode. DLSS propose Ultra Quality, Quality, Balanced, Performance, Ultra Performance et DLAA quand le runtime le permet.
 

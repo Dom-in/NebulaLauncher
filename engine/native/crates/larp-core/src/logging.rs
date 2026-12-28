@@ -83,6 +83,11 @@ pub fn init() {
 fn open_log(path: &Path) -> anyhow::Result<File> {
     anyhow::ensure!(path.is_absolute(), "expected an absolute log path");
     crate::ensure_outside_repo(path)?;
+    // A second start must not empty the log of the session before it (or of the one still
+    // running, whose handle follows its file): that one is kept beside it, one back.
+    if std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.len() != 0) {
+        let _ = std::fs::rename(path, path.with_extension("previous.log"));
+    }
     Ok(File::create(path)?)
 }
 
@@ -131,6 +136,18 @@ mod tests {
         assert!(!log.contains("previous run"));
         assert!(!log.contains("filtered out"));
         assert!(!log.contains('\x1b'));
+    }
+
+    #[test]
+    fn a_second_start_keeps_the_log_before_it() {
+        let dir = Scratch::new("log-previous");
+        let path = dir.0.join("tequila.log");
+        let mut first = open_log(&path).unwrap();
+        first.write_all(b"one").unwrap();
+        let _second = open_log(&path).unwrap();
+        first.write_all(b", still writing").unwrap();
+        assert_eq!(fs::read_to_string(dir.0.join("tequila.previous.log")).unwrap(), "one, still writing");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "");
     }
 
     #[test]

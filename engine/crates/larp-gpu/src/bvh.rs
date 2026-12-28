@@ -27,6 +27,12 @@ static HOOKED: AtomicBool = AtomicBool::new(false);
 /// The DLL's `GetRaytracingAccelerationStructurePrebuildInfo`, as the title's import was bound.
 static CONSOLE_PREBUILD: AtomicUsize = AtomicUsize::new(0);
 
+/// For a test run alone: as after the title's calls are hooked.
+#[cfg(test)]
+pub(crate) fn as_if_hooked() {
+    HOOKED.store(true, Ordering::Relaxed);
+}
+
 /// Whether the calls are hooked: only then are host structures built.
 pub(crate) fn hooked() -> bool {
     HOOKED.load(Ordering::Relaxed)

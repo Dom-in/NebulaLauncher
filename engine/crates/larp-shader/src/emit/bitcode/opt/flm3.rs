@@ -203,11 +203,12 @@ impl Module {
         if !on || self.blocks.is_empty() {
             return false;
         }
+        let order = self.drop_unseen_zero_order();
         let finite = self.simplify_finite_legacy_mul();
         let (guards, freed) = self.simplify_legacy_mul_guards(true, true);
         let fused = self.fuse_fmad_candidates(&freed);
         let contracted = self.contract_legacy_mads();
-        let changed = finite || guards || fused || contracted;
+        let changed = order || finite || guards || fused || contracted;
         if changed {
             self.drop_dead();
         }

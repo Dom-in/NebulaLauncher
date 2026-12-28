@@ -4,7 +4,7 @@
 //! translation.)
 //! Secondary bias, live sampler updates and anisotropy adapted from
 //! larp-more-better v0.6.3 (GPL-3.0-or-later).
-//! Existing anisotropic filters default to 16x. Set `LARP_ANISO_16=0` to keep the title's limit.
+//! Anisotropic filters keep the title's limit. `LARP_ANISO_16=1` raises them to 16x (Nebula 1.9: off by default).
 //! `LARP_TEXTURE_BIAS=nvidia` opts negative secondary biases into the DLSS guide curve.
 //! Adapted from VODKA v0.8.0 / larp-more-better v0.7.0, GPL-3.0-or-later.
 
@@ -14,7 +14,7 @@ use windows::Win32::Graphics::Direct3D12::*;
 
 fn parse_aniso16(value: Option<&str>) -> bool {
     match value.map(str::trim) {
-        None | Some("") => true,
+        None | Some("") => false,
         Some(v) => !["0", "off", "false", "no"]
             .iter()
             .any(|off| v.eq_ignore_ascii_case(off)),
@@ -553,10 +553,11 @@ mod tests {
     }
 
     #[test]
-    fn aniso16_defaults_on_and_only_promotes_anisotropic_filters() {
-        for raw in [None, Some(""), Some("1"), Some(" ON "), Some("true"), Some("Yes")] {
-            assert!(parse_aniso16(raw));
+    fn aniso16_defaults_off_and_only_promotes_anisotropic_filters() {
+        for raw in ["1", " ON ", "true", "Yes"] {
+            assert!(parse_aniso16(Some(raw)));
         }
+        assert!(!parse_aniso16(None) && !parse_aniso16(Some("")));
         for raw in ["0", " OFF ", "false", "no"] {
             assert!(!parse_aniso16(Some(raw)));
         }

@@ -549,6 +549,27 @@ pub(crate) struct Records {
     pub counter: Option<u64>,
 }
 
+/// The spec and record of an indirect `DispatchMeshX`: one mesh dispatch's
+/// three group counts at `address`. `None` for an address no record can lie at.
+pub(crate) fn mesh_record(address: u64) -> Option<((u32, u32, u32), Records)> {
+    const MESH: (u32, u32, u32) = (10, 12, 1);
+    let bytes = u64::from(MESH.1);
+    if address == 0 || !address.is_multiple_of(4) || address.checked_add(bytes).is_none() {
+        return None;
+    }
+    Some((MESH, Records { buffer_start: address, address, bytes, counter: None }))
+}
+
+#[cfg(test)]
+#[test]
+fn an_indirect_mesh_dispatch_keeps_its_whole_record() {
+    let (spec, r) = mesh_record(0x1004).unwrap();
+    assert_eq!((spec, r.address, r.bytes, r.counter), ((10, 12, 1), 0x1004, 12, None));
+    for bad in [0, 0x1002, u64::MAX - 3] {
+        assert!(mesh_record(bad).is_none());
+    }
+}
+
 /// The GPU count may be written later. Validate the full maximum now,
 /// even when a counter will limit execution to fewer records.
 #[inline]

@@ -176,17 +176,16 @@ pub use interphigh::{
 };
 pub use shader::{MESH_REPORT_BUCKETS, MESH_REPORT_DWORDS, mesh_report_cell, mesh_report_slot};
 
-/// The loop limit without an override: 2^20.
+/// The loop limit without an override: `0`, none.
 pub const DEFAULT_LOOP_LIMIT: u32 = lower::LOOP_LIMIT;
 
 /// The iteration count after which a translated loop is left, per lane and
-/// per entry into the loop: [`DEFAULT_LOOP_LIMIT`].
+/// per entry into the loop: [`DEFAULT_LOOP_LIMIT`], `0`: loops end by their
+/// own condition only.
 ///
 /// With the `diagnostics` feature, `LARP_SHADER_LOOP_LIMIT` (decimal or
-/// `0x` hex, at least 1) sets it instead. A loop that hits the limit in
-/// every lane of a full-screen pass still runs for seconds (2^20 times a
-/// 4K screen is about 10^13 iterations); a much lower limit shows whether
-/// such loops are what makes a frame slow. The value is part of the
+/// `0x` hex, at least 1) names one: a low limit shows whether a loop that
+/// does not end is what makes a frame slow. The value is part of the
 /// translation, so the shader cache must key on it (`larp-gpu`'s does).
 pub fn loop_limit() -> u32 {
     static LIMIT: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
@@ -274,6 +273,7 @@ pub mod key {
     /// [`EffectiveSettings::kills`]).
     pub const LATER_SWITCHES: &[&str] = &[
         "LARP_AMD_FAST_FP",
+        "LARP_FAST_FP",
         "LARP_CUBE_ARRAYS",
         "LARP_HAIR_SHADOWS",
         "LARP_HOST_FLOAT",
@@ -585,9 +585,9 @@ mod key_tests {
 
 /// The lowering and clean-up passes that run before DXIL is written.
 /// `LARP_SHADER_OPT`:
-/// - unset: every pass except fast floating-point math on AMD devices
-///   outside the RX 9000 allowlist. `LARP_AMD_FAST_FP=0/1` overrides both
-///   fast passes on AMD.
+/// - unset: every pass that keeps the console's float results. Fast
+///   floating-point math (256, 512 and 16384) is opt-in on every card:
+///   `LARP_FAST_FP=1` (`LARP_AMD_FAST_FP=1` on AMD only, as before).
 /// - `0`: disable all optional passes.
 /// - a number (decimal or `0x` hex): those passes; 1 dead code, 2 constants
 ///   and identities, 4 one instruction for one value, 8 what a branch taken
@@ -617,32 +617,24 @@ pub fn shader_opt() -> u32 {
     static PASSES: std::sync::OnceLock<ShaderPasses> = std::sync::OnceLock::new();
     let passes = PASSES.get_or_init(|| {
         let mask = std::env::var("LARP_SHADER_OPT").ok();
-        let fast = std::env::var("LARP_AMD_FAST_FP").ok();
-        ShaderPasses::new(mask.as_deref(), fast.as_deref())
+        let fast = std::env::var("LARP_FAST_FP").ok();
+        let amd = std::env::var("LARP_AMD_FAST_FP").ok();
+        ShaderPasses::new(mask.as_deref(), fast.as_deref(), amd.as_deref())
     });
-    if !host_is_amd() {
-        passes.other
-    } else if RX_9000.load(std::sync::atomic::Ordering::Relaxed) {
-        passes.rx_9000
-    } else {
-        passes.radeon
-    }
+    if host_is_amd() { passes.radeon } else { passes.other }
 }
 
 struct ShaderPasses {
     other: u32,
     radeon: u32,
-    rx_9000: u32,
 }
 
 impl ShaderPasses {
-    fn new(mask: Option<&str>, fast: Option<&str>) -> Self {
-        let other = shader_passes(mask, fast, false);
-        let radeon = shader_passes(mask, fast, true);
-        // Both masks already honor an explicit LARP_SHADER_OPT. Only a
-        // recognized AMD override should replace the family default.
-        let rx_9000 = if lighting_override(fast).is_some() { radeon } else { other };
-        Self { other, radeon, rx_9000 }
+    /// `fast` is `LARP_FAST_FP`, `amd` `LARP_AMD_FAST_FP`, which wins on AMD.
+    fn new(mask: Option<&str>, fast: Option<&str>, amd: Option<&str>) -> Self {
+        let on = lighting_override(fast);
+        let other = shader_passes(mask, on);
+        Self { other, radeon: shader_passes(mask, lighting_override(amd).or(on)) }
     }
 }
 
@@ -654,9 +646,11 @@ fn lighting_override(value: Option<&str>) -> Option<bool> {
     }
 }
 
-/// Adapted from VGLALALA/vodka-rdna 91aa79c. Fast math can spread NaN/Inf
-/// through indirect lighting on Radeon. A valid explicit mask still wins.
-fn shader_passes(value: Option<&str>, amd_fast: Option<&str>, amd: bool) -> u32 {
+/// Fast math answers some operations otherwise than the console does (signed
+/// zeros, NaN, infinities) and can spread NaN/Inf through indirect lighting
+/// (VGLALALA/vodka-rdna 91aa79c found it on Radeon), so it is asked for by
+/// name on every card. A valid explicit mask still wins.
+fn shader_passes(value: Option<&str>, fast: Option<bool>) -> u32 {
     let parsed = value
         .map(str::trim)
         .and_then(|v| match v.strip_prefix("0x") {
@@ -664,81 +658,35 @@ fn shader_passes(value: Option<&str>, amd_fast: Option<&str>, amd: bool) -> u32 
             None => v.parse().ok(),
         });
     let all = bitcode::opt::ALL | FAST_MUL_LEGACY | FAST_FP | CLASS_CONE_MUL;
-    let default = if amd && lighting_override(amd_fast) != Some(true) {
-        all & !(FAST_FP | FAST_MUL_LEGACY | CLASS_CONE_MUL)
-    } else {
-        all
-    };
+    let default = if fast == Some(true) { all } else { all & !(FAST_FP | FAST_MUL_LEGACY | CLASS_CONE_MUL) };
     parsed.map_or(default, |n| n & all)
 }
 
 #[cfg(test)]
 #[test]
-fn fast_legacy_mul_is_on_by_default_and_can_be_disabled() {
-    let parse_shader_opt = |value| shader_passes(value, None, false);
-    assert_ne!(parse_shader_opt(None) & FAST_MUL_LEGACY, 0);
-    assert_ne!(parse_shader_opt(Some("invalid")) & FAST_MUL_LEGACY, 0);
-    assert_eq!(parse_shader_opt(Some("0x100")), FAST_MUL_LEGACY);
-    assert_eq!(parse_shader_opt(Some("256")), FAST_MUL_LEGACY);
-    assert_eq!(parse_shader_opt(Some("0")), 0);
-    assert_eq!(parse_shader_opt(Some("255")) & FAST_MUL_LEGACY, 0);
-}
-
-#[cfg(test)]
-#[test]
-fn fast_fp_is_on_by_default_and_can_be_disabled() {
-    let parse_shader_opt = |value| shader_passes(value, None, false);
-    assert_ne!(parse_shader_opt(None) & FAST_FP, 0);
-    assert_ne!(parse_shader_opt(Some("invalid")) & FAST_FP, 0);
-    assert_eq!(parse_shader_opt(Some("0x200")), FAST_FP);
-    assert_eq!(parse_shader_opt(Some("512")), FAST_FP);
-    assert_eq!(parse_shader_opt(Some("0")), 0);
-    assert_eq!(parse_shader_opt(Some("511")) & FAST_FP, 0);
-}
-
-#[test]
-fn amd_lighting_masks_only_fast_math_unless_explicitly_requested() {
-    let all = shader_passes(None, None, false);
-    let strict = all & !(FAST_FP | FAST_MUL_LEGACY | CLASS_CONE_MUL);
-    assert_ne!(strict, all);
+fn fast_float_math_is_off_by_default_on_every_card_and_can_be_asked_for() {
+    let fast = FAST_FP | FAST_MUL_LEGACY | CLASS_CONE_MUL;
+    let all = shader_passes(None, Some(true));
+    assert_eq!(all & fast, fast);
+    let strict = all & !fast;
     for mask in [None, Some(""), Some("bogus")] {
-        for fast in [None, Some("0"), Some(" OFF "), Some("false"), Some("typo")] {
-            assert_eq!(shader_passes(mask, fast, true), strict);
-            assert_eq!(shader_passes(mask, fast, false), all);
+        for off in [None, Some("0"), Some(" OFF "), Some("typo")] {
+            let p = ShaderPasses::new(mask, off, None);
+            assert_eq!((p.other, p.radeon), (strict, strict));
         }
-        for fast in ["1", " on ", "TRUE"] {
-            assert_eq!(shader_passes(mask, Some(fast), true), all);
-        }
-    }
-    assert_eq!(shader_passes(Some("0"), Some("1"), true), 0);
-    assert_eq!(shader_passes(Some("0x300"), None, true), FAST_FP | FAST_MUL_LEGACY);
-    assert_eq!(shader_passes(Some("512"), Some("0"), true), FAST_FP);
-}
-
-#[test]
-fn rx_9000_passes_preserve_the_release_mask_and_honor_explicit_settings() {
-    for id in [0x7550, 0x7590] {
-        assert!(rx_9000_device(0x1002, id));
-        assert!(!rx_9000_device(0x10de, id));
-    }
-    for id in [0, 0x73df, 0x73f0, 0x744c, 0x7480, 0x754f, 0x7551, 0x758f, 0x7591, 0x75a0] {
-        assert!(!rx_9000_device(0x1002, id));
-    }
-    let all = shader_passes(None, None, false);
-    let strict = all & !(FAST_FP | FAST_MUL_LEGACY | CLASS_CONE_MUL);
-    for mask in [None, Some(""), Some("bad")] {
-        for fast in [None, Some(""), Some("invalid"), Some("1"), Some(" ON ")] {
-            assert_eq!(ShaderPasses::new(mask, fast).rx_9000, all);
-        }
-        for fast in ["0", "false", " OFF "] {
-            let passes = ShaderPasses::new(mask, Some(fast));
-            assert_eq!((passes.other, passes.radeon, passes.rx_9000), (all, strict, strict));
+        for on in ["1", " on ", "TRUE"] {
+            let p = ShaderPasses::new(mask, Some(on), None);
+            assert_eq!((p.other, p.radeon), (all, all));
+            // the AMD switch decides on AMD alone, either way
+            let p = ShaderPasses::new(mask, None, Some(on));
+            assert_eq!((p.other, p.radeon), (strict, all));
+            let p = ShaderPasses::new(mask, Some(on), Some("0"));
+            assert_eq!((p.other, p.radeon), (all, strict));
         }
     }
-    for fast in [None, Some("1"), Some("0")] {
-        let passes = ShaderPasses::new(Some("0x100"), fast);
-        assert_eq!((passes.other, passes.radeon, passes.rx_9000), (256, 256, 256));
-    }
+    assert_eq!(shader_passes(Some("0"), Some(true)), 0);
+    assert_eq!(shader_passes(Some("0x300"), None), FAST_FP | FAST_MUL_LEGACY);
+    assert_eq!(shader_passes(Some("512"), Some(false)), FAST_FP);
 }
 
 /// `LARP_SHADER_LOOP_LIMIT`'s value; the default when it is unset,
