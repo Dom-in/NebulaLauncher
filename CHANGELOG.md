@@ -1,5 +1,18 @@
 # Notes de version
 
+## 1.44.0 — Le natif arrive, avec Nebula Engine Beta 1.8
+
+- **Rendu natif, au choix :** Nebula Engine Beta 1.8 peut fabriquer une version Windows du jeu à partir de ta propre copie. C'est fait une seule fois, sur ton PC. Ensuite le jeu charge deux gros fichiers au lieu de traduire des milliers de shaders pendant que tu joues. Le choix est à l'accueil : « Natif » ou « Classique ».
+- **Première fois en natif :** environ 10 minutes, puis jusqu'à une demi-heure de préparation que tu peux remettre à plus tard. Il faut 7,5 Go libres et la version 1.0.2.1 du jeu. Si le natif ne peut pas démarrer, le classique prend sa place et Nebula te dit pourquoi.
+- **Un seul .exe dans le dossier du jeu :** le bouton « Poser l'exe » met « Nebula Engine.exe » à côté du jeu. Un double-clic suffit pour jouer, sans ouvrir Nebula. Tes sauvegardes, tes réglages et tes mods sont repris.
+- **Nebula est un vrai programme :** sa fenêtre appartient à NebulaLauncher.exe, avec le logo Nebula dans la barre des tâches. Avant, Windows y montrait PowerShell.
+- **Plein écran :** bouton Agrandir, double-clic sur la barre du haut, et F11 pour le plein écran.
+- **Nouveau menu F10 dans le jeu :** tout l'écran en grosses cases, bleues quand c'est activé. La grande case montre le réglage choisi et ses choix, à cliquer. Il est en français et il est le même en natif et en classique.
+- **Bouton Discord refait, bouton de don retiré.**
+- **Moteur 1.8 :** construit sur Tequila 0.8.1, avec des améliorations de VODKA Continued, Darner et Shiraz.
+- Les FPS du moteur 1.8 n'ont pas été mesurés en jeu. Contrôlé sur des PC simulés et par les tests du moteur ; le natif est nouveau, garde le classique si quelque chose ne va pas.
+- Tes mods, tes réglages, tes sauvegardes et tes shaders sont gardés.
+
 ## 1.43.1 — Nebula Engine Beta 1.7.1
 
 - **Correction de FPS :** sur la RTX 4060 où nous l'avons mesuré, le moteur 1.7.0 était 7 à 9 % plus lent que le 1.6. L'envoi des données en avance sur NVIDIA en était la cause : il est maintenant coupé. Le moteur 1.7.1 revient au niveau du 1.6, sans gain de FPS.

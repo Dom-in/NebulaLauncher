@@ -140,7 +140,10 @@ if (-not (Test-Path -LiteralPath $formsAssembly -PathType Leaf) -or -not (Test-P
 if (-not (Test-Path -LiteralPath $formsAssembly -PathType Leaf) -or -not (Test-Path -LiteralPath $webAssembly -PathType Leaf)) {
     throw 'Assemblies de référence .NET Framework introuvables : System.Windows.Forms et System.Web.Extensions sont requis.'
 }
-$compilerArgs = @('/nologo', '/target:winexe', '/platform:anycpu', "/win32icon:$iconPath", "/reference:$formsAssembly", "/reference:$webAssembly") + $resourceArgs + @("/out:$exe", $hostPath)
+# The interface runs inside NebulaLauncher.exe (Windows' own PowerShell library, present on every Windows 10 and 11).
+$automationAssembly = Get-ChildItem -LiteralPath (Join-Path $env:WINDIR 'Microsoft.NET\assembly\GAC_MSIL\System.Management.Automation') -Filter 'System.Management.Automation.dll' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+if (-not $automationAssembly) { throw 'System.Management.Automation.dll introuvable.' }
+$compilerArgs = @('/nologo', '/target:winexe', '/platform:anycpu', "/win32icon:$iconPath", "/reference:$formsAssembly", "/reference:$webAssembly", "/reference:$automationAssembly") + $resourceArgs + @("/out:$exe", $hostPath)
 if ($compilerIsDotnet) {
     $dotnet = Get-Command dotnet -ErrorAction Stop
     & $dotnet.Source $compiler @compilerArgs

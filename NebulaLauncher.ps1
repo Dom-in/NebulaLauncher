@@ -53,8 +53,6 @@ $translationRows = @'
 ["Réglages", "Settings", "Ajustes", "Настройки"],
 ["Paramètres", "Settings", "Configuración", "Параметры"],
 ["Langue du launcher", "Launcher language", "Idioma del launcher", "Язык лаунчера"],
-["Faire un don", "Donate", "Donar", "Поддержать"],
-["Don", "Donate", "Donar", "Донат"],
 ["Apparence du launcher", "Launcher appearance", "Apariencia del launcher", "Оформление лаунчера"],
 ["Choisir le moteur", "Choose engine", "Elegir motor", "Выбрать движок"],
 ["Plus tard", "Later", "Más tarde", "Позже"],
@@ -152,6 +150,15 @@ $translationRows = @'
 ["Météo", "Weather", "Clima", "Погода"],
 ["Mode du HUD F9 au lancement", "F9 HUD mode on launch", "Modo del HUD F9 al iniciar", "Режим HUD F9 при запуске"],
 ["Manette PlayStation — lecture", "PlayStation controller input", "Entrada del mando PlayStation", "Ввод контроллера PlayStation"],
+["Jouer sans ouvrir Nebula", "Play without opening Nebula", "Jugar sin abrir Nebula", "Играть, не открывая Nebula"],
+["Pose un seul .exe dans le dossier du jeu. Un double-clic prépare les shaders, puis lance le jeu en natif.", "Puts a single .exe in the game folder. Double-click it: it prepares the shaders, then starts the game in native mode.", "Pone un solo .exe en la carpeta del juego. Con doble clic prepara los shaders y abre el juego en modo nativo.", "Помещает один .exe в папку игры. Двойной щелчок готовит шейдеры и запускает игру в нативном режиме."],
+["« Nebula Engine.exe » est dans le dossier du jeu : double-clique dessus pour jouer en natif.", "“Nebula Engine.exe” is in the game folder: double-click it to play in native mode.", "«Nebula Engine.exe» está en la carpeta del juego: haz doble clic para jugar en modo nativo.", "«Nebula Engine.exe» в папке игры: двойной щелчок запускает нативный режим."],
+["Poser l'exe", "Add the .exe", "Poner el .exe", "Добавить .exe"],
+["Ouvrir le dossier", "Open the folder", "Abrir la carpeta", "Открыть папку"],
+["« Nebula Engine.exe » est dans le dossier du jeu. Double-clique dessus : il prépare les shaders la première fois, puis lance le jeu. Tes sauvegardes et tes réglages Nebula sont repris.", "“Nebula Engine.exe” is in the game folder. Double-click it: it prepares the shaders the first time, then starts the game. Your Nebula saves and settings are used.", "«Nebula Engine.exe» está en la carpeta del juego. Haz doble clic: la primera vez prepara los shaders y luego abre el juego. Usa tus partidas y ajustes de Nebula.", "«Nebula Engine.exe» в папке игры. Двойной щелчок: в первый раз готовятся шейдеры, затем запускается игра. Используются ваши сохранения и настройки Nebula."],
+["Impossible de poser l'exe dans le dossier du jeu : ", "Could not put the .exe in the game folder: ", "No se pudo poner el .exe en la carpeta del juego: ", "Не удалось поместить .exe в папку игры: "],
+["Agrandir", "Maximize", "Maximizar", "Развернуть"],
+["Agrandir (F11 : plein écran)", "Maximize (F11: full screen)", "Maximizar (F11: pantalla completa)", "Развернуть (F11: полный экран)"],
 ["Alertes de performance (F11)", "Performance alerts (F11)", "Alertas de rendimiento (F11)", "Оповещения о производительности (F11)"],
 ["Taille du HUD F9", "F9 HUD size", "Tamaño del HUD F9", "Размер HUD F9"],
 ["FICHIERS ACTIFS", "Active files", "Archivos activos", "Активные файлы"],
@@ -162,7 +169,6 @@ $translationRows = @'
 ["Perfs Zenix", "Zenix performance", "Rendimiento Zenix", "Производительность Zenix"],
 ["Réduire", "Minimize", "Minimizar", "Свернуть"],
 ["Fermer", "Close", "Cerrar", "Закрыть"],
-["Ouvrir le serveur Discord", "Open Discord server", "Abrir servidor de Discord", "Открыть сервер Discord"],
 ["Auto / Default", "Auto / Default", "Auto / Predeterminado", "Авто / По умолчанию"],
 ["Économie", "Economy", "Ahorro", "Экономия"],
 ["Performances", "Performance", "Rendimiento", "Производительность"],
@@ -263,7 +269,20 @@ $translationRows = @'
 ["Polaire • Givré", "Polar • Frost", "Polar • Helado", "Полярный • Иней"],
 ["Style actuel", "Current style", "Estilo actual", "Текущий стиль"],
 ["Appliquer le style", "Apply style", "Aplicar estilo", "Применить стиль"],
-["Le lien de don est indisponible.", "Donation link unavailable.", "Enlace de donación no disponible.", "Ссылка для пожертвований недоступна."]
+["Rejoindre le Discord", "Join our Discord", "Únete al Discord", "Наш Discord"],
+["Aide, nouveautés et entraide : ouvre le serveur Discord", "Help, news and community: opens the Discord server", "Ayuda, novedades y comunidad: abre el servidor de Discord", "Помощь, новости и общение: открывает сервер Discord"],
+["Choisis ton moteur de rendu", "Choose your renderer", "Elige tu motor de render", "Выберите рендер"],
+["Natif", "Native", "Nativo", "Нативный"],
+["Classique", "Classic", "Clásico", "Классический"],
+["Utiliser le natif", "Use native", "Usar el nativo", "Включить нативный"],
+["Utiliser le classique", "Use classic", "Usar el clásico", "Включить классический"],
+["Choisi", "Selected", "Elegido", "Выбран"],
+["Il faut Nebula Engine Beta 1.8 : clique sur « Mettre à jour » en haut de cette page.", "Needs Nebula Engine Beta 1.8: click « Update » at the top of this page.", "Necesita Nebula Engine Beta 1.8: pulsa « Actualizar » arriba en esta página.", "Нужен Nebula Engine Beta 1.8: нажмите « Обновить » вверху этой страницы."],
+["Déjà préparé sur ce PC.", "Already prepared on this PC.", "Ya preparado en este PC.", "Уже подготовлен на этом ПК."],
+["Première fois : environ 10 minutes, puis jusqu'à une demi-heure. 7,5 Go libres", "First time: about 10 minutes, then up to half an hour. 7.5 GB free", "Primera vez: unos 10 minutos y luego hasta media hora. 7,5 GB libres", "Первый раз: около 10 минут, затем до получаса. 7,5 ГБ свободно"],
+["Mettre à jour", "Update", "Actualizar", "Обновить"],
+["Tout est préparé une fois, puis le jeu charge deux gros fichiers au lieu de traduire des milliers de shaders pendant que tu joues.", "Everything is prepared once, then the game loads two big files instead of translating thousands of shaders while you play.", "Todo se prepara una vez; después el juego carga dos archivos grandes en vez de traducir miles de shaders mientras juegas.", "Всё готовится один раз, затем игра загружает два больших файла вместо перевода тысяч шейдеров во время игры."],
+["Traduit les shaders pendant le jeu. Démarre tout de suite, sans préparation. Le plus éprouvé.", "Translates shaders while you play. Starts right away, no preparation. The most proven.", "Traduce los shaders mientras juegas. Empieza al momento, sin preparación. El más probado.", "Переводит шейдеры во время игры. Запускается сразу, без подготовки. Самый проверенный."]
 ]
 '@ | ConvertFrom-Json
 foreach ($row in $translationRows) {
@@ -283,15 +302,6 @@ function Set-UiLanguage([string]$Language) {
     $notice = @{ fr='La langue sera appliquée au prochain démarrage de Nebula.'; en='The language will apply next time Nebula starts.'; es='El idioma se aplicará al reiniciar Nebula.'; ru='Язык изменится при следующем запуске Nebula.' }
     [void][System.Windows.MessageBox]::Show($notice[$Language],'Nebula Launcher','OK','Information')
 }
-$script:DonationUrl = 'https://paypal.me/zenixdi'
-function Open-NebulaDonation {
-    if ([string]::IsNullOrWhiteSpace($script:DonationUrl)) {
-        Message 'Le lien de don est indisponible.' 'Don' 'Information'; return
-    }
-    try { Start-Process $script:DonationUrl -ErrorAction Stop }
-    catch { Message 'Impossible d''ouvrir le lien de don.' 'Don' 'Warning' }
-}
-
 $script:Controls = @{}
 $script:ZenixPackageSha256 = '__ZENIX_PACKAGE_SHA256__'
 $script:ZenixAsiSha256 = '__ZENIX_ASI_SHA256__'
@@ -706,7 +716,7 @@ function Read-VodkaConfig {
     if ([string]::IsNullOrWhiteSpace($dataDir)) { $dataDir = Join-Path $script:AppDataPath 'game-data'; $script:Config.paths | Add-Member -NotePropertyName dataDir -NotePropertyValue $dataDir -Force }
     if ([string]::IsNullOrWhiteSpace([string]$script:Config.paths.cacheDir)) { $script:Config.paths | Add-Member -NotePropertyName cacheDir -NotePropertyValue (Join-Path $script:AppDataPath 'cache') -Force }
     if ([string]::IsNullOrWhiteSpace([string]$script:Config.paths.bindings)) { $script:Config.paths | Add-Member -NotePropertyName bindings -NotePropertyValue (Join-Path $dataDir 'bindings.ini') -Force }
-    $launchDefaults = [ordered]@{ fpsCounter=$true; mfgMultiplier='auto'; nrLook='nvidia'; weatherMode='fix'; anisotropy='auto'; console='series-s'; resolution='default'; subrenderWorkers=5; asyncCompute=$false; lazyPipelines=$false; shaderPrepMode='balanced'; vsync=$false; allowTearing=$true; perfOverlay=$true; perfOverlayMode='medium'; autoMinimize=$true; ultrawide=$false; weatherFix=$false; skipIntro=$false; useMfgUnlocker=$false; dlssPreset='default'; rt='hardware'; gamePriority='normal'; mipBias='default'; vramReserveMb=0; dsInput='auto'; recordPriority=$false; textureAtCache=$false; adaptiveMipLimits=$false; dstoragePriorityMatch=$false; instanceListGuard=$false; reflectionStripeFix=$false; gpuTimes=$false; parachuteGuard=$false; gpuCrashDiagnostics=$false; batchDetile=$false; scopedBarriers=$false; rainFix=$false; heapDirect=$false; framePacing=$false }
+    $launchDefaults = [ordered]@{ fpsCounter=$true; mfgMultiplier='auto'; nrLook='nvidia'; weatherMode='fix'; anisotropy='auto'; console='series-s'; resolution='default'; subrenderWorkers=5; asyncCompute=$false; lazyPipelines=$false; shaderPrepMode='balanced'; vsync=$false; allowTearing=$true; perfOverlay=$true; perfOverlayMode='medium'; autoMinimize=$true; ultrawide=$false; weatherFix=$false; skipIntro=$false; useMfgUnlocker=$false; dlssPreset='default'; rt='hardware'; engineRender='classic'; gamePriority='normal'; mipBias='default'; vramReserveMb=0; dsInput='auto'; recordPriority=$false; textureAtCache=$false; adaptiveMipLimits=$false; dstoragePriorityMatch=$false; instanceListGuard=$false; reflectionStripeFix=$false; gpuTimes=$false; parachuteGuard=$false; gpuCrashDiagnostics=$false; batchDetile=$false; scopedBarriers=$false; rainFix=$false; heapDirect=$false; framePacing=$false }
     foreach ($entry in $launchDefaults.GetEnumerator()) { if ($null -eq $script:Config.launch.PSObject.Properties[$entry.Key]) { $script:Config.launch | Add-Member -NotePropertyName $entry.Key -NotePropertyValue $entry.Value -Force } }
     if ([string]$script:Config.launch.dlssPreset -match '^[a-z]$') { $script:Config.launch.dlssPreset = ([string]$script:Config.launch.dlssPreset).ToUpperInvariant() }
 
@@ -822,16 +832,16 @@ function Install-NebulaRuntime {
 
 $script:MainEngineName = 'Nebula Engine Beta'
 # The published files, newest first, then 1.6 as it was kept on the PC it was made on.
-$script:MainEngineSha256 = @('B5E183CCB8464AD5032122DAA4F764005FCBEED386E035A13481F93A88EE6839','81AF61EE80D43798DD71E540EB0EBEAF0E0C36CFEB88FEB4B1CFBC1E0FE854F2','B34C854436EF6C2704803A214B2587AB05BC8B6ED0FAC2EF4A004B9D8B4A3775')
+$script:MainEngineSha256 = @('7BF80FA8B26AED747DE53B834D39E600C574E2CC0083E78A8EE581520E033A9F','B5E183CCB8464AD5032122DAA4F764005FCBEED386E035A13481F93A88EE6839','81AF61EE80D43798DD71E540EB0EBEAF0E0C36CFEB88FEB4B1CFBC1E0FE854F2','B34C854436EF6C2704803A214B2587AB05BC8B6ED0FAC2EF4A004B9D8B4A3775')
 # What the « Installer le moteur » button gets: Nebula's own build with its licences and source changes, and the
-# shader files of Tequila 0.6.0 (the engine it is made from) at their author's. Both are pinned by SHA-256.
+# shader files of Tequila 0.8.1 (the engine it is made from) at their author's. Both are pinned by SHA-256.
 $script:EnginePackage = [pscustomobject]@{
-    Version='1.7.1'; Folder='nebula-engine-1.7.1'
-    Url='https://github.com/nebulabeta/NebulaLauncher/releases/download/moteur-1.7.1/NebulaEngineBeta-1.7.1.zip'
-    Sha='88404F48B5E0DF941E36328CBA270289DE921A1F7CED78D84B387B324612AF69'
-    BaseUrl='https://github.com/recompdev/tequila/releases/download/v0.6.0/tequila-win64.zip'
-    BaseSha='08CF558593C71AF8E68F7EAAB64605A9005C1AC2500D3B6293F83D277940FEA6'
-    Card='{"name":"Nebula Engine Beta","version":"1.7.1","private":true,"note":"Version Beta, installée par Nebula.","sha256":"B5E183CCB8464AD5032122DAA4F764005FCBEED386E035A13481F93A88EE6839","env":[{"name":"LARP_RT_COMPACT_PREBUILT","value":"0","rtx":[20,30,40]},{"name":"LARP_PRELUDE_UPLOADS","value":"0"}]}'
+    Version='1.8.0'; Folder='nebula-engine-1.8.0'
+    Url='https://github.com/nebulabeta/NebulaLauncher/releases/download/moteur-1.8.0/NebulaEngineBeta-1.8.0.zip'
+    Sha='00B5533A2172EDD2F2592A1F7450AA8E6B0DED923298F1FFC9459FEC16B4D969'
+    BaseUrl='https://github.com/recompdev/tequila/releases/download/v0.8.1/tequila-win64.zip'
+    BaseSha='402421577603B721CE4E5A10E9F198088F7848BDD01B7F2A6C56E83843F5DB10'
+    Card='{"name":"Nebula Engine Beta","version":"1.8.0","private":true,"note":"Version Beta, installée par Nebula.","sha256":"7BF80FA8B26AED747DE53B834D39E600C574E2CC0083E78A8EE581520E033A9F","env":[{"name":"LARP_RT_COMPACT_PREBUILT","value":"0","rtx":[20,30,40]},{"name":"LARP_PRELUDE_UPLOADS","value":"0"}]}'
 }
 # Complete engine folders in the usual places (three levels deep, a few seconds at most).
 function Find-EngineOnPc {
@@ -880,6 +890,7 @@ function Use-EngineFile([string]$Exe) {
     $script:ModsRoot = Join-Path $script:CoreRoot 'mods'
     $script:VodkaVersion = Get-VodkaVersion
     Write-NebulaLog ('Moteur choisi par le joueur : ' + $script:CorePath)
+    try { [void](Update-DirectCopy) } catch { Write-NebulaLog ('Exe du jeu non mis à jour : ' + $_.Exception.Message) }
     Set-Page 'home'
     try { Initialize-LauncherState } catch { Write-NebulaLog ('État du launcher non affiché : ' + $_.Exception.Message) }
     return $true
@@ -928,18 +939,26 @@ $script:EngineInstallWork = {
             if ((Get-FileHash -LiteralPath $fresh -Algorithm SHA256).Hash -ne $new.sha256) { throw 'le nouveau moteur n''est pas celui attendu' }
             $keep = Join-Path $UpdateOwn ('precedent-' + ([string]$about.version -replace '[^0-9A-Za-z.]','')); [void][IO.Directory]::CreateDirectory($keep)
             foreach ($f in 'vodka.exe','engine.json') { [IO.File]::Copy((Join-Path $UpdateOwn $f),(Join-Path $keep $f),$true) }
+            # Shader files that changed with this version (few: the package carries only those).
+            $freshShaders = Join-Path $own 'shader-replace'; $ownShaders = Join-Path $UpdateOwn 'shader-replace'; $keepShaders = Join-Path $keep 'shader-replace'; $shaderNames = @()
+            if ([IO.Directory]::Exists($freshShaders) -and [IO.Directory]::Exists($ownShaders)) { $shaderNames = @([IO.Directory]::GetFiles($freshShaders) | ForEach-Object { [IO.Path]::GetFileName($_) }) }
+            if ($shaderNames.Count -gt 0) { [void][IO.Directory]::CreateDirectory($keepShaders); foreach ($f in $shaderNames) { if ([IO.File]::Exists((Join-Path $ownShaders $f))) { [IO.File]::Copy((Join-Path $ownShaders $f),(Join-Path $keepShaders $f),$true) } } }
             foreach ($f in 'version','sha256','note') { $about | Add-Member -NotePropertyName $f -NotePropertyValue $new.$f -Force }
             # The new version's switches, then those only this PC had.
             $names = @($new.env | ForEach-Object { $_.name })
             $about | Add-Member -NotePropertyName env -NotePropertyValue @(@($new.env) + @($about.env | Where-Object { $null -ne $_ -and $names -notcontains $_.name })) -Force
             try {
+                foreach ($f in $shaderNames) { [IO.File]::Copy((Join-Path $freshShaders $f),(Join-Path $ownShaders $f),$true) }
                 foreach ($folder in $UpdateOwn,([IO.Path]::GetDirectoryName($UpdateCore))) {
                     $exe = Join-Path $folder 'vodka.exe'; [IO.File]::Copy($fresh,($exe + '.next'),$true); [IO.File]::Replace(($exe + '.next'),$exe,[NullString]::Value)
                     foreach ($f in 'LICENSE','ATTRIBUTION.md','CHANGELOG.md','SOURCE.md') { [IO.File]::Copy((Join-Path $own $f),(Join-Path $folder $f),$true) }
+                    $terms = Join-Path $own 'licenses\D3D12-LICENSE.txt'
+                    if ([IO.File]::Exists($terms)) { [void][IO.Directory]::CreateDirectory((Join-Path $folder 'licenses')); [IO.File]::Copy($terms,(Join-Path $folder 'licenses\D3D12-LICENSE.txt'),$true) }
                 }
                 [IO.File]::WriteAllText((Join-Path $UpdateOwn 'engine.json'),($about | ConvertTo-Json -Depth 6),(New-Object Text.UTF8Encoding $false))
             } catch {
                 foreach ($exe in (Join-Path $UpdateOwn 'vodka.exe'),$UpdateCore) { try { [IO.File]::Copy((Join-Path $keep 'vodka.exe'),$exe,$true) } catch { } }
+                foreach ($f in $shaderNames) { try { if ([IO.File]::Exists((Join-Path $keepShaders $f))) { [IO.File]::Copy((Join-Path $keepShaders $f),(Join-Path $ownShaders $f),$true) } } catch { } }
                 throw
             }
             [IO.Directory]::Delete($part,$true); $State.Exe = $UpdateCore; return
@@ -1046,7 +1065,7 @@ function New-EngineMissingCard {
         [System.Windows.Controls.DockPanel]::SetDock($row,'Right'); [void]$dock.Children.Add($row)
     }
     [void]$words.Children.Add((Txt $(if ($busy) { $(if ($script:EngineJobUpdates) { 'Mise à jour de Nebula Engine Beta' } else { 'Installation de Nebula Engine Beta' }) } elseif ($script:EngineInstallError) { $(if ($newer) { 'Le moteur n''a pas pu être mis à jour.' } else { 'Le moteur n''a pas pu être installé.' }) } elseif ($newer) { 'Nebula Engine Beta ' + $script:EnginePackage.Version + ' est disponible.' } else { 'Installe le moteur pour jouer.' }) 17 '#FFFFFF' 'SemiBold'))
-    $say=$(if ($busy) { 'Préparation...' } elseif ($script:EngineInstallError) { 'Rien n''a été changé. Vérifie ta connexion, puis réessaie. Détail : ' + $script:EngineInstallError } elseif ($newer) { 'Textures plus rapides, corrections et nouvelles limites de FPS. Tes mods, tes réglages et tes shaders sont gardés.' } else { 'Nebula Engine Beta n''est pas encore sur ce PC. Nebula télécharge tout, vérifie chaque fichier et le range. Le jeu n''est pas fourni.' })
+    $say=$(if ($busy) { 'Préparation...' } elseif ($script:EngineInstallError) { 'Rien n''a été changé. Vérifie ta connexion, puis réessaie. Détail : ' + $script:EngineInstallError } elseif ($newer) { 'Le rendu natif arrive, avec un seul .exe à poser dans le dossier du jeu si tu veux. Tes mods, tes réglages et tes shaders sont gardés.' } else { 'Nebula Engine Beta n''est pas encore sur ce PC. Nebula télécharge tout, vérifie chaque fichier et le range. Le jeu n''est pas fourni.' })
     $line=Txt $say 13 '#D8E0E9'; $line.TextWrapping='Wrap'; $line.Margin=[System.Windows.Thickness]::new(0,4,0,0); [void]$words.Children.Add($line)
     if ($busy) {
         $bar=New-Object System.Windows.Controls.ProgressBar; $bar.Height=6; $bar.Maximum=100; $bar.BorderThickness=[System.Windows.Thickness]::new(0); $bar.Margin=[System.Windows.Thickness]::new(0,10,0,2)
@@ -1626,7 +1645,7 @@ $script:VodkaComponents = @(
     [pscustomobject]@{ Id='DLSS'; Label='NVIDIA DLSS 310.9.16 (upscaler)'; Path='dlss\nvngx_dlss.dll'; Sha='D00B5B0AB29C3CA101B70C3A5ECB3A01B7EF33766A3383A28A18623083E6123E'; For='rtx'; Use='Upscaler DLSS et DLAA.' }
     [pscustomobject]@{ Id='DLSSRR'; Label='NVIDIA DLSS Ray Reconstruction'; Path='dlss\nvngx_dlssd.dll'; Sha='B49435AE346F227FEAFE7BBE937D88277EA0EE7323975EC06488F377FDB46CEE'; For='rtx'; Use='Débruitage IA des reflets et éclairages en ray tracing.' }
     [pscustomobject]@{ Id='Streamline'; Label='NVIDIA Streamline + DLSS Frame Generation + Reflex'; Path='streamline\sl.interposer.dll'; Sha='B1D7395AEBD7B9722841D64DCF7433680020B6A8E421F851C16D5BA0C2182EDF'; For='rtx'; Use='Frame Generation DLSS et Reflex.' }
-    [pscustomobject]@{ Id='MFG'; Label='MFG-Unlocker'; Path='mfg\MFGUnlocker.dll'; Sha='AE31D1D40AD47C017E7A61C94B40EE828475EBC544BF4A84711C70B7FA46DB7C'; For='rtx'; Use='Frame Generation 3×/4× sur RTX 20/30/40.' }
+    [pscustomobject]@{ Id='MFG'; Label='MFG-Unlocker'; Path='mfg\MFGUnlocker.dll'; Sha='B61D7F8441A369B2B2C795B73ED4A17D2CA379ED26AB48F45BD31C50A442089A'; For='rtx'; Use='Frame Generation 3×/4× sur RTX 20/30/40.' }
     [pscustomobject]@{ Id='DLSSINT8'; Label='DLSS INT8 Accelerator'; Path='dlss-int8\dlssg_sm86.dll'; Sha='898190FE1521027CD6B3A2A881A2558A993BE7DBF9C94EC90C6128E36F634A56'; For='rtx2030'; Use='Accélère DLSS sur RTX 20 et 30.' }
     [pscustomobject]@{ Id='FSR'; Label='AMD FidelityFX FSR'; Path='fsr\amd_fidelityfx_upscaler_dx12.dll'; Sha='AAD4FCCCCB29084A655F9A4F9F613BD22C8C03FB4A0F8840148CC6543B4CCACE'; For='all'; Use='Upscaler et Frame Generation AMD (toutes cartes).' }
     [pscustomobject]@{ Id='XeSS'; Label='Intel XeSS'; Path='xess\libxess.dll'; Sha='251659DD84A3E84DE67C886A4186E01F3ECA49B00641906FE38BB6B807E5D5B7'; For='all'; Use='Upscaler et Frame Generation Intel (toutes cartes).' }
@@ -1979,6 +1998,21 @@ function Add-CareEnvironment($Environment,[string]$LogName) {
 }
 
 # Once the game Nebula started has ended, its window comes back with the review of that game.
+$script:FullScreen = $false
+# 'work': all of the screen but the taskbar; 'full': all of it; 'normal': the window as it was. (A window without Windows' own frame covers the taskbar
+# when it is maximized, so its size is held to the screen's work area for 'work'.)
+function Set-WindowSize([string]$Size) {
+    $w = $script:Window; $script:FullScreen = ($Size -eq 'full')
+    if ($w.WindowState -eq 'Maximized') { $w.WindowState = 'Normal' }
+    $w.MaxWidth = [double]::PositiveInfinity; $w.MaxHeight = [double]::PositiveInfinity
+    if ($Size -eq 'normal') { return }
+    if ($Size -eq 'work') {
+        $area = [System.Windows.Forms.Screen]::FromHandle([System.Windows.Interop.WindowInteropHelper]::new($w).Handle).WorkingArea
+        $dpi = [System.Windows.Media.VisualTreeHelper]::GetDpi($w)
+        $w.MaxWidth = [math]::Max($w.MinWidth,$area.Width / $dpi.DpiScaleX); $w.MaxHeight = [math]::Max($w.MinHeight,$area.Height / $dpi.DpiScaleY)
+    }
+    $w.WindowState = 'Maximized'
+}
 function Start-CareWatch($Process) {
     if ($null -ne $script:CareTimer) { $script:CareTimer.Stop() }
     $script:CareProcess = $Process
@@ -1989,7 +2023,7 @@ function Start-CareWatch($Process) {
             if ((Get-GameProcess).Count -gt 0) { return }
             $script:CareTimer.Stop(); $script:CareProcess = $null
             try { Set-NebulaCardUse $false } catch { }
-            if ([string]$script:Window.WindowState -eq 'Minimized') { $script:Window.WindowState = 'Normal' }
+            if ([string]$script:Window.WindowState -eq 'Minimized') { [System.Windows.SystemCommands]::RestoreWindow($script:Window) }
             Set-Page 'home'
         } catch { $script:CareTimer.Stop(); Write-NebulaLog ('Bilan de la partie impossible : ' + $_.Exception.Message) }
     })
@@ -4040,6 +4074,156 @@ function Start-UpdateWatch {
     $script:UpdateTimer.Start()
 }
 
+# --- Natif ou classique -----------------------------------------------------------------------------------------
+# Native: the engine makes a Windows version of the player's own game once (render.pack and render.pipelines in the
+# « native » folder beside the engine), then loads those. It starts the classic version by itself when it cannot.
+function Test-NativeEngine { return (Test-EngineFeature 'native: classic chosen by the player') }
+function Test-NativeChosen { return ([string]$script:Config.launch.engineRender -eq 'native' -and (Test-NativeEngine)) }
+function Get-NativeState {
+    $folder = Join-Path $script:CoreRoot 'native'; $free = -1.0
+    try { $free = [math]::Round((New-Object IO.DriveInfo ([IO.Path]::GetPathRoot([IO.Path]::GetFullPath($script:CoreRoot)))).AvailableFreeSpace / 1GB,1) } catch { }
+    return [pscustomobject]@{ Folder=$folder; Made=(Test-Path -LiteralPath (Join-Path $folder 'render.pack') -PathType Leaf); FreeGb=$free; NeedGb=7.5 }
+}
+function Set-EngineRender([string]$Choice) {
+    if ((Get-GameProcess).Count -gt 0) { Message 'Ferme le jeu avant de changer de moteur de rendu.' 'Moteur de rendu' 'Warning'; return }
+    if ($Choice -eq 'native') {
+        $state = Get-NativeState
+        if (-not $state.Made) {
+            if ($state.FreeGb -ge 0 -and $state.FreeGb -lt $state.NeedGb) { Message ('Le natif demande 7,5 Go libres pour se préparer. Il reste ' + ([string]$state.FreeGb).Replace('.',',') + ' Go sur ce disque.') 'Natif' 'Warning'; return }
+            $text = 'La première fois, Nebula Engine prépare ton jeu avant de le lancer :' + [Environment]::NewLine + '• environ 10 minutes pour les shaders, plus sur un petit processeur;' + [Environment]::NewLine + '• puis de quelques minutes à une demi-heure pour les pipelines. Le bouton « Jouer maintenant » les laisse pour plus tard.' + [Environment]::NewLine + [Environment]::NewLine + 'Il faut 7,5 Go libres pendant la préparation. Ensuite, environ 1,5 Go reste utilisé, et jusqu''à 3 Go dans le cache.' + [Environment]::NewLine + 'Le dossier du jeu n''est pas modifié. Tes sauvegardes et tes réglages sont les mêmes. Si le natif ne peut pas démarrer, le classique prend sa place.' + [Environment]::NewLine + [Environment]::NewLine + 'Choisir le natif ?'
+            if ([System.Windows.MessageBox]::Show($script:Window,$text,'Natif','YesNo','Question') -ne [System.Windows.MessageBoxResult]::Yes) { return }
+        }
+    }
+    $script:Config.launch | Add-Member -NotePropertyName engineRender -NotePropertyValue $Choice -Force
+    Save-Json $script:ConfigPath $script:Config
+    Write-NebulaLog ('Moteur de rendu choisi : ' + $Choice)
+    Set-Page 'home'
+}
+# What the engine takes from its command line in the classic version, and from variables in the native one.
+function Add-NativeEnvironment($Environment,[string]$Stamp) {
+    if (-not (Test-NativeEngine)) { return }
+    $native = Test-NativeChosen
+    $Environment['LARP_ENGINE'] = $(if ($native) { 'native' } else { 'classic' })
+    if (-not $native) { return }
+    $launch = $script:Config.launch
+    $Environment['LARP_CONSOLE'] = [string]$launch.console
+    $Environment['LARP_LOG_FILE'] = Join-Path $script:LogPath ('vodka-' + $Stamp + '.log')
+    if ($launch.skipIntro) { $Environment['LARP_SKIP_INTRO'] = 'on' }
+}
+# « Nebula Engine.exe » beside the game: the engine as one program, started by a double click. It reads direct.ini, so it has the same saves,
+# settings, mods and prepared shaders as a start from here.
+$script:DirectName = 'Nebula Engine.exe'
+function Get-DirectPath { return (Join-Path ([string]$script:Config.paths.gameDir) $script:DirectName) }
+function Test-DirectEngine { return (Test-EngineFeature 'NEBULA_DIRECT') }
+function Save-DirectStart($Environment) {
+    if (-not (Test-DirectEngine)) { return }
+    $lines = New-Object 'System.Collections.Generic.List[string]'
+    [void]$lines.Add('# Écrit par Nebula à chaque lancement, pour « ' + $script:DirectName + ' » dans le dossier du jeu.')
+    $values = [ordered]@{}
+    foreach ($key in $Environment.Keys) { $values[$key] = $Environment[$key] }
+    $launch = $script:Config.launch
+    $values['NEBULA_HOME'] = $script:CoreRoot
+    $values['LARP_CONSOLE'] = [string]$launch.console
+    if ($null -eq $values['LARP_MODS_DIR']) { $values['LARP_MODS_DIR'] = $script:ModsRoot }
+    if ($launch.streamBudget -as [long]) { $values['LARP_STREAM_BUDGET_MB'] = [string][long]$launch.streamBudget }
+    $reserve = [int]$launch.vramReserveMb
+    if ($launch.cardBudget -as [long]) { $values['LARP_CARD_BUDGET_MB'] = [string][long]$launch.cardBudget }
+    elseif ($reserve -gt 0 -and [int]$script:HardwareProfile.VramGb -gt 0) { $values['LARP_CARD_BUDGET_MB'] = [string]([int]$script:HardwareProfile.VramGb * 1024 - $reserve) }
+    foreach ($key in $values.Keys) {
+        # (These belong to one start.)
+        if ($key -in @('LARP_ENGINE','LARP_LOG_FILE') -or $key -notmatch '^(LARP|NEBULA)_') { continue }
+        $value = [string]$values[$key]; if ($value -ne '' -and $value -notmatch '[\r\n]') { [void]$lines.Add($key + '=' + $value) }
+    }
+    $file = Join-Path $script:AppDataPath 'direct.ini'
+    [System.IO.File]::WriteAllLines($file + '.new',$lines,$script:Utf8NoBom)
+    Move-Item -LiteralPath ($file + '.new') -Destination $file -Force -ErrorAction Stop
+}
+# The copy beside the game follows the engine: an older one would make the shaders again on every change of side.
+function Update-DirectCopy([switch]$Create) {
+    $to = Get-DirectPath
+    if (-not (Test-DirectEngine) -or (-not $Create -and -not (Test-Path -LiteralPath $to -PathType Leaf))) { return $false }
+    $want = (Get-FileHash -LiteralPath $script:CorePath -Algorithm SHA256 -ErrorAction Stop).Hash
+    if ((Test-Path -LiteralPath $to -PathType Leaf) -and (Get-FileHash -LiteralPath $to -Algorithm SHA256 -ErrorAction Stop).Hash -eq $want) { return $true }
+    $next = $to + '.new'
+    try {
+        Copy-Item -LiteralPath $script:CorePath -Destination $next -Force -ErrorAction Stop
+        if ((Get-FileHash -LiteralPath $next -Algorithm SHA256 -ErrorAction Stop).Hash -ne $want) { throw 'copie incomplète' }
+        Move-Item -LiteralPath $next -Destination $to -Force -ErrorAction Stop
+    } finally { if (Test-Path -LiteralPath $next) { Remove-Item -LiteralPath $next -Force -ErrorAction SilentlyContinue } }
+    Write-NebulaLog ('Exe du jeu posé dans le dossier du jeu : ' + $want.Substring(0,12))
+    return $true
+}
+function Install-DirectStart {
+    if ((Get-GameProcess).Count -gt 0) { Message 'Ferme le jeu avant.' 'Moteur' 'Warning'; return }
+    try {
+        $known = @{}
+        # What a start from here left keeps standing; without one, the folders are enough.
+        $file = Join-Path $script:AppDataPath 'direct.ini'
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+            $shared = (Get-VodkaSharedEnvironment).Environment
+            foreach ($key in $shared.Keys) { $known[$key] = $shared[$key] }
+            $known['LARP_MNK_BINDINGS'] = [string]$script:Config.paths.bindings
+            if ($script:UiLanguage -ne 'fr') { $known['NEBULA_LANG'] = 'en' }
+            Save-DirectStart $known
+        }
+        [void](Update-DirectCopy -Create)
+        Message ((Get-UiTranslation '« Nebula Engine.exe » est dans le dossier du jeu. Double-clique dessus : il prépare les shaders la première fois, puis lance le jeu. Tes sauvegardes et tes réglages Nebula sont repris.') + [Environment]::NewLine + [Environment]::NewLine + (Get-DirectPath)) 'Moteur'
+        Set-Page 'home'
+    } catch { Write-NebulaLog ('Exe du jeu non posé : ' + $_.Exception.Message); Message ((Get-UiTranslation 'Impossible de poser l''exe dans le dossier du jeu : ') + $_.Exception.Message) 'Moteur' 'Error' }
+}
+# Why the last start asked for native and got classic, in the player's words. Empty when it did not happen.
+function Get-NativeRefusal {
+    if (-not (Test-NativeChosen) -or [string]::IsNullOrWhiteSpace([string]$script:LogPath)) { return '' }
+    $log = Get-ChildItem -LiteralPath $script:LogPath -Filter 'vodka-*.stdout.log' -File -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
+    if ($null -eq $log) { return '' }
+    $fs = [IO.FileStream]::new($log.FullName,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
+    try { $buffer = New-Object byte[] 131072; $n = $fs.Read($buffer,0,$buffer.Length); $text = [Text.Encoding]::UTF8.GetString($buffer,0,$n) } finally { $fs.Dispose() }
+    $line = [regex]::Match($text,'native: not used: ([^\r\n]+)')
+    if (-not $line.Success) { return '' }
+    $why = $line.Groups[1].Value.Trim()
+    if ($why -match 'another version of the game') { return 'cette version du jeu n''est pas celle que le natif connaît (1.0.2.1).' }
+    if ($why -match 'free on the disk') { return 'il manque de la place sur le disque.' }
+    if ($why -match 'graphics card') { return 'la carte graphique ou son pilote ne permet pas le natif. Détail : ' + $why }
+    return $why
+}
+function New-RenderCard {
+    $state = Get-NativeState; $ready = Test-NativeEngine; $native = Test-NativeChosen; $refusal = ''
+    try { $refusal = Get-NativeRefusal } catch { Write-NebulaLog ('Journal du natif illisible : ' + $_.Exception.Message) }
+    $panel=New-Object System.Windows.Controls.StackPanel; $panel.Margin=[System.Windows.Thickness]::new(0,8,0,18)
+    [void]$panel.Children.Add((Txt-Display (Get-UiTranslation 'Choisis ton moteur de rendu') 28))
+    if ($refusal) { $r=Txt ('Au dernier lancement, le natif n''a pas démarré et le classique a pris sa place : ' + $refusal) 13 '#FFD18D'; $r.TextWrapping='Wrap'; $r.Margin=[System.Windows.Thickness]::new(0,6,0,0); [void]$panel.Children.Add($r) }
+    $grid=New-Object System.Windows.Controls.Primitives.UniformGrid; $grid.Columns=2; $grid.Margin=[System.Windows.Thickness]::new(0,14,-14,0)
+    $nativeState=$(if (-not $ready) { 'Il faut Nebula Engine Beta 1.8 : clique sur « Mettre à jour » en haut de cette page.' } elseif ($state.Made) { 'Déjà préparé sur ce PC.' } else { (Get-UiTranslation 'Première fois : environ 10 minutes, puis jusqu''à une demi-heure. 7,5 Go libres') + $(if ($state.FreeGb -ge 0) { ' (' + ([string]$state.FreeGb).Replace('.',$(if ($script:UiLanguage -eq 'en') { '.' } else { ',' })) + $(if ($script:UiLanguage -eq 'fr') { ' Go' } else { ' GB' }) + ')' }) + '.' })
+    foreach ($c in @(
+        @('native','Natif','E945','#A98CFF','Tout est préparé une fois, puis le jeu charge deux gros fichiers au lieu de traduire des milliers de shaders pendant que tu joues.',$nativeState,'Utiliser le natif'),
+        @('classic','Classique','E7FC','#D9D6CF','Traduit les shaders pendant le jeu. Démarre tout de suite, sans préparation. Le plus éprouvé.','','Utiliser le classique')
+    )) {
+        $on=($c[0] -eq 'native') -eq $native
+        $card=New-Object System.Windows.Controls.Border; $card.CornerRadius=[System.Windows.CornerRadius]::new(16); $card.Margin=[System.Windows.Thickness]::new(0,0,14,0); $card.Padding=[System.Windows.Thickness]::new(18,18,18,14)
+        $card.Background=New-CardFill $c[3] $(if ($on) { 110 } else { 50 }) $(if ($on) { 30 } else { 12 })
+        $card.BorderThickness=[System.Windows.Thickness]::new(1.5); $card.BorderBrush=$(if ($on) { [System.Windows.Media.SolidColorBrush]::new((Get-UiColor $c[3])) } else { [System.Windows.Media.Brushes]::Transparent })
+        $dock=New-Object System.Windows.Controls.DockPanel; $words=New-Object System.Windows.Controls.StackPanel
+        $row=New-Object System.Windows.Controls.StackPanel; $row.Orientation='Horizontal'; $tile=New-IconTile $c[2] $c[3] 36; $tile.Margin=[System.Windows.Thickness]::new(0,0,11,0); [void]$row.Children.Add($tile)
+        $name=Txt (Get-UiTranslation $c[1]) 17 '#FFFFFF' 'Bold'; $name.VerticalAlignment='Center'; [void]$row.Children.Add($name); [void]$words.Children.Add($row)
+        foreach ($t in @($c[4],$c[5])) { if ($t) { $d=Txt (Get-UiTranslation $t) 13 $(if ($t -eq $c[4]) { '#D3CCE4' } else { '#A0ADBF' }); $d.TextWrapping='Wrap'; $d.Margin=[System.Windows.Thickness]::new(0,8,0,0); [void]$words.Children.Add($d) } }
+        if ($on) { $foot=Txt ('✓  ' + (Get-UiTranslation 'Choisi')) 14 '#FFFFFF' 'SemiBold'; $foot.Margin=[System.Windows.Thickness]::new(0,16,0,10) }
+        else { $foot=$(if ($c[0] -eq 'native') { Button (Get-UiTranslation $c[6]) { Set-EngineRender 'native' } $true } else { Button (Get-UiTranslation $c[6]) { Set-EngineRender 'classic' } }); $foot.IsEnabled=($ready -or $c[0] -eq 'classic') }
+        [System.Windows.Controls.DockPanel]::SetDock($foot,'Bottom'); [void]$dock.Children.Add($foot); [void]$dock.Children.Add($words)
+        $card.Child=$dock; [void]$grid.Children.Add($card)
+    }
+    [void]$panel.Children.Add($grid)
+    if (Test-DirectEngine) {
+        $there = Test-Path -LiteralPath (Get-DirectPath) -PathType Leaf
+        $bar=New-Object System.Windows.Controls.Border; $bar.CornerRadius=[System.Windows.CornerRadius]::new(16); $bar.Margin=[System.Windows.Thickness]::new(0,14,0,0); $bar.Padding=[System.Windows.Thickness]::new(18,14,18,14); $bar.Background=New-CardFill '#A98CFF' 40 12
+        $line=New-Object System.Windows.Controls.DockPanel; $words=New-Object System.Windows.Controls.StackPanel; $words.VerticalAlignment='Center'; $words.Margin=[System.Windows.Thickness]::new(0,0,16,0)
+        [void]$words.Children.Add((Txt (Get-UiTranslation 'Jouer sans ouvrir Nebula') 15 '#FFFFFF' 'Bold'))
+        $say=Txt (Get-UiTranslation $(if ($there) { '« Nebula Engine.exe » est dans le dossier du jeu : double-clique dessus pour jouer en natif.' } else { 'Pose un seul .exe dans le dossier du jeu. Un double-clic prépare les shaders, puis lance le jeu en natif.' })) 13 '#D3CCE4'; $say.TextWrapping='Wrap'; $say.Margin=[System.Windows.Thickness]::new(0,4,0,0); [void]$words.Children.Add($say)
+        $go=$(if ($there) { Button (Get-UiTranslation 'Ouvrir le dossier') { Start-Process explorer.exe -ArgumentList ('/select,"' + (Get-DirectPath) + '"') } } else { Button (Get-UiTranslation 'Poser l''exe') { Install-DirectStart } })
+        $go.VerticalAlignment='Center'; [System.Windows.Controls.DockPanel]::SetDock($go,'Right'); [void]$line.Children.Add($go); [void]$line.Children.Add($words); $bar.Child=$line; [void]$panel.Children.Add($bar)
+    }
+    return $panel
+}
+
 function Page-Home {
     $session = $null; try { $session = Get-LastSessionReport } catch { Write-NebulaLog ('Analyse de session impossible : ' + $_.Exception.Message) }
     $script:HeroHost.Height=$(if ($null -ne $session) { 640 } else { 560 }); $script:HeroHost.ClipToBounds=$true
@@ -4077,6 +4261,7 @@ function Page-Home {
         Add-Tilt3D $cb 3
         [void]$choices.Children.Add($cb)
     }
+    if (Test-EnginePresent) { [void]$script:Stack.Children.Add((New-RenderCard)) }
     [void]$sv.Children.Add($choices); $simple.Child=$sv; [void]$script:Stack.Children.Add($simple)
     $upscaler=Get-ComboValue $script:Controls['upscaler']; if([string]::IsNullOrWhiteSpace($upscaler)){$upscaler='Default'}
     $mode=Get-ComboValue $script:Controls['upscaler_mode']; if([string]::IsNullOrWhiteSpace($mode)){$mode='Default'}
@@ -5052,7 +5237,7 @@ function Page-Graphics {
     [void]$a.Children.Add((ComboRow 'subrenderWorkers' 'Workers de rendu' ('Profil auto : ' + [string]$script:HardwareProfile.Workers + ' workers pour ' + [string]$script:HardwareProfile.CpuName + '.') @(@('Auto (Nebula Engine selon le processeur)','0'),@('5','5'),@('6','6'),@('7','7'),@('8','8'))))
     [void]$a.Children.Add((ComboRow 'shaderPrepMode' 'Préparation shaders / pipelines' 'Équilibré prépare les pipelines déjà utilisés; Complet en prépare davantage avant de jouer (moins de saccades de première visite); Rapide compile en jeu. Le cache n''est jamais vidé.' @(@('Équilibré — conseillé','balanced'),@('Complet — plus long','full'),@('Rapide — compilation en jeu','fast'))))
     $mfgHint = if($script:HardwareProfile.IsTarget3070Profile) { 'Activé en MFG 2× pour le profil RTX 3070 si XeMFG est vérifié; les autres RTX 30 le gardent désactivé par défaut.' } else { 'Option tierce (dashdogy/MFG-Unlocker) intégrée par Nebula Engine; nécessaire pour 3×/4× sur RTX 40.' }
-    foreach($entry in @(@('framePacing','Images régulières (Nebula Engine Beta 1.7)','Quand ta carte graphique est à fond, espace les images de façon plus régulière. Peut baisser un peu les FPS, donc coupé par défaut. Sans effet avec la Frame Generation. Pas encore mesuré en jeu : essaie avec et sans.'),@('asyncCompute','Calcul asynchrone','Utiliser les files de calcul GPU en parallèle.'),@('lazyPipelines','Pipelines différés','Accélère la préparation mais crée des saccades quand un nouveau pipeline arrive; désactivé conseillé.'),@('vsync','V-Sync','Synchroniser la présentation à lʼécran.'),@('allowTearing','Autoriser le tearing','Décoché : Nebula Engine reçoit LARP_NO_TEARING=1.'),@('fpsCounter','Petit compteur FPS Nebula','Un seul chiffre en haut à droite de l''écran : les images que tu vois, Frame Generation comprise (sans Frame Generation : les vraies). Calculé depuis le journal Nebula Engine (vraies images × images affichées par vraie image), mis à jour toutes les 5 secondes. Les clics passent au travers.'),@('perfOverlay','HUD Nebula Engine au lancement','F9 bascule son affichage en jeu (FPS, temps par image, VRAM).'),@('autoMinimize','Réduire Nebula après lancement','Nebula ne dessine plus rien pendant le jeu.'),@('ultrawide','Ultrawide / taille d''écran','VI-Ultrawide intégré à Nebula Engine : sortie à la taille réelle de l''écran.'),@('weatherFix','Correctif météo','Option de compatibilité Nebula Engine.'),@('skipIntro','Ignorer lʼintroduction','Passer la séquence de démarrage.'),@('parachuteGuard','Garde-fou mission parachute','LARP_PARACHUTE_GUARD (Nebula Engine Beta) : protection facultative contre un crash connu de la mission en parachute, build Series X 1.0.2.1.'),@('recordPriority','Priorité des threads de rendu (test)','LARP_RECORD_PRIORITY (Nebula Engine Beta, expérimental) : priorité plus haute pendant l''enregistrement du rendu, dans la limite du jeu. À mesurer avec F9.'),@('instanceListGuard','Garde anti-crash : liste d''instances (Nebula Engine Beta)','LARP_INSTANCE_LIST_GUARD=1 (coupé par défaut) : le jeu 1.0.2.1 remplit une liste de taille fixe sans vérifier sa capacité; au-delà de 47 500 entrées il écrase sa propre mémoire et plante (crash reproductible à la fin du chapitre 1, hôpital). Ce garde l''empêche. Rien n''est accroché sans cette case.'),@('gpuTimes','Mesurer ce qui coûte des FPS (diagnostic)','LARP_CARD_TIMES=1 (coupé par défaut) : le moteur note dans son journal le temps de carte graphique pris par chaque effet. Active-le pour une partie de 5 minutes, puis coupe-le : la mesure elle-même coûte un peu.'),@('reflectionStripeFix','Reflets sans rayures (Nebula Engine Beta)','LARP_P11_SPLIT=0 (coupé par défaut) : la découpe « phase 11 » de Nebula Engine peut laisser des rayures dans les reflets sur certaines cartes NVIDIA; la couper les enlève, pour un léger coût CPU. La découpe de l''éclairage (LARP_LIGHTING_SPLIT) est déjà coupée par défaut depuis 0.7.7.'),@('adaptiveMipLimits','Textures rattrapées plus vite (test)','LARP_ADAPTIVE_MIP_LIMITS (Nebula Engine, expérimental, coupé par défaut) : après deux images lentes, jusqu''à 4× plus de demandes de textures par image pour rattraper le flou; garde le budget de pages du jeu et revient à la normale sous pression RAM ou VRAM.'),@('dstoragePriorityMatch','Priorité du chargement disque (test)','LARP_DSTORAGE_PRIORITY=match (Nebula Engine, coupé par défaut) : les workers de stockage prennent la priorité des traducteurs de commandes, pour que la ville charge plus tôt quand ça saccade en « Chargement du monde ».'),@('textureAtCache','Cache de textures par worker (test)','LARP_TEXTURE_AT_CACHE (Nebula Engine Beta, expérimental) : chaque worker réutilise ses recherches de textures récentes. À mesurer avec F9.'),@('gpuCrashDiagnostics','Diagnostic de crash GPU','LARP_D3D12_DRED : détails supplémentaires dans les journaux si la carte plante. Un peu de coût CPU; à activer pour enquêter sur un crash.'),@('batchDetile','Décompression des textures par vagues (test)','décompression groupée (Nebula Engine Beta, optionnel) : regroupe le détuilage GPU des textures en streaming. À comparer avec F9 en roulant vite.'),@('rainFix','Correctif pluie (Nebula Engine Beta)','LARP_RAIN_FIX : rend la pluie qui manquait en balade libre (préréglages météo humides remplacés par des pluvieux). Missions et cinématiques gardent leur météo. F10 peut le changer en direct.'),@('heapDirect','Envoi GPU direct (test)','LARP_HEAP_DIRECT (Nebula Engine Beta, optionnel) : chemin d''envoi direct vers la carte. À comparer avec F9; à couper en cas de souci.'),@('scopedBarriers','Barrières GPU ciblées (test)','barrières GPU ciblées (Nebula Engine Beta, optionnel) : attentes GPU limitées aux ressources concernées. À comparer avec F9; à couper en cas de souci.'))) {
+    foreach($entry in @(@('framePacing','Images régulières (moteur classique)','Quand ta carte graphique est à fond, espace les images de façon plus régulière. Peut baisser un peu les FPS, donc coupé par défaut. Sans effet avec la Frame Generation. Pas encore mesuré en jeu : essaie avec et sans.'),@('asyncCompute','Calcul asynchrone','Utiliser les files de calcul GPU en parallèle.'),@('lazyPipelines','Pipelines différés','Accélère la préparation mais crée des saccades quand un nouveau pipeline arrive; désactivé conseillé.'),@('vsync','V-Sync','Synchroniser la présentation à lʼécran.'),@('allowTearing','Autoriser le tearing','Décoché : Nebula Engine reçoit LARP_NO_TEARING=1.'),@('fpsCounter','Petit compteur FPS Nebula','Un seul chiffre en haut à droite de l''écran : les images que tu vois, Frame Generation comprise (sans Frame Generation : les vraies). Calculé depuis le journal Nebula Engine (vraies images × images affichées par vraie image), mis à jour toutes les 5 secondes. Les clics passent au travers.'),@('perfOverlay','HUD Nebula Engine au lancement','F9 bascule son affichage en jeu (FPS, temps par image, VRAM).'),@('autoMinimize','Réduire Nebula après lancement','Nebula ne dessine plus rien pendant le jeu.'),@('ultrawide','Ultrawide / taille d''écran','VI-Ultrawide intégré à Nebula Engine : sortie à la taille réelle de l''écran.'),@('weatherFix','Correctif météo','Option de compatibilité Nebula Engine.'),@('skipIntro','Ignorer lʼintroduction','Passer la séquence de démarrage.'),@('parachuteGuard','Garde-fou mission parachute','LARP_PARACHUTE_GUARD (Nebula Engine Beta) : protection facultative contre un crash connu de la mission en parachute, build Series X 1.0.2.1.'),@('recordPriority','Priorité des threads de rendu (test)','LARP_RECORD_PRIORITY (Nebula Engine Beta, expérimental) : priorité plus haute pendant l''enregistrement du rendu, dans la limite du jeu. À mesurer avec F9.'),@('instanceListGuard','Garde anti-crash : liste d''instances (Nebula Engine Beta)','LARP_INSTANCE_LIST_GUARD=1 (coupé par défaut) : le jeu 1.0.2.1 remplit une liste de taille fixe sans vérifier sa capacité; au-delà de 47 500 entrées il écrase sa propre mémoire et plante (crash reproductible à la fin du chapitre 1, hôpital). Ce garde l''empêche. Rien n''est accroché sans cette case.'),@('gpuTimes','Mesurer ce qui coûte des FPS (diagnostic)','LARP_CARD_TIMES=1 (coupé par défaut) : le moteur note dans son journal le temps de carte graphique pris par chaque effet. Active-le pour une partie de 5 minutes, puis coupe-le : la mesure elle-même coûte un peu.'),@('reflectionStripeFix','Reflets sans rayures (Nebula Engine Beta)','LARP_P11_SPLIT=0 (coupé par défaut) : la découpe « phase 11 » de Nebula Engine peut laisser des rayures dans les reflets sur certaines cartes NVIDIA; la couper les enlève, pour un léger coût CPU. La découpe de l''éclairage (LARP_LIGHTING_SPLIT) est déjà coupée par défaut depuis 0.7.7.'),@('adaptiveMipLimits','Textures rattrapées plus vite (test)','LARP_ADAPTIVE_MIP_LIMITS (Nebula Engine, expérimental, coupé par défaut) : après deux images lentes, jusqu''à 4× plus de demandes de textures par image pour rattraper le flou; garde le budget de pages du jeu et revient à la normale sous pression RAM ou VRAM.'),@('dstoragePriorityMatch','Priorité du chargement disque (test)','LARP_DSTORAGE_PRIORITY=match (Nebula Engine, coupé par défaut) : les workers de stockage prennent la priorité des traducteurs de commandes, pour que la ville charge plus tôt quand ça saccade en « Chargement du monde ».'),@('textureAtCache','Cache de textures par worker (test)','LARP_TEXTURE_AT_CACHE (Nebula Engine Beta, expérimental) : chaque worker réutilise ses recherches de textures récentes. À mesurer avec F9.'),@('gpuCrashDiagnostics','Diagnostic de crash GPU','LARP_D3D12_DRED : détails supplémentaires dans les journaux si la carte plante. Un peu de coût CPU; à activer pour enquêter sur un crash.'),@('batchDetile','Décompression des textures par vagues (test)','décompression groupée (Nebula Engine Beta, optionnel) : regroupe le détuilage GPU des textures en streaming. À comparer avec F9 en roulant vite.'),@('rainFix','Correctif pluie (Nebula Engine Beta)','LARP_RAIN_FIX : rend la pluie qui manquait en balade libre (préréglages météo humides remplacés par des pluvieux). Missions et cinématiques gardent leur météo. F10 peut le changer en direct.'),@('heapDirect','Envoi GPU direct (test)','LARP_HEAP_DIRECT (Nebula Engine Beta, optionnel) : chemin d''envoi direct vers la carte. À comparer avec F9; à couper en cas de souci.'),@('scopedBarriers','Barrières GPU ciblées (test)','barrières GPU ciblées (Nebula Engine Beta, optionnel) : attentes GPU limitées aux ressources concernées. À comparer avec F9; à couper en cas de souci.'))) {
         $toggleKey=[string]$entry[0]
         $toggle=ToggleRow $toggleKey $entry[1] $entry[2] ([bool]$script:Config.launch.$toggleKey)
         $toggle.Add_Click({ Update-VramGuard })
@@ -5582,7 +5767,8 @@ function Start-GameDirect {
     if(-not (Invoke-VramPreflight)){return}
     Repair-MfgShortcuts
     if(-not (Save-CurrentSettings)){return}
-    Invoke-PipelinePrewarm
+    # (Native prepares its own, in its own window.)
+    if(-not (Test-NativeChosen)){Invoke-PipelinePrewarm}
     if($script:Controls.ContainsKey('modsEnabled')) {
         $script:LocalSettings.modsEnabled=[bool]$script:Controls.modsEnabled.IsChecked
         $script:LocalSettings.modsDirectory=[string]$script:Controls.modsDirectory.Text
@@ -5647,6 +5833,8 @@ function Start-GameDirect {
         # about 200 MB less on the card (the log's « laid out » line says so). One blank: an empty list; unset, the engine isolates them.
         LARP_ALIAS_OWN=$(if(Test-Path -LiteralPath (Join-Path $script:AppDataPath 'essai-vram.txt') -PathType Leaf){' '}else{$null})
         LARP_OVERLAY_THEME=(Get-OverlayThemeEnv)
+        # The engine's own texts are French or English.
+        NEBULA_LANG=$(if($script:UiLanguage -eq 'fr'){$null}else{'en'})
     }
     foreach($key in $playOnly.Keys){ $environment[$key]=$playOnly[$key] }
     if($null -eq [Environment]::GetEnvironmentVariable('LARP_MOUSE_RAW_THREAD','Process') -and (Test-TrueKeysInstalled ([string]$script:Config.paths.gameDir))){ $environment['LARP_MOUSE_RAW_THREAD']='0' }
@@ -5671,6 +5859,8 @@ function Start-GameDirect {
     foreach($key in $guards.Keys){ if($null -eq $environment[$key] -and $null -eq [Environment]::GetEnvironmentVariable($key,'Process')){ $environment[$key]=$guards[$key]; Write-NebulaLog ('Protection Nebula ajoutée au moteur : ' + $key + '=' + $guards[$key]) } }
     $stamp=Get-Date -Format 'yyyyMMdd-HHmmss-fff'
     try { Add-CareEnvironment $environment "vodka-$stamp.stderr.log" } catch { Write-NebulaLog ('Corrections non ajoutées : ' + $_.Exception.Message) }
+    Add-NativeEnvironment $environment $stamp
+    try { Save-DirectStart $environment; [void](Update-DirectCopy) } catch { Write-NebulaLog ('Exe du jeu non mis à jour : ' + $_.Exception.Message) }
     $oldEnvironment=@{}
     foreach($key in $environment.Keys) {
         $oldEnvironment[$key]=[Environment]::GetEnvironmentVariable($key,'Process')
@@ -5703,7 +5893,8 @@ function Start-GameDirect {
         Write-NebulaLog ("Lancement Nebula Engine PID {0} console={1} rt={2} priorité={3} upscaler={4} mode={5} fg={6}" -f $process.Id,[string]$launch.console,$environment.LARP_RT,$priority,[string]$ini.upscaler,[string]$ini.upscaler_mode,[string]$ini.frame_generation)
         if($priorityNote){ Write-NebulaLog ($priorityNote.Trim()) }
         try { Start-CareWatch $process } catch { Write-NebulaLog ('Bilan de fin de partie non armé : ' + $_.Exception.Message) }
-        if($launch.fpsCounter){ try { Start-FpsCounter $process $errLog } catch { Write-NebulaLog ('Compteur FPS non démarré : ' + $_.Exception.Message) } }
+        # (Its figures come from the classic version's log; native has the F9 panel.)
+        if($launch.fpsCounter -and -not (Test-NativeChosen)){ try { Start-FpsCounter $process $errLog } catch { Write-NebulaLog ('Compteur FPS non démarré : ' + $_.Exception.Message) } }
         try { Set-NebulaCardUse $true } catch { }
         try { Compress-NebulaMemory } catch { }
         if($launch.autoMinimize){$script:Window.WindowState='Minimized'}
@@ -6338,33 +6529,26 @@ try {
             <Grid Margin="30,0,12,0">
               <TextBlock x:Name="HeaderState" Text="Nebula Engine" Foreground="#BDBACD" FontSize="12.5" VerticalAlignment="Center"/>
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Button x:Name="DonateBtn" Content="Don" ToolTip="Faire un don" Width="104" Height="30" Margin="0,0,12,0" Background="#A46B22" Foreground="#FFFFFF" BorderThickness="0" FontSize="13" FontWeight="SemiBold">
+                <Button x:Name="DiscordBtn" Height="34" Margin="0,0,12,0" Cursor="Hand" Background="#5865F2" Foreground="#FFFFFF" BorderThickness="0" FontSize="13" FontWeight="SemiBold">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Width="18" Height="14" Stretch="Uniform" Fill="#FFFFFF" Margin="0,0,9,0" VerticalAlignment="Center" Data="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515 0.074 0.074 0 0 0-0.079 0.037c-0.211 0.375-0.445 0.865-0.608 1.25-1.845-0.276-3.68-0.276-5.487 0-0.164-0.393-0.406-0.874-0.618-1.25a0.077 0.077 0 0 0-0.079-0.037 19.736 19.736 0 0 0-4.885 1.515 0.07 0.07 0 0 0-0.032 0.028C0.533 9.046-0.319 13.58 0.099 18.058a0.082 0.082 0 0 0 0.031 0.056c2.053 1.508 4.041 2.423 5.993 3.029a0.078 0.078 0 0 0 0.084-0.028c0.462-0.63 0.873-1.295 1.226-1.994a0.076 0.076 0 0 0-0.042-0.106c-0.653-0.248-1.274-0.55-1.872-0.892a0.077 0.077 0 0 1-0.008-0.128c0.126-0.094 0.252-0.192 0.372-0.291a0.074 0.074 0 0 1 0.078-0.011c3.928 1.793 8.18 1.793 12.061 0a0.074 0.074 0 0 1 0.079 0.01c0.12 0.099 0.246 0.198 0.373 0.292a0.077 0.077 0 0 1-0.007 0.128 12.299 12.299 0 0 1-1.873 0.891 0.077 0.077 0 0 0-0.041 0.107c0.36 0.698 0.772 1.363 1.225 1.993a0.076 0.076 0 0 0 0.084 0.029c1.961-0.607 3.95-1.522 6.002-3.029a0.077 0.077 0 0 0 0.031-0.055c0.5-5.177-0.838-9.674-3.549-13.66a0.061 0.061 0 0 0-0.031-0.029zM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419s0.956-2.419 2.157-2.419c1.211 0 2.176 1.095 2.157 2.419 0 1.333-0.956 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419s0.955-2.419 2.157-2.419c1.211 0 2.176 1.095 2.157 2.419 0 1.333-0.946 2.419-2.157 2.419z"/>
+                    <TextBlock x:Name="DiscordText" Text="Rejoindre le Discord" VerticalAlignment="Center"/>
+                  </StackPanel>
                   <Button.Template>
                     <ControlTemplate TargetType="Button">
-                      <Border x:Name="DonateBorder" Background="{TemplateBinding Background}" CornerRadius="15" Padding="12,0">
+                      <Border x:Name="DiscordBorder" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1.5" CornerRadius="17" Padding="15,0">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                       </Border>
                       <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="DonateBorder" Property="Opacity" Value="0.82"/></Trigger>
-                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="DonateBorder" Property="Opacity" Value="0.65"/></Trigger>
-                      </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                  </Button.Template>
-                </Button>
-                <Button x:Name="DiscordBtn" Content="Discord" ToolTip="Ouvrir le serveur Discord" Width="92" Height="30" Margin="0,0,12,0" Background="#5865F2" Foreground="#FFFFFF" BorderThickness="0" FontSize="13" FontWeight="SemiBold">
-                  <Button.Template>
-                    <ControlTemplate TargetType="Button">
-                      <Border x:Name="DiscordBorder" Background="{TemplateBinding Background}" CornerRadius="15" Padding="12,0">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                      </Border>
-                      <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="DiscordBorder" Property="Opacity" Value="0.82"/></Trigger>
-                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="DiscordBorder" Property="Opacity" Value="0.65"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="DiscordBorder" Property="Background" Value="#6D78F7"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="DiscordBorder" Property="BorderBrush" Value="#FFFFFF"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="DiscordBorder" Property="Background" Value="#4752C4"/></Trigger>
                       </ControlTemplate.Triggers>
                     </ControlTemplate>
                   </Button.Template>
                 </Button>
                 <Button x:Name="MinBtn" Content="&#xE921;" ToolTip="Réduire" FontFamily="Segoe MDL2 Assets" Width="40" Height="32" Margin="0,0,4,0" Background="Transparent" Foreground="#CBC9D6" BorderBrush="Transparent" BorderThickness="0" FontSize="10"/>
+                <Button x:Name="MaxBtn" Content="&#xE922;" ToolTip="Agrandir (F11 : plein écran)" FontFamily="Segoe MDL2 Assets" Width="40" Height="32" Margin="0,0,4,0" Background="Transparent" Foreground="#CBC9D6" BorderBrush="Transparent" BorderThickness="0" FontSize="10"/>
                 <Button x:Name="CloseBtn" Content="&#xE8BB;" ToolTip="Fermer" FontFamily="Segoe MDL2 Assets" Width="40" Height="32" Background="Transparent" Foreground="#CBC9D6" BorderBrush="Transparent" BorderThickness="0" FontSize="10"/>
               </StackPanel>
             </Grid>
@@ -6438,15 +6622,27 @@ try {
         [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($heroImage,[System.Windows.Media.BitmapScalingMode]::HighQuality)
     }
     $navStack=$script:Window.FindName('NavStack')
-    $script:Window.FindName('DonateBtn').Content = Get-UiTranslation 'Don'
-    $script:Window.FindName('DonateBtn').Add_Click({ Open-NebulaDonation })
+    $script:Window.FindName('DiscordText').Text = Get-UiTranslation 'Rejoindre le Discord'
+    $script:Window.FindName('DiscordBtn').ToolTip = Get-UiTranslation 'Aide, nouveautés et entraide : ouvre le serveur Discord'
+    [System.Windows.Automation.AutomationProperties]::SetName($script:Window.FindName('DiscordBtn'),(Get-UiTranslation 'Rejoindre le Discord'))
     $script:Window.FindName('DiscordBtn').Add_Click({
         try { Start-Process 'https://discord.gg/raoulmass' -ErrorAction Stop }
         catch { Message 'Impossible d''ouvrir le lien Discord.' 'Discord' 'Warning' }
     })
     $script:Window.FindName('MinBtn').Add_Click({$script:Window.WindowState='Minimized'})
+    $script:Window.FindName('MaxBtn').ToolTip = Get-UiTranslation 'Agrandir (F11 : plein écran)'
+    [System.Windows.Automation.AutomationProperties]::SetName($script:Window.FindName('MaxBtn'),(Get-UiTranslation 'Agrandir'))
+    $script:Window.FindName('MaxBtn').Add_Click({ Set-WindowSize $(if ($script:Window.WindowState -eq 'Maximized') { 'normal' } else { 'work' }) })
+    $script:Window.Add_StateChanged({ if ($script:Window.WindowState -ne 'Minimized') { $script:Window.FindName('MaxBtn').Content = [string][char]$(if ($script:Window.WindowState -eq 'Maximized') { 0xE923 } else { 0xE922 }) } })
+    $script:Window.Add_PreviewKeyDown({ param($sender,$e)
+        if ($e.Key -eq 'F11') { $e.Handled = $true; Set-WindowSize $(if ($script:FullScreen) { 'normal' } else { 'full' }) }
+        elseif ($e.Key -eq 'Escape' -and $script:FullScreen) { $e.Handled = $true; Set-WindowSize 'normal' }
+    })
     $script:Window.FindName('CloseBtn').Add_Click({$script:Window.Close()})
-    $script:Window.FindName('HeaderDrag').Add_MouseLeftButtonDown({param($sender,$eventArgs) if($eventArgs.LeftButton -eq [System.Windows.Input.MouseButtonState]::Pressed){$script:Window.DragMove()}})
+    $script:Window.FindName('HeaderDrag').Add_MouseLeftButtonDown({ param($sender,$eventArgs)
+        if ($eventArgs.ClickCount -eq 2) { Set-WindowSize $(if ($script:Window.WindowState -eq 'Maximized') { 'normal' } else { 'work' }); return }
+        if ($script:Window.WindowState -ne 'Maximized' -and $eventArgs.LeftButton -eq [System.Windows.Input.MouseButtonState]::Pressed) { $script:Window.DragMove() }
+    })
     foreach($entry in @(@('home','ACCUEIL',[char]0xE80F),@('graphics','GRAPHIQUES',[char]0xE7F8),@('saves','SAUVEGARDES',[char]0xE74E),@('mods','MODS',[char]0xE943),@('tools','OUTILS',[char]0xE90F))) {
         $name=$entry[0]; $button=Button $entry[1] {}
         $navContent=New-Object System.Windows.Controls.StackPanel; $navContent.Orientation='Horizontal'
@@ -6462,6 +6658,7 @@ try {
     $sidePlay=Button 'Jouer' { Start-GameDirect } $true; $sidePlay.FontSize=15; $sidePlay.HorizontalAlignment='Stretch'; $sidePlay.Margin=[System.Windows.Thickness]::new(0); $sidePlay.Padding=[System.Windows.Thickness]::new(18,13,18,13); $script:Window.FindName('SidePlay').Content=$sidePlay
     $script:Window.FindName('MinBtn').Template=$script:ModernButtonTemplate
     $script:Window.FindName('CloseBtn').Template=$script:ModernButtonTemplate
+    $script:Window.FindName('MaxBtn').Template=$script:ModernButtonTemplate
     Set-Page 'graphics'
     Set-Page 'home'
     try { Initialize-LauncherState } catch { Write-NebulaLog ('État du launcher non affiché : ' + $_.Exception.Message) }

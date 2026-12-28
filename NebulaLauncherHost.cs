@@ -1,7 +1,11 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Management.Automation;
+using System.Management.Automation.Host;
+using System.Management.Automation.Runspaces;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Net;
 using System.Text;
@@ -9,6 +13,8 @@ using System.Threading;
 using System.Windows.Forms;
 using System.Web.Script.Serialization;
 
+[assembly: AssemblyTitle("Nebula Launcher")]
+[assembly: AssemblyProduct("Nebula Launcher")]
 [assembly: AssemblyVersion("__VERSION__.0")]
 [assembly: AssemblyFileVersion("__VERSION__.0")]
 
@@ -24,10 +30,11 @@ internal static class NebulaLauncherHost
         string folder = AppDomain.CurrentDomain.BaseDirectory;
         string localRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NebulaLauncher", "runtime");
         string appRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NebulaLauncher");
-        string script = Path.Combine(localRoot, "NebulaLauncher-" + Process.GetCurrentProcess().Id + ".ps1");
         string updateDir = Path.Combine(localRoot, "update-" + Process.GetCurrentProcess().Id);
         try
         {
+            // One name for the taskbar, whatever folder the program is in.
+            try { SetCurrentProcessExplicitAppUserModelID("Nebula.Launcher"); } catch { }
             Directory.CreateDirectory(localRoot);
             AppendLog(appRoot, "Démarrage EXE " + Assembly.GetExecutingAssembly().GetName().Version.ToString());
             ExtractEmbeddedArt(appRoot, "NebulaHeroArt", "jason-lucia-robbery.jpg");
@@ -46,46 +53,21 @@ internal static class NebulaLauncherHost
                 }
             }
 
-            string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-            string powershell = Path.Combine(windows, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-            if (!File.Exists(powershell)) powershell = "powershell.exe";
-
-            ProcessStartInfo start = new ProcessStartInfo();
-            start.FileName = powershell;
-            start.Arguments = "-NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File \"" + script + "\"";
-            start.WorkingDirectory = folder;
-            start.UseShellExecute = false;
-            start.CreateNoWindow = true;
-            start.WindowStyle = ProcessWindowStyle.Hidden;
-            start.RedirectStandardOutput = true;
-            start.RedirectStandardError = true;
-
-            File.WriteAllBytes(script, scriptBytes);
             // The home page offers the update and shows its progress; this process looks for it, downloads it
             // and puts it in place once the window is closed.
             CleanUpdateFolders(localRoot);
             Directory.CreateDirectory(updateDir);
-            start.EnvironmentVariables["NEBULA_UPDATE_DIR"] = updateDir;
+            Environment.SetEnvironmentVariable("NEBULA_UPDATE_DIR", updateDir);
             Thread updater = new Thread(delegate() { ServeUpdate(appRoot, updateDir); });
             updater.IsBackground = true;
             updater.Start();
-            using (Process process = new Process())
+            // The interface runs in this very process, on this thread: its window is NebulaLauncher.exe's own, with
+            // Nebula's icon in the taskbar, and no other program is started for it.
             {
-                StringBuilder stdout = new StringBuilder();
-                StringBuilder stderr = new StringBuilder();
-                process.StartInfo = start;
-                process.OutputDataReceived += delegate(object sender, DataReceivedEventArgs e) { if (e.Data != null) lock (stdout) stdout.AppendLine(e.Data); };
-                process.ErrorDataReceived += delegate(object sender, DataReceivedEventArgs e) { if (e.Data != null) lock (stderr) stderr.AppendLine(e.Data); };
-                process.Start();
-                process.BeginOutputReadLine();
-                process.BeginErrorReadLine();
-                process.WaitForExit();
-                process.WaitForExit();
-                int exitCode = process.ExitCode;
-                string outputText, errorText;
-                lock (stdout) outputText = stdout.ToString();
-                lock (stderr) errorText = stderr.ToString();
-                AppendLog(appRoot, "PowerShell terminé; code=" + exitCode + Environment.NewLine + "STDOUT:" + Environment.NewLine + outputText + "STDERR:" + Environment.NewLine + errorText);
+                string scriptText;
+                using (StreamReader reader = new StreamReader(new MemoryStream(scriptBytes), Encoding.UTF8, true)) scriptText = reader.ReadToEnd();
+                NebulaHost host = new NebulaHost();
+                int exitCode = RunInterface(host, scriptText, appRoot);
                 if (File.Exists(Path.Combine(updateDir, "restart")) && stagedUpdate != null)
                 {
                     AppendLog(appRoot, "Mise à jour téléchargée; application après fermeture du processus.");
@@ -100,13 +82,44 @@ internal static class NebulaLauncherHost
         catch (Exception ex)
         {
             AppendLog(appRoot, "Erreur de l’hôte : " + ex.ToString());
-            MessageBox.Show("Impossible de démarrer PowerShell : " + ex.Message, "Nebula Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("Impossible de démarrer Nebula : " + ex.Message, "Nebula Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
         finally
         {
-            try { if (File.Exists(script)) File.Delete(script); } catch { }
             try { if (Directory.Exists(updateDir)) Directory.Delete(updateDir, true); } catch { }
+        }
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+    private static extern void SetCurrentProcessExplicitAppUserModelID(string id);
+
+    private static int RunInterface(NebulaHost host, string scriptText, string appRoot)
+    {
+        InitialSessionState state = InitialSessionState.CreateDefault();
+        state.ExecutionPolicy = Microsoft.PowerShell.ExecutionPolicy.Bypass;
+        using (Runspace runspace = RunspaceFactory.CreateRunspace(host, state))
+        {
+            runspace.ApartmentState = ApartmentState.STA;
+            runspace.ThreadOptions = PSThreadOptions.UseCurrentThread;
+            runspace.Open();
+            Runspace.DefaultRunspace = runspace;
+            using (PowerShell shell = PowerShell.Create())
+            {
+                shell.Runspace = runspace;
+                shell.AddScript(scriptText, false);
+                int code = 0;
+                try { shell.Invoke(); code = host.ExitCode; }
+                catch (Exception ex)
+                {
+                    AppendLog(appRoot, "Interface arrêtée : " + ex.ToString());
+                    code = 1;
+                }
+                StringBuilder errors = new StringBuilder();
+                foreach (ErrorRecord error in shell.Streams.Error) errors.AppendLine(error.ToString() + " " + error.InvocationInfo.PositionMessage);
+                AppendLog(appRoot, "Interface fermée; code=" + code + (errors.Length > 0 ? Environment.NewLine + errors.ToString() : ""));
+                return code;
+            }
         }
     }
 
@@ -362,3 +375,20 @@ internal static class NebulaLauncherHost
     private static string Quote(string value) { return "\"" + value.Replace("\"", "\\\"") + "\""; }
 }
 
+// What the interface's script asks of its host: nothing but to keep an exit code. There is no console to write to.
+internal sealed class NebulaHost : PSHost
+{
+    private readonly Guid id = Guid.NewGuid();
+    internal int ExitCode;
+    public override string Name { get { return "NebulaLauncher"; } }
+    public override Version Version { get { return Assembly.GetExecutingAssembly().GetName().Version; } }
+    public override Guid InstanceId { get { return id; } }
+    public override PSHostUserInterface UI { get { return null; } }
+    public override System.Globalization.CultureInfo CurrentCulture { get { return Thread.CurrentThread.CurrentCulture; } }
+    public override System.Globalization.CultureInfo CurrentUICulture { get { return Thread.CurrentThread.CurrentUICulture; } }
+    public override void SetShouldExit(int exitCode) { ExitCode = exitCode; }
+    public override void EnterNestedPrompt() { }
+    public override void ExitNestedPrompt() { }
+    public override void NotifyBeginApplication() { }
+    public override void NotifyEndApplication() { }
+}
