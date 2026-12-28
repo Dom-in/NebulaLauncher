@@ -3,26 +3,26 @@
    Laisse url vide ("") et le bouton affiche « Téléchargement indisponible ». */
 window.NEBULA = {
   nom: "Nebula Launcher",
-  version: "1.44.0",
+  version: "1.45.0",
   depot: "https://github.com/nebulabeta/NebulaLauncher",
   // Avant cette heure, les boutons du .exe sont bloqués. Mets "" pour ouvrir tout de suite.
   ouverture: "2026-12-25T23:50:00+01:00",
   telechargements: [
     {
       nom: "Nebula Launcher",
-      description: "Le launcher complet dans un seul fichier, avec 30 styles, quatre langues et le mode natif.",
+      description: "Le launcher complet dans un seul fichier, avec les modes PS5 et PS5 Pro, le réglage auto et quatre langues.",
       fichier: "NebulaLauncher.exe",
-      url: "https://github.com/nebulabeta/NebulaLauncher/releases/download/v1.44.0/NebulaLauncher.exe",
-      version: "1.44.0",
+      url: "https://github.com/nebulabeta/NebulaLauncher/releases/download/v1.45.0/NebulaLauncher.exe",
+      version: "1.45.0",
       taille: "31,5 Mo",
       systeme: "Windows",
-      sha256: "55c946ae5c6747944ab3fb456766aa1752996de55ca60e0addd495fa070c59c8"
+      sha256: "4e6aa2ffb9042d584da16a5d7ee834f5199b669dbe88c0384504e178904bc745"
     }
   ],
-  source: "https://github.com/nebulabeta/NebulaLauncher/archive/refs/tags/v1.44.0.zip",
+  source: "https://github.com/nebulabeta/NebulaLauncher/archive/refs/tags/v1.45.0.zip",
   captures: {
-    accueil:    { image: "assets/accueil",    legende: "L'accueil reconnaît ta carte graphique et propose trois façons de jouer." },
-    graphiques: { image: "assets/graphiques", legende: "Cinq profils calculés pour ta carte et ton écran. Rien n'est écrit avant « Appliquer »." },
+    accueil:    { image: "assets/accueil",    legende: "Tous les réglages importants sont sur l'accueil : mode, DLSS, qualité et Frame Generation." },
+    graphiques: { image: "assets/graphiques", legende: "Series S, Series X, PS5 et PS5 Pro, puis cinq profils calculés pour ta carte." },
     mods:       { image: "assets/mods",       legende: "Zenix s'installe d'un clic. Chaque fichier est contrôlé par son empreinte." },
     outils:     { image: "assets/outils",     legende: "Les chemins, le matériel détecté et l'état du PC en direct, au même endroit." }
   }

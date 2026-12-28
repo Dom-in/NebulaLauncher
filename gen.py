@@ -54,7 +54,7 @@ def page(fichier,titre,desc,corps,plus=""):
 </html>
 ''')
 ic=dict(accueil='<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>',graphiques='<rect x="5" y="5" width="14" height="10" rx="1.500"/><path d="M2.500 19h19"/>',mods='<path d="M9 4c-3 0-2 3.500-2 5s-1 3-2.500 3C6 12 7 13.500 7 15s-1 5 2 5m6-16c3 0 2 3.500 2 5s1 3 2.500 3C18 12 17 13.500 17 15s1 5-2 5"/>',outils='<path d="M14.500 6.500a4.500 4.500 0 0 1 5.500-2l-3 3 .5 2.500 2.500.5 0 0a4.500 4.500 0 0 1-6 3L7.500 20 4 16.500l6.500-6.500a4.500 4.500 0 0 1 4-3.500z"/>')
-noms=dict(accueil="Accueil",graphiques="Graphiques",mods="Mods",outils="Outils")
+noms=dict(accueil="Accueil",graphiques="Paramètres",mods="Mods",outils="Outils")
 ong="".join(f'<button role="tab" id="o-{k}" data-vue="{k}" aria-controls="ecran" aria-selected="{"true" if k=="accueil" else "false"}"{"" if k=="accueil" else " tabindex=-1"}><span><svg viewBox="0 0 24 24" aria-hidden="true">{ic[k].replace(".500",".5")}</svg></span>{noms[k]}</button>' for k in noms)
 SECOURS='<noscript><p>Active JavaScript pour afficher le téléchargement.</p></noscript>'
 fct=[("Le moteur en un clic","Pas de moteur sur ton PC ? Le bouton Installer télécharge Nebula Engine Beta, vérifie chaque fichier et range tout à ta place."),
@@ -66,13 +66,13 @@ fct=[("Le moteur en un clic","Pas de moteur sur ton PC ? Le bouton Installer té
 ("DLSS, FSR et XeSS selon ta carte","Seules les options lues par le moteur apparaissent. La prise en charge des cartes Radeon et Intel reste expérimentale."),
 ("Des mises à jour contrôlées","Nebula demande ton accord, vérifie l'empreinte du fichier, puis s'installe. Tes réglages restent en place.")]
 # Nouveautés : à refaire à chaque version (le message Discord renvoie ici, il ne change pas).
-NOUV="Nebula 1.44.0 et Nebula Engine Beta 1.8"
-nouv=[("Le mode natif","Ton jeu est préparé une seule fois pour ton PC. Ensuite, il charge deux gros fichiers au lieu de traduire des milliers de shaders pendant que tu joues. Tu peux revenir au mode classique quand tu veux."),
-("Un seul .exe dans le dossier du jeu","Nebula pose « Nebula Engine.exe » à côté du jeu. Un double-clic et tu joues, avec tes sauvegardes et tes réglages."),
-("Un menu F10 tout neuf","Dans le jeu, F10 ouvre de grosses cases sur tout l'écran, bleues quand c'est activé. Clique sur un réglage, puis sur ce que tu veux."),
-("Un vrai programme Windows","Nebula a son logo dans la barre des tâches, un bouton pour agrandir et le plein écran avec F11."),
-("Le Discord à portée de clic","Le bouton Discord est en haut de la fenêtre. Le bouton de don est parti."),
-("Bon à savoir","La première préparation du natif prend environ 10 minutes, puis jusqu'à une demi-heure. Il faut 7,5 Go libres. Les FPS n'ont pas encore été mesurés en jeu.")]
+NOUV="Nebula 1.45.0 et Nebula Engine Beta 1.8"
+nouv=[("Un accueil tout neuf","L'image du jeu, un gros bouton Jouer et tes réglages juste en dessous : DLSS, FSR, qualité et Frame Generation. Un clic et c'est enregistré."),
+("PS5 et PS5 Pro","Deux nouveaux modes à côté de Series S et Series X, avec une image plus poussée. Nebula les allège pour les cartes de 8 et 10 Go."),
+("Le réglage auto","Choisis « 60 FPS » ou « Le plus beau ». Après ta partie, Nebula propose un seul changement. Rien ne bouge sans ton clic, et tu peux revenir en arrière."),
+("La mémoire vidéo sous les yeux","Une jauge sous le bouton Jouer estime la mémoire que tes choix demandent à ta carte."),
+("Le menu en haut","Accueil, Paramètres, Mods, Sauvegardes et Outils tiennent sur une ligne, sur un fond uni."),
+("Bon à savoir","Le jeu reste la version Xbox : PS5 et PS5 Pro sont des réglages d'image. Leurs FPS n'ont pas encore été mesurés en jeu. Avec 8 Go de mémoire vidéo, prends le moteur classique.")]
 page("index.html","Nebula Launcher, le launcher qui règle ton jeu pour ton PC","Télécharge Nebula Launcher pour Windows : profils graphiques adaptés à ta carte, sauvegardes, mods et code source public.",f'''
 <section class="hero"><div class="ciel"></div><div class="zone">
   <div>
@@ -80,11 +80,11 @@ page("index.html","Nebula Launcher, le launcher qui règle ton jeu pour ton PC",
     <h1>Ton jeu, réglé pour ton PC.</h1>
     <p class="suite">Nebula reconnaît ta carte graphique, prépare les bons réglages et garde une copie de tes fichiers avant d'y toucher.</p>
     <div data-bouton>{SECOURS}</div>
-    <p class="infos"><span>Version <span data-version>1.44.0</span></span><span>Un seul fichier</span><a data-depot="" data-ouvert hidden>Code source public</a></p>
+    <p class="infos"><span>Version <span data-version>1.45.0</span></span><span>Un seul fichier</span><a data-depot="" data-ouvert hidden>Code source public</a></p>
   </div>
   <div class="scene"><div class="objet"><div class="flotte">
     <div class="lueur"></div><div class="ombres"></div>
-    <div class="fenetre"><img src="assets/accueil.webp" srcset="assets/accueil-900.webp 900w, assets/accueil.webp 1800w" sizes="(max-width:1100px) 92vw, 62vw" width="1800" height="1166" fetchpriority="high" alt="Accueil de Nebula Launcher : carte RTX 4060 détectée, bouton Jouer et trois styles de jeu"></div>
+    <div class="fenetre"><img src="assets/accueil.webp" srcset="assets/accueil-900.webp 900w, assets/accueil.webp 1800w" sizes="(max-width:1100px) 92vw, 62vw" width="1800" height="1166" fetchpriority="high" alt="Accueil de Nebula Launcher : modes console, DLSS, qualité, Frame Generation et bouton Jouer"></div>
     <img class="planete" src="assets/embleme.webp" width="512" height="512" alt="">
   </div></div></div>
 </div></section>
@@ -94,7 +94,7 @@ page("index.html","Nebula Launcher, le launcher qui règle ton jeu pour ton PC",
   <div class="pupitre monte">
     <div class="onglets" role="tablist" aria-label="Pages du launcher">{ong}</div>
     <figure><div class="ecran" id="ecran" role="tabpanel" aria-labelledby="o-accueil"><img id="vue" src="assets/accueil.webp" srcset="assets/accueil-900.webp 900w, assets/accueil.webp 1800w" sizes="(max-width:860px) 92vw, 72vw" width="1800" height="1166" loading="lazy" alt="Page Accueil de Nebula Launcher"></div>
-    <figcaption class="legende" aria-live="polite">L'accueil reconnaît ta carte graphique et propose trois façons de jouer.</figcaption></figure>
+    <figcaption class="legende" aria-live="polite">Tous les réglages importants sont sur l'accueil : mode, DLSS, qualité et Frame Generation.</figcaption></figure>
   </div>
 </section>
 
@@ -128,7 +128,7 @@ page("index.html","Nebula Launcher, le launcher qui règle ton jeu pour ton PC",
 
 <section class="fin"><div class="zone"><img src="assets/embleme.webp" width="512" height="512" loading="lazy" alt=""><div><h2>Installe Nebula, puis joue.</h2><div data-bouton>{SECOURS}</div></div></div></section>
 ''',f'''
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Nebula Launcher","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","softwareVersion":"1.44.0","url":"{URL}","image":"{URL}assets/partage.jpg"}}</script>''')
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Nebula Launcher","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","softwareVersion":"1.45.0","url":"{URL}","image":"{URL}assets/partage.jpg"}}</script>''')
 postes=[("Moteur graphique","Rendu, traduction de shaders, mémoire vidéo et fluidité.","Rust, Direct3D 12, HLSL"),
 ("Menu Zenix","Nouvelles pages, stabilité et outils pour le mode histoire.","C++, Windows"),
 ("Launcher","Interface, détection du matériel, installation et mises à jour.","PowerShell, WPF, C#"),
