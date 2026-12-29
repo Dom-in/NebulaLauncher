@@ -37,9 +37,10 @@ internal static class NebulaLauncherHost
             try { SetCurrentProcessExplicitAppUserModelID("Nebula.Launcher"); } catch { }
             Directory.CreateDirectory(localRoot);
             AppendLog(appRoot, "Démarrage EXE " + Assembly.GetExecutingAssembly().GetName().Version.ToString());
+            StartIntro(appRoot);
             ExtractEmbeddedArt(appRoot, "NebulaHeroArt", "jason-lucia-robbery.jpg");
             ExtractEmbeddedArt(appRoot, "NebulaSpaceArt", "nebula-space.jpg");
-            ExtractEmbeddedArt(appRoot, "NebulaEmblem", "nebula-emblem.png");
+            ExtractEmbeddedArt(appRoot, "NebulaEmblem", "nebula-logo.png");
             ExtractEmbeddedZenixPackage(appRoot);
 
             byte[] scriptBytes;
@@ -67,7 +68,8 @@ internal static class NebulaLauncherHost
                 string scriptText;
                 using (StreamReader reader = new StreamReader(new MemoryStream(scriptBytes), Encoding.UTF8, true)) scriptText = reader.ReadToEnd();
                 NebulaHost host = new NebulaHost();
-                int exitCode = RunInterface(host, scriptText, appRoot);
+                int exitCode;
+                try { exitCode = RunInterface(host, scriptText, appRoot); } finally { NebulaIntro.Close(); }
                 if (File.Exists(Path.Combine(updateDir, "restart")) && stagedUpdate != null)
                 {
                     AppendLog(appRoot, "Mise à jour téléchargée; application après fermeture du processus.");
@@ -81,6 +83,7 @@ internal static class NebulaLauncherHost
         }
         catch (Exception ex)
         {
+            NebulaIntro.Close();
             AppendLog(appRoot, "Erreur de l’hôte : " + ex.ToString());
             MessageBox.Show("Impossible de démarrer Nebula : " + ex.Message, "Nebula Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
@@ -89,6 +92,20 @@ internal static class NebulaLauncherHost
         {
             try { if (Directory.Exists(updateDir)) Directory.Delete(updateDir, true); } catch { }
         }
+    }
+
+    /// <summary>The opening, unless the player turned it off, Windows' animations are off or the PC draws without its card.</summary>
+    private static void StartIntro(string appRoot)
+    {
+        try
+        {
+            string choice = Path.Combine(appRoot, "ui-intro.txt");
+            if (File.Exists(choice) && File.ReadAllText(choice).Trim() == "off") return;
+            if (Environment.GetEnvironmentVariable("NEBULA_LIGHT_UI") == "1" || !System.Windows.SystemParameters.ClientAreaAnimation || (System.Windows.Media.RenderCapability.Tier >> 16) < 2) return;
+            string language = Path.Combine(appRoot, "ui-language.txt"), said = File.Exists(language) ? File.ReadAllText(language).Trim() : "fr";
+            NebulaIntro.Start(said == "en" ? "Skip" : said == "es" ? "Saltar" : said == "ru" ? "\u041f\u0440\u043e\u043f\u0443\u0441\u0442\u0438\u0442\u044c" : "Passer");
+        }
+        catch (Exception ex) { AppendLog(appRoot, "Animation de démarrage ignorée : " + ex.Message); }
     }
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]

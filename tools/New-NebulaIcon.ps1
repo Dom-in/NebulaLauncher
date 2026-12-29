@@ -1,54 +1,21 @@
-$ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Drawing
-$root = Split-Path -Parent $PSScriptRoot
-$outputPath = Join-Path $root 'assets\NebulaIcon.ico'
-$sizes = @(256, 128, 64, 48, 32, 16)
-$images = New-Object 'System.Collections.Generic.List[byte[]]'
-
-foreach ($size in $sizes) {
-    $bitmap = [System.Drawing.Bitmap]::new($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
-    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-    $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-    $graphics.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-    $scale = $size / 256.0
-    $graphics.ScaleTransform([single]$scale, [single]$scale)
-
-    $path = [System.Drawing.Drawing2D.GraphicsPath]::new()
-    $path.AddArc(12, 12, 232, 232, 180, 90); $path.AddArc(12, 12, 232, 232, 270, 90)
-    $path.AddArc(12, 12, 232, 232, 0, 90); $path.AddArc(12, 12, 232, 232, 90, 90); $path.CloseFigure()
-    $background = [System.Drawing.Drawing2D.LinearGradientBrush]::new([System.Drawing.Rectangle]::new(0, 0, 256, 256), [System.Drawing.Color]::FromArgb(12, 8, 29), [System.Drawing.Color]::FromArgb(54, 25, 106), 52.0)
-    $graphics.FillPath($background, $path)
-    foreach ($star in @(@(39, 48, 3), @(206, 54, 4), @(217, 180, 3), @(46, 200, 3), @(78, 35, 2), @(178, 215, 2))) {
-        $brush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(190, 211, 190, 255))
-        $graphics.FillEllipse($brush, [single]$star[0], [single]$star[1], [single]$star[2], [single]$star[2]); $brush.Dispose()
-    }
-    $orbit = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(230, 182, 146, 255), 5)
-    $graphics.DrawEllipse($orbit, 37, 83, 183, 91); $orbit.Dispose()
-    $planet = [System.Drawing.Drawing2D.LinearGradientBrush]::new([System.Drawing.Rectangle]::new(70, 56, 122, 144), [System.Drawing.Color]::FromArgb(196, 124, 255), [System.Drawing.Color]::FromArgb(76, 195, 255), 35.0)
-    $graphics.FillEllipse($planet, 70, 56, 122, 144)
-    $shadow = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(110, 22, 10, 52))
-    $graphics.FillEllipse($shadow, 93, 64, 96, 132)
-    $font = [System.Drawing.Font]::new('Segoe UI', 104, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-    $format = [System.Drawing.StringFormat]::new(); $format.Alignment = [System.Drawing.StringAlignment]::Center; $format.LineAlignment = [System.Drawing.StringAlignment]::Center
-    $letter = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(252, 248, 255))
-    $graphics.DrawString('N', $font, $letter, [System.Drawing.RectangleF]::new(74, 62, 115, 128), $format)
-
-    $memory = [System.IO.MemoryStream]::new()
-    $bitmap.Save($memory, [System.Drawing.Imaging.ImageFormat]::Png)
-    $images.Add($memory.ToArray())
-    $memory.Dispose(); $letter.Dispose(); $format.Dispose(); $font.Dispose(); $shadow.Dispose(); $planet.Dispose(); $background.Dispose(); $path.Dispose(); $graphics.Dispose(); $bitmap.Dispose()
-}
-
-$stream = [System.IO.File]::Open($outputPath, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
-$writer = [System.IO.BinaryWriter]::new($stream)
-$writer.Write([uint16]0); $writer.Write([uint16]1); $writer.Write([uint16]$sizes.Count)
-$offset = 6 + 16 * $sizes.Count
-for ($i = 0; $i -lt $sizes.Count; $i++) {
-    $dimension = if ($sizes[$i] -eq 256) { [byte]0 } else { [byte]$sizes[$i] }
-    $writer.Write($dimension); $writer.Write($dimension); $writer.Write([byte]0); $writer.Write([byte]0)
-    $writer.Write([uint16]1); $writer.Write([uint16]32); $writer.Write([uint32]$images[$i].Length); $writer.Write([uint32]$offset)
-    $offset += $images[$i].Length
-}
-foreach ($image in $images) { $writer.Write($image) }
-$writer.Dispose(); $stream.Dispose()
-Write-Output $outputPath
+﻿# Draws the logo and the icon from the launcher's own 3D « N ».
+$ErrorActionPreference='Stop'
+$root=Split-Path -Parent $PSScriptRoot
+Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Xaml
+$refs='PresentationFramework','PresentationCore','WindowsBase','System.Xaml'
+Add-Type -Path (Join-Path $root 'NebulaVisuals.cs') -ReferencedAssemblies $refs
+function Save($encoder,$bitmap,$path){ $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap)); $s=[IO.File]::Create($path); $encoder.Save($s); $s.Close() }
+# Drawn four times too large, then reduced: smooth edges.
+$p=New-Object NebulaGel 4.15; $v=$p.View; $v.Width=2048; $v.Height=2048
+$v.Measure([Windows.Size]::new(2048,2048)); $v.Arrange([Windows.Rect]::new(0,0,2048,2048)); $v.UpdateLayout()
+$big=New-Object Windows.Media.Imaging.RenderTargetBitmap 2048,2048,96,96,([Windows.Media.PixelFormats]::Pbgra32); $big.Render($v)
+function Shrink($size,[bool]$tile){ $d=New-Object Windows.Media.DrawingVisual; [Windows.Media.RenderOptions]::SetBitmapScalingMode($d,'Fant'); $c=$d.RenderOpen()
+  $r=[Windows.Rect]::new(0,0,$size,$size)
+  if($tile){ $b=[Windows.Media.LinearGradientBrush]::new([Windows.Media.Color]::FromRgb(28,140,96),[Windows.Media.Color]::FromRgb(5,58,42),60); $c.DrawRoundedRectangle($b,$null,[Windows.Rect]::new($size*.03,$size*.03,$size*.94,$size*.94),$size*.22,$size*.22) }
+  if($tile){ $r=[Windows.Rect]::new($size*.1,$size*.1,$size*.8,$size*.8) }; $c.DrawImage($big,$r); $c.Close(); $o=New-Object Windows.Media.Imaging.RenderTargetBitmap $size,$size,96,96,([Windows.Media.PixelFormats]::Pbgra32); $o.Render($d); return $o }
+Save (New-Object Windows.Media.Imaging.PngBitmapEncoder) (Shrink 512 $false) (Join-Path $root 'assets\nebula-logo.png')
+$sizes=256,128,64,48,32,16; $parts=@(); foreach($s in $sizes){ $m=New-Object IO.MemoryStream; $e=New-Object Windows.Media.Imaging.PngBitmapEncoder; $e.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create((Shrink $s $true))); $e.Save($m); $parts+=,$m.ToArray() }
+$f=[IO.File]::Create((Join-Path $root 'assets\NebulaIcon.ico')); $b=New-Object IO.BinaryWriter $f; $b.Write([uint16]0);$b.Write([uint16]1);$b.Write([uint16]$sizes.Count); $at=6+16*$sizes.Count
+for($i=0;$i -lt $sizes.Count;$i++){ $n=[byte]($sizes[$i] -band 255); $b.Write($n);$b.Write($n);$b.Write([uint16]0);$b.Write([uint16]1);$b.Write([uint16]32);$b.Write([uint32]$parts[$i].Length);$b.Write([uint32]$at); $at+=$parts[$i].Length }
+foreach($x in $parts){$b.Write($x)}; $b.Dispose()
+Get-ChildItem (Join-Path $root 'assets') | Select-Object Name,Length

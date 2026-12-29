@@ -83,7 +83,7 @@ $resourceArgs += "/resource:$heroArt,NebulaHeroArt"
 $spaceArt = Join-Path $root 'assets\nebula-space.jpg'
 if (-not (Test-Path -LiteralPath $spaceArt -PathType Leaf)) { throw "Décor 3D introuvable : $spaceArt" }
 $resourceArgs += "/resource:$spaceArt,NebulaSpaceArt"
-$emblem = Join-Path $root 'assets\nebula-emblem.png'
+$emblem = Join-Path $root 'assets\nebula-logo.png'
 if (-not (Test-Path -LiteralPath $emblem -PathType Leaf)) { throw "Logo Nebula introuvable : $emblem" }
 $resourceArgs += "/resource:$emblem,NebulaEmblem"
 $iconPath = Join-Path $root 'assets\NebulaIcon.ico'
@@ -143,7 +143,14 @@ if (-not (Test-Path -LiteralPath $formsAssembly -PathType Leaf) -or -not (Test-P
 # The interface runs inside NebulaLauncher.exe (Windows' own PowerShell library, present on every Windows 10 and 11).
 $automationAssembly = Get-ChildItem -LiteralPath (Join-Path $env:WINDIR 'Microsoft.NET\assembly\GAC_MSIL\System.Management.Automation') -Filter 'System.Management.Automation.dll' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
 if (-not $automationAssembly) { throw 'System.Management.Automation.dll introuvable.' }
-$compilerArgs = @('/nologo', '/target:winexe', '/platform:anycpu', "/win32icon:$iconPath", "/reference:$formsAssembly", "/reference:$webAssembly", "/reference:$automationAssembly") + $resourceArgs + @("/out:$exe", $hostPath)
+# The 3D letter, the waves and the opening are WPF.
+$wpfAssemblies = foreach ($name in 'PresentationFramework','PresentationCore','WindowsBase','System.Xaml') {
+    $found = @((Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\WPF\$name.dll"),(Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\$name.dll"),(Join-Path (Split-Path -Parent $formsAssembly) "$name.dll")) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+    if (-not $found) { throw "$name.dll introuvable." }
+    "/reference:$found"
+}
+$visuals = Join-Path $root 'NebulaVisuals.cs'
+$compilerArgs = @('/nologo', '/target:winexe', '/platform:anycpu', "/win32icon:$iconPath", "/reference:$formsAssembly", "/reference:$webAssembly", "/reference:$automationAssembly") + $wpfAssemblies + $resourceArgs + @("/out:$exe", $hostPath, $visuals)
 if ($compilerIsDotnet) {
     $dotnet = Get-Command dotnet -ErrorAction Stop
     & $dotnet.Source $compiler @compilerArgs

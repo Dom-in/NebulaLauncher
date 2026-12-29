@@ -1,5 +1,15 @@
 # Notes de version
 
+## 1.47.0 — Violet liquide
+
+- **Nouveau look :** tout le launcher est violet, avec des boutons en relief qui se remplissent de liquide sous la souris. Plus de fond noir ni de boutons blancs.
+- **Animation au démarrage :** le N de Nebula en 3D, en gelée, qui tremblote pendant que le launcher se charge. Un bouton « Passer » la coupe, et une case dans Outils l'enlève.
+- **Accueil :** des vagues sous l'image du jeu et le N en 3D, qui remue quand tu passes la souris dessus. Tout s'arrête quand la fenêtre n'est pas devant ou que tu joues.
+- **Paramètres rangés :** cinq onglets et une recherche qui trouve un réglage par son nom.
+- **Douze réglages de plus :** luminosité, gamma, teinte jaune, reflets ray tracing au maximum, taille et modèle de Ray Reconstruction, anticrénelage, force et longueur du flou, première personne, pluie et fond du HUD.
+- **Plus de FPS :** une carte qui baisse seulement ce qui se voit le moins, sans toucher à ton mode ni à ta netteté. Un deuxième clic remet tout. Aucun gain n'est annoncé, il dépend de l'endroit et du PC.
+- Les anciens styles restent au choix dans Outils.
+
 ## 1.46.1 — Retour au moteur 1.8.0
 
 - **Le moteur 1.9.0 est retiré.** Au premier lancement, il ne reconnaissait pas les shaders déjà prêts et les refaisait tous, ce qui pouvait durer très longtemps.
