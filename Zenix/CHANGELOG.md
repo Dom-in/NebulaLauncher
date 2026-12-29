@@ -1,5 +1,11 @@
 # Kerosene changelog
 
+## 1.38.0 (2026-12-29)
+
+- **Spotify on the phone**: take the phone out and Spotify comes up beside it: cover, title, progress, previous, play / pause, next (J, K, L, or R1 / L1 with X and Y). No player open: the same button opens Spotify, or its own sign-in page in the browser. Zenix never sees the account. It is drawn next to the game's phone, not on its screen.
+- **Phone in Third Person** also works with First Person on: the view zooms out for the phone and comes back after.
+- Not tried in game yet.
+
 ## 1.37.0 (2026-12-29)
 
 - **Real Vehicles** on the main menu: the add-on cars, bikes and trucks listed in `vehicles_real.txt`, and the game's own tanks and armoured vehicles. The list is a file of its own, so an update never removes it.

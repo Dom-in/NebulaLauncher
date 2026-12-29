@@ -10,6 +10,7 @@
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Media.Control.h>
+#include <winrt/Windows.Storage.Streams.h>
 
 #include <algorithm>
 #include <atomic>
@@ -19,11 +20,11 @@
 namespace music {
 namespace {
 using namespace winrt::Windows::Media::Control;
-enum class Do { Play, Pause, Toggle, Next, Previous, Open, Volume };
+enum class Do { Play, Pause, Toggle, Next, Previous, Open, Show, Volume };
 struct Order { Do what; std::wstring text; int value = 0; };
 std::mutex g_mutex;
 std::deque<Order> g_orders;
-struct State { bool found = false, playing = false; std::string title, artist, app; } g_state;  // under g_mutex
+struct State : Now { double at = 0; } g_state;  // under g_mutex; `at`: when `position` was true, in util::now()
 std::atomic<bool> g_quit{false}, g_running{false};
 bool g_on = false, g_stopOutside = true, g_show = true;
 int g_volume = 80;
@@ -106,8 +107,29 @@ GlobalSystemMediaTransportControlsSession pick(const GlobalSystemMediaTransportC
     return man.GetCurrentSession();
 }
 
+// The song's cover, as a PNG of ours: a file per song, so the one on screen is never rewritten.
+bool cover(const GlobalSystemMediaTransportControlsSessionMediaProperties& p, unsigned serial, std::wstring* path) {
+    const auto ref = p.Thumbnail();
+    if (!ref) return false;
+    const auto in = ref.OpenReadAsync().get();
+    const uint64_t size = in.Size();
+    if (!size || size > (8u << 20)) return false;
+    winrt::Windows::Storage::Streams::DataReader r(in);
+    r.LoadAsync(uint32_t(size)).get();
+    std::vector<uint8_t> raw(r.UnconsumedBufferLength());
+    r.ReadBytes(raw);
+    *path = util::dataDir() + L"ui_cache\\cover_" + std::to_wstring(serial) + L".png";
+    return spotphone::paintCover(raw, *path);
+}
+
 void work() {
     winrt::init_apartment(winrt::apartment_type::multi_threaded);
+    spotphone::paintAll();
+    for (int i = 0; i < 400; ++i) DeleteFileW((util::dataDir() + L"ui_cache\\cover_" + std::to_wstring(i) + L".png").c_str());  // last session's
+    std::string coverOf;      // the song the cover is for
+    std::wstring coverFile;
+    unsigned serial = 0;
+    int coverTries = 0;
     try {
         const auto man = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().get();
         for (int beat = 0; !g_quit.load(); ++beat) {
@@ -120,6 +142,7 @@ void work() {
             if (!got && beat % 10) { Sleep(100); continue; }
             try {
                 if (got && o.what == Do::Open) { ShellExecuteW(nullptr, L"open", o.text.c_str(), nullptr, nullptr, SW_SHOWMINNOACTIVE); continue; }
+                if (got && o.what == Do::Show) { ShellExecuteW(nullptr, L"open", o.text.c_str(), nullptr, nullptr, SW_SHOWNORMAL); continue; }
                 if (got && o.what == Do::Volume) { setVolume(o.value); continue; }
                 const auto s = pick(man);
                 if (got && s) switch (o.what) {
@@ -137,6 +160,24 @@ void work() {
                     const auto p = s.TryGetMediaPropertiesAsync().get();
                     if (p) { now.title = winrt::to_string(p.Title()); now.artist = winrt::to_string(p.Artist()); }
                     now.app = winrt::to_string(s.SourceAppUserModelId());
+                    const auto t = s.GetTimelineProperties();
+                    if (t) {
+                        now.length = double(t.EndTime().count() - t.StartTime().count()) / 1e7;
+                        now.position = double(t.Position().count() - t.StartTime().count()) / 1e7;
+                        const double age = double((winrt::clock::now() - t.LastUpdatedTime()).count()) / 1e7;
+                        if (now.playing && age > 0 && age < 36000) now.position += age;
+                        now.at = util::now();
+                    }
+                    const std::string song = now.title + "\n" + now.artist + "\n" + now.app;
+                    if (song != coverOf) { coverOf = song; coverFile.clear(); ++serial; coverTries = 0; }
+                    // A new song's cover can come a little after its title: asked again for a few seconds.
+                    if (p && coverFile.empty() && !now.title.empty() && coverTries < 5 && spotphone::wanted()) {
+                        ++coverTries;
+                        std::wstring made;
+                        try { if (cover(p, serial + 1, &made)) { coverFile = made; ++serial; } } catch (const winrt::hresult_error&) {}
+                    }
+                    now.cover = coverFile;
+                    now.coverSerial = serial;
                 }
                 std::lock_guard<std::mutex> lock(g_mutex);
                 g_state = now;
@@ -169,9 +210,9 @@ State state() {
     return g_state;
 }
 void openSpotify() {
-    if (spotifyHere()) { order(Do::Open, L"spotify:"); return util::notify("Spotify opens: sign in there once, then start a song"); }
-    order(Do::Open, L"https://open.spotify.com/");
-    util::notify("Spotify isn't installed on this PC: its web player opens in your browser. Sign in there and start a song");
+    if (spotifyHere()) { order(Do::Show, L"spotify:"); return util::notify("Spotify opens: sign in there once, then start a song"); }
+    order(Do::Show, L"https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F");
+    util::notify("Spotify's sign-in page opens in your browser. Sign in there and start a song");
 }
 void openLink() {
     std::wstring kind, id;
@@ -197,7 +238,16 @@ std::string title() {
     return s.artist.empty() ? s.title : s.title + " - " + s.artist;
 }
 
+Now now() {
+    const State s = state();
+    Now n = s;
+    if (s.playing) n.position = std::min(s.length, s.position + (util::now() - s.at));
+    return n;
+}
+void signIn() { openSpotify(); }
+
 void tick(double now) {
+    if (spotphone::wanted()) ensure();
     if (!g_on) return;
     ensure();
     const bool in = engine::ped::inAnyVehicle(toHandle(game::me()));
@@ -232,13 +282,14 @@ void shutdown() { g_quit = true; }
 int buildMenu() {
     util::Ini ini;
     if (ini.load(iniPath())) g_link = ini.get("music_link");
-    const int id = ui::create("Car Radio: Spotify", "car_music");
+    const int id = ui::create("Spotify", "car_music");
+    spotphone::rows(ui::get(id));
     ui::get(id)
         .toggle("My Music in the Car", &g_on, "Your music plays while you're in a vehicle and stops when you get out. Set the game's own radio to Off in its wheel, or you hear both.",
                 [] { if (g_on) { ensure(); util::notify("Set the game's own radio to Off in the radio wheel"); } })
         .action("Open Spotify", "Signing in happens in Spotify itself, once: Zenix never sees your account or your password.", [] { openSpotify(); })
         .info("Now Playing", "What your player says.", [] {
-            if (!g_on && !g_running.load()) return std::string("-");
+            if (!g_running.load()) return std::string("-");
             const std::string t = title();
             return t.empty() ? i18n::tr("Nothing") : util::utf8Prefix(t, 34);
         })

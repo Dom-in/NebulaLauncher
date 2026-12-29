@@ -53,6 +53,7 @@ void scene() {
     case 0x13D4BE90ACAD1FDAull: case 0xF467A691A6ACDFDFull: answer(g_me[0] + 0.9f, g_me[1] - 4.2f, g_me[2] + 1.0f); break;  // the camera
     case 0xE1AF7095FB508868ull: answer(55.f); break;
     case 0xA7D6A859FDAD2D4Aull: answer(g_me[2] > 5.f ? 7.f : -6.f, 0, 0); break;
+    case 0x7D0DA88AD501AD08ull: g_result[0] = GetEnvironmentVariableA("PREVIEW_PHONE", nullptr, 0) > 0; break;  // the phone is out
     case 0xA44F6468DBED263Full: answer(0, 1.f, 0); break;
     default: break;
     }

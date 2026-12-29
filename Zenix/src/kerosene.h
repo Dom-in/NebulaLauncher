@@ -531,7 +531,19 @@ void playPause();
 void play();
 void pause();
 std::string title();  // "" when nothing plays
+struct Now { bool found = false, playing = false; std::string title, artist, app; double position = 0, length = 0;  // seconds
+             std::wstring cover; unsigned coverSerial = 0; };  // the cover's PNG ("": none), and a number that changes with it
+Now now();
+void signIn();        // Spotify, or its own sign-in page in the browser
 void shutdown();
+}
+namespace spotphone {  // Spotify on the phone (spotphone.cpp, 1.38.0)
+void rows(ui::Menu& m);
+void tick(double now);
+void draw();
+bool wanted();        // it is on screen, or on its way
+void paintAll();      // music's thread: its pictures, once
+bool paintCover(const std::vector<uint8_t>& raw, const std::wstring& path);  // music's thread
 }
 namespace snap { int buildMenu(); void tick(double now); void draw(); void take(int delay); }  // Snapmatic (snap.cpp)
 namespace police { void team(bool swat); }

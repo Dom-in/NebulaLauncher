@@ -178,7 +178,7 @@ void buildMenus() {
             .link("Aster", asterM, "Become an armoured energy fighter: transformations, a beam, throws and shockwaves on the pad.")
             .link("Mobile Lab", cartelM, "Buy a camper, cook your own recipe in the back, grow plants, sell to buyers, hire couriers. The police can find you.")
             .link("Voice Assistant", assistantM, "Speak to it: it drives you to a place, tells the time, the weather, the traffic, where you are and more.")
-            .link("Car Radio: Spotify", musicM, "Your own music while you drive, from your Spotify account or any player on this PC.")
+            .link("Spotify: Phone & Car Radio", musicM, "Your own music on your phone and while you drive, from your Spotify account or any player on this PC.")
             .link("Snapmatic", snapM, "Take photos, add a filter and a caption, publish them and watch the likes come in.");
         if (addons::known() > 0)
             m.link("Addons", addonsM, "Pages added by other plugins that use Kerosene's addon API.");
@@ -305,6 +305,7 @@ void uiMain() {
             PERF("gestures::tick", gestures::tick(now));
             PERF("assistant::tick", assistant::tick(now));
             PERF("music::tick", music::tick(now));
+            PERF("spotphone::tick", spotphone::tick(now));
             PERF("snap::tick", snap::tick(now));
             crashguard::tick();
             PERF("noclip::tick", noclip::tick(now, dt));
@@ -325,6 +326,7 @@ void uiMain() {
             PERF("cartel::draw", cartel::draw());
             PERF("fun::draw", fun::draw());
             PERF("music::draw", music::draw());
+            PERF("spotphone::draw", spotphone::draw());
             PERF("snap::draw", snap::draw());
             PERF("assistant::draw", assistant::draw());
             perf::frameEnd(now);

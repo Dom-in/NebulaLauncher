@@ -26,7 +26,8 @@
 // Phone in Third Person (1.28.0): the game goes to first person when the phone comes up. While it is up, the same call goes
 // through a second stub that writes third person (0) in the one-shot override (+0xA4) right before the switch reads it, so
 // whatever asked for first person loses, frame by frame. The switch puts -1 back there itself. The call site is restored as
-// the phone goes down. First Person switched on wins over it.
+// the phone goes down. Since 1.38.0 it does so with First Person on as well: the view zooms out for the phone, then goes back
+// to your eyes, as the request (+0xA8) stays first person all along.
 #include "kerosene.h"
 
 #include <cstring>
@@ -392,9 +393,9 @@ void tick(double now) {
 #if defined(_WIN32) && defined(_MSC_VER)
     if (g_faulted) return;
     // supported() is only asked once the phone comes up: nothing of the game is looked at before.
-    phoneThird(g_phoneThird && !g_on && !freecam::active() && phoneComing(now) && supported());
+    phoneThird(g_phoneThird && !freecam::active() && phoneComing(now) && supported());
     finishRestore(now);
-    if (!g_on) return;
+    if (!g_on || g_phonePatched) return;  // the call site is the phone's for now
     const uint64_t c = component(now);
     if (!c) return;
     const char* why = pauseReason();
@@ -476,8 +477,8 @@ void rows(ui::Menu& m) {
              [] { saveSettings(); });
     if (!ok) m.na();
     m.toggle("Phone in Third Person", &g_phoneThird,
-             "The camera stays behind your character while the phone is out, instead of going to first person. First Person "
-             "switched on wins over it. Game build 1.0.2.1 only.",
+             "The camera stays behind your character while the phone is out, instead of going to first person. With First "
+             "Person on, the view zooms out for the phone and comes back to your eyes after. Game build 1.0.2.1 only.",
              [] { saveSettings(); }).markNew("1.28.0");
     if (!ok) m.na();
     m.info("First Person View", "What the camera is doing: Off, First person, Paused (freecam or vehicle), or Finding camera "
