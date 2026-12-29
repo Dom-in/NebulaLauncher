@@ -877,6 +877,33 @@ std::string placementProbe(const std::string& model) {
 bool powerHeld() { return g_power > 0; }
 float baseHeight(const Entity& v) { return footprint(game::modelOf(v)).bottom; }
 
+// Real Vehicles (1.37.0): every "Real Vehicles/<Group>" category of the lists (data\\vehicles_real.txt, or an addon's), one
+// heading per group. A model the game doesn't know, because its files aren't installed, is refused by the check like any other.
+constexpr const char* kReal = "Real Vehicles/";
+bool isReal(const models::Category& c) { return c.name.rfind(kReal, 0) == 0; }
+int realCount() {
+    int n = 0;
+    for (const models::Category& c : models::categories(models::VEHICLES)) if (isReal(c)) n += visibleCount(c);
+    return n;
+}
+
+int buildReal() {
+    const int id = ui::create("Real Vehicles", "real_vehicles");
+    ui::get(id).rebuild = [](ui::Menu& m) {
+        m.toggle("Spawn Inside", &g_spawnInside, "Seat you in the driver's seat as soon as it spawns. Off: it appears in the "
+                 "nearest clear spot in front of you.");
+        for (const models::Category& c : models::categories(models::VEHICLES)) {
+            const int n = isReal(c) ? visibleCount(c) : 0;
+            if (!n) continue;
+            const std::string group = c.name.substr(strlen(kReal));
+            m.info(i18n::name("category", group, group), "Select one to spawn it.", [n] { return util::fmt("%d", n); });
+            addModelItems(m, c.items, std::string());
+        }
+        if (!realCount()) m.info("No real vehicles", "None is installed, or the game doesn't know them: their files must be in the mods folder.");
+    };
+    return id;
+}
+
 int buildSpawner() {
     int id = ui::create("Vehicle Spawner", "vehicle_spawner");
     g_catMenu = ui::create("Category", "vehicle_category");
@@ -1012,6 +1039,7 @@ int buildSpawner() {
         for (size_t c = 0; c < cats.size(); ++c) {
             int n = visibleCount(cats[c]);
             if (n == 0) continue;
+            if (isReal(cats[c])) continue;  // on their own page of the main menu
             int ci = int(c);
             m.link(i18n::name("category", cats[c].name, cats[c].name), g_catMenu, util::fmt("%d vehicles. Select one to spawn it.", n), [ci] {
                  g_cat = ci;

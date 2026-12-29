@@ -1,5 +1,10 @@
 # Kerosene changelog
 
+## 1.37.0 (2026-12-29)
+
+- **Real Vehicles** on the main menu: the add-on cars, bikes and trucks listed in `vehicles_real.txt`, and the game's own tanks and armoured vehicles. The list is a file of its own, so an update never removes it.
+- Not tried in game yet.
+
 ## 1.36.1 (2026-12-26)
 
 - The update check looks at Nebula's new address, `nebulabeta/NebulaLauncher`.

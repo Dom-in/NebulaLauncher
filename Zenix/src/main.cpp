@@ -117,6 +117,8 @@ void buildMenus() {
     const int locs = locations::buildMenu();
     const int teleportM = bookmarks::buildMenu();
     const int vspawner = vehicles::buildSpawner();
+    const int realM = vehicles::buildReal();
+    ui::get(realM).newIn = "1.37.0";
     const int guardsM = bodyguards::buildMenu();
     const int spawnerM = ui::create("Spawner", "spawner");
     const int timeM = world::buildTime();
@@ -157,6 +159,7 @@ void buildMenus() {
                "all your options back at once.");
         m.link("Player", playerM, "God mode, health and abilities, the wanted level and heat, movement (noclip, run speed, super "
                "jump), your clothes, becoming anyone, animations, first person, cash, Jason and Lucia.")
+            .link("Real Vehicles", realM, "Real cars, bikes and trucks added to the game, and its own tanks and armoured vehicles.")
             .link("Weapons", weaponsM, "Every weapon by name, loadouts, infinite ammo, explosive rounds and gun modes.")
             .link("Vehicle", vehicleM, "Repair and flip, Auto Drive, Vehicle Modifications (paint, presets, a police siren, nitrous), performance, "
                   "Grip, Vehicle Jump, fuel and keys, the speedometer.")

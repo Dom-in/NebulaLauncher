@@ -386,6 +386,7 @@ void tick(double now);  // UI fiber, every frame: the hotkey, and stops it on ar
 }  // namespace vautodrive
 namespace vehicles {
 int buildSpawner();
+int buildReal();  // Real Vehicles, on the main menu (call after buildSpawner)
 int buildOptions();
 void tick(double now);
 std::string placementProbe(const std::string& model);  // lab vplace: model dimensions, the nearest road node, the spot a spawn would take

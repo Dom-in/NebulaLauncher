@@ -97,6 +97,10 @@ void loadKind(Kind k, const wchar_t* file, const char* const (&fallback)[N]) {
         const std::vector<std::string> mine = util::readLines(util::dataDir() + L"vehicles_captured.txt");
         for (const std::string& l : mine) addLine(k, l);
         if (!mine.empty()) util::log("vehicles_captured.txt: %zu lines", mine.size());
+        // Real Vehicles (1.37.0): the add-on vehicles installed beside the menu. Its own file too, for the same reason.
+        const std::vector<std::string> real = util::readLines(util::dataDir() + L"vehicles_real.txt");
+        for (const std::string& l : real) addLine(k, l);
+        if (!real.empty()) util::log("vehicles_real.txt: %zu lines", real.size());
     }
     if (g_list[k].empty()) {
         for (const char* l : fallback) addLine(k, l);
