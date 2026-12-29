@@ -6690,10 +6690,17 @@ function Install-ZenixStandalone {
         $backupRoot=Join-Path $script:CoreRoot ('Nebula-Zenix-backups\' + $stamp)
         $destAsi=Join-Path $script:ModsRoot 'Zenix.asi'
         $destHook=Join-Path $script:ModsRoot 'ViceHook.dll'
+        $keepAsi=$false
+        if(Test-Path -LiteralPath $destAsi -PathType Leaf) {
+            $have=$null; $new=$null
+            if([version]::TryParse([string](Get-ZenixAsiVersion $destAsi),[ref]$have) -and [version]::TryParse([string](Get-ZenixAsiVersion $sourceAsi),[ref]$new)) { $keepAsi=$have -gt $new }
+        }
         foreach($file in @(@{Source=$sourceAsi;Destination=$destAsi},@{Source=$sourceHook;Destination=$destHook})) {
             $replaceBackup=$null
             if(Test-Path -LiteralPath $file.Destination -PathType Leaf) {
                 if((Get-FileSha256 $file.Destination) -ieq (Get-FileSha256 $file.Source)){continue}
+                # A newer Zenix than the one in this launcher stays: this button once put 1.36.1 back over 1.37.0.
+                if($keepAsi -and $file.Destination -eq $destAsi){continue}
                 New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
                 $replaceBackup=Join-Path $backupRoot ([IO.Path]::GetFileName($file.Destination))
             }
@@ -6747,7 +6754,7 @@ function Install-ZenixStandalone {
             Move-Item -LiteralPath $legacyPlugin -Destination (Join-Path $backupRoot 'Zenix-Menyoo-plugin.dll')
         }
 
-        if((Get-FileSha256 $destAsi) -ine $asiExpected -or (Get-FileSha256 $destHook) -ine $hookExpected) {
+        if((-not $keepAsi -and (Get-FileSha256 $destAsi) -ine $asiExpected) -or (Get-FileSha256 $destHook) -ine $hookExpected) {
             Message 'La vérification après copie a échoué. Les sauvegardes sont conservées.' 'Installation Zenix' 'Error'; return
         }
         Update-ZenixStatus
