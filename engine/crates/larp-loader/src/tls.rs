@@ -165,8 +165,11 @@ pub fn title_code_before_tls(at: usize, live: &[u8]) -> Vec<u8> {
 }
 
 /// Only a boot that may arm the Beer RR title mode (`LARP_RR_RAW_TITLE` or `LARP_RR_RAW` set)
-/// keeps the log; any other boot keeps nothing.
+/// or fast simulation (`LARP_FAST_SIM=1`) keeps the log; any other boot keeps nothing.
 fn rewrites_wanted() -> bool {
+    if std::env::var_os("LARP_FAST_SIM").is_some_and(|v| v == "1") {
+        return true;
+    }
     ["LARP_RR_RAW_TITLE", "LARP_RR_RAW"].iter().any(|name| std::env::var_os(name).is_some_and(|v| !v.is_empty()))
 }
 

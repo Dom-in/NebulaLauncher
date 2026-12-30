@@ -1,5 +1,15 @@
 # Notes de version
 
+## 1.48.0 — Nebula Engine Beta 1.10
+
+- **Moteur 1.10 :** le natif occupe moins la mémoire des cartes de 8 Go et donne moins de travail au processeur. Ces changements viennent en partie de PengVIn, Darner et VODKA Continued.
+- **Mesuré en natif sur une RTX 4060,** en 1440p avec DLSS qualité et sans images générées : environ 25 à 35 images par seconde selon l'endroit. La mémoire de la carte est restée sous sa limite. Aucun gain n'est annoncé par rapport à la 1.8 : elles n'ont pas été comparées au même endroit.
+- **Shaders gardés :** la 1.10 reprend la liste des shaders déjà prêts de la 1.8. En natif, le premier lancement prépare quand même le jeu une fois.
+- **Moteur classique :** pas encore joué dans cette version. Au moindre souci, le bouton « Revenir à la version 1.8.0 » de l'accueil la remet en place : elle est gardée sur ton PC.
+- **Simulation rapide (test) :** nouvelle case dans les paramètres, coupée par défaut. Ce qui est loin ou hors de l'image est calculé moins souvent.
+- **Zenix 1.38 :** Spotify sur le téléphone du jeu, et la vue recule pour le téléphone en première personne. Le bouton « Installer Zenix » ne remplace plus un Zenix plus récent.
+- **Page « Véhicules réels » dans Zenix :** elle montre les véhicules ajoutés dans ton dossier de mods. Aucun véhicule n'est fourni, car les modèles appartiennent à leurs auteurs.
+
 ## 1.47.0 — Violet liquide
 
 - **Nouveau look :** tout le launcher est violet, avec des boutons en relief qui se remplissent de liquide sous la souris. Plus de fond noir ni de boutons blancs.

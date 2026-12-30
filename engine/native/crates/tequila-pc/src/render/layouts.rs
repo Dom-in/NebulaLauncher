@@ -214,6 +214,8 @@ struct State {
 impl State {
     /// Everything at home, nothing done to it yet.
     fn new(tex: &Arc<Tex>) -> Self {
+        // (A list writes it from here on.)
+        tex.touch();
         let n = shape(tex).iter().product::<u32>() as usize;
         let home = || Layouts::home(n, cpu_opt());
         State { tex: tex.clone(), now: home(), want: home(), wrote: false, drawn: false, tested: false }
@@ -828,6 +830,7 @@ impl Tracker {
 
     /// A command of ours (a copy) takes the part at home; [`Self::after_visit`] says that it is over.
     pub(crate) fn visit(&mut self, tex: &Arc<Tex>, range: Range) {
+        tex.touch();
         if let Some(state) = self.states.get_mut(&tex.id) {
             Self::turn(&mut self.pending, &mut self.waits, &mut self.in_place_wrote, state, range, |_, _| Layout::Home);
         }

@@ -2874,6 +2874,7 @@ fn streamline_frame(
         held(&slfg::RECOVERY).pause();
         if SL_WAS_ON.swap(false, Relaxed) {
             tracing::info!(reason, "DLSS frame generation: paused for frame");
+            crate::host::settle_for_sync();
         }
         crate::streamline::dlssg(false, count);
         false

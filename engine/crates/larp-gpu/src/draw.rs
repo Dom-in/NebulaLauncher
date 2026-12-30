@@ -2421,7 +2421,7 @@ struct BundleCopy {
     uav: bool,
     first: u32,
     offset: usize,
-    len: usize,
+    len: u8,
 }
 
 #[derive(Default)]
@@ -2429,7 +2429,7 @@ struct FlatBundleCache {
     pool: Vec<u32>,
     copies: Vec<BundleCopy>,
     // (generation, index in copies). Dense metadata also bounds subrange scans.
-    buckets: Vec<(u32, usize)>,
+    buckets: Vec<(u32, u32)>,
     generation: u32,
 }
 
@@ -2454,39 +2454,54 @@ impl FlatBundleCache {
     }
 
     fn lookup(&self, hash: u64, heap: usize, uav: bool, slots: &[u32]) -> Option<u32> {
+        static SUBRANGES: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        self.lookup_with(hash, heap, uav, slots, || *SUBRANGES.get_or_init(|| opt_flag("LARP_BUNDLE_SUBRANGES")))
+    }
+
+    fn lookup_with(&self, hash: u64, heap: usize, uav: bool, slots: &[u32], subranges: impl FnOnce() -> bool) -> Option<u32> {
         if self.copies.is_empty() {
             return None;
         }
         let mask = self.buckets.len() - 1;
         let mut i = hash as usize & mask;
         while self.buckets[i].0 == self.generation {
-            let idx = self.buckets[i].1;
+            let idx = self.buckets[i].1 as usize;
             let c = self.copies[idx];
-            if c.hash == hash && c.heap == heap && c.uav == uav && c.len == slots.len()
-                && self.pool[c.offset..c.offset + c.len] == *slots
+            let len = usize::from(c.len);
+            if c.hash == hash && c.heap == heap && c.uav == uav && len == slots.len()
+                && self.pool[c.offset..c.offset + len] == *slots
             {
                 return Some(c.first);
             }
             i = (i + 1) & mask;
         }
-        static SUBRANGES: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         if slots.is_empty() || self.copies.len() > 32
-            || !*SUBRANGES.get_or_init(|| opt_flag("LARP_BUNDLE_SUBRANGES"))
+            || !subranges()
         {
             return None;
         }
-        self.copies.iter().filter_map(|c| {
-            if c.heap != heap || c.uav != uav || c.len <= slots.len() {
-                return None;
+        let mut best: Option<u32> = None;
+        for c in &self.copies {
+            let len = usize::from(c.len);
+            // Runs may come from different allocation tails. Only skip
+            // one if even its first slot cannot improve the lowest hit.
+            if c.heap != heap || c.uav != uav || len <= slots.len() || best.is_some_and(|b| c.first >= b) {
+                continue;
             }
-            let at = self.pool[c.offset..c.offset + c.len].windows(slots.len()).position(|part| part == slots)?;
-            c.first.checked_add(at as u32)
-        }).min()
+            let run = &self.pool[c.offset..c.offset + len];
+            // Reject unrelated windows before comparing the whole slice.
+            if let Some(at) = run.windows(slots.len()).position(|part| part[0] == slots[0] && part == slots)
+                && let Some(first) = c.first.checked_add(at as u32)
+            {
+                best = Some(best.map_or(first, |b| b.min(first)));
+            }
+        }
+        best
     }
 
-    fn place(&mut self, idx: usize) {
+    fn place(&mut self, idx: u32) {
         let mask = self.buckets.len() - 1;
-        let mut i = self.copies[idx].hash as usize & mask;
+        let mut i = self.copies[idx as usize].hash as usize & mask;
         while self.buckets[i].0 == self.generation {
             i = (i + 1) & mask;
         }
@@ -2494,16 +2509,21 @@ impl FlatBundleCache {
     }
 
     fn insert(&mut self, hash: u64, heap: usize, uav: bool, slots: &[u32], first: u32) {
+        // BundlePlan counts descriptors in a byte. A run already copied
+        // to the heap is usable even if we cannot index it for reuse.
+        let (Ok(len), Ok(idx)) = (u8::try_from(slots.len()), u32::try_from(self.copies.len())) else {
+            return;
+        };
         if self.copies.len() * 4 >= self.buckets.len() * 3 {
             self.generation = 1;
             self.buckets = vec![(0, 0); (self.buckets.len() * 2).max(256)];
-            for i in 0..self.copies.len() {
+            for i in 0..idx {
                 self.place(i);
             }
         }
-        self.copies.push(BundleCopy { hash, heap, uav, first, offset: self.pool.len(), len: slots.len() });
+        self.copies.push(BundleCopy { hash, heap, uav, first, offset: self.pool.len(), len });
         self.pool.extend_from_slice(slots);
-        self.place(self.copies.len() - 1);
+        self.place(idx);
     }
 }
 
@@ -20532,6 +20552,40 @@ mod promoted_stage_cache_tests {
         state.set_table_noted(true, 3, 0x2000, Some(2));
         assert!(hit(&mut state));
         assert!(!transient_hit(&mut state));
+    }
+
+    #[test]
+    fn bundle_index_preserves_full_width_spans_and_subranges() {
+        let mut cache = FlatBundleCache::default();
+        let slots: Vec<_> = (0..255).collect();
+        cache.insert(FlatBundleCache::hash(7, false, &slots), 7, false, &slots, 100);
+        assert_eq!(cache.lookup_with(FlatBundleCache::hash(7, false, &slots), 7, false, &slots, || false), Some(100));
+        assert_eq!(cache.lookup_with(FlatBundleCache::hash(7, false, &slots[253..]), 7, false, &slots[253..], || true), Some(353));
+        assert_eq!(cache.lookup_with(FlatBundleCache::hash(7, true, &slots[253..]), 7, true, &slots[253..], || true), None);
+        cache.insert(17, 7, false, &[0; 256], 400);
+        assert_eq!(cache.copies.len(), 1);
+        assert_eq!(cache.pool, slots);
+        assert_eq!(std::mem::size_of_val(&cache.buckets[0]), 8);
+    }
+
+    #[test]
+    fn bundle_subranges_choose_the_lowest_valid_slot_across_runs() {
+        let mut cache = FlatBundleCache::default();
+        let slots = [9, 4];
+        for (first, run) in [
+            (90, [9, 4, 9, 4]),
+            (89, [9, 2, 9, 4]),
+            (110, [9, 4, 2, 3]),
+            (u32::MAX, [9, 3, 9, 4]),
+        ] {
+            cache.insert(FlatBundleCache::hash(7, false, &run), 7, false, &run, first);
+        }
+        assert_eq!(cache.lookup_with(FlatBundleCache::hash(7, false, &slots), 7, false, &slots, || true), Some(90));
+        cache.insert(FlatBundleCache::hash(7, false, &[1, 9, 4, 2]), 7, false, &[1, 9, 4, 2], 40);
+        assert_eq!(cache.lookup_with(FlatBundleCache::hash(7, false, &slots), 7, false, &slots, || true), Some(41));
+        assert_eq!(cache.lookup_with(FlatBundleCache::hash(7, false, &slots), 7, false, &slots, || false), None);
+        cache.insert(FlatBundleCache::hash(7, false, &slots), 7, false, &slots, 220);
+        assert_eq!(cache.lookup_with(FlatBundleCache::hash(7, false, &slots), 7, false, &slots, || true), Some(220));
     }
 
     #[test]

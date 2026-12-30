@@ -1223,6 +1223,10 @@ Milliseconds for the draws of a frame by day, without their pixels (RTX 4080), a
 | `LARP_PC_RENDER_TRAIL=0` | when the card is lost nobody knows what it was at |
 | `LARP_D3D12_DRED=1` | when the card is lost: which command of which list it was at, by name; every instance of a ray list is looked at (slow). `hw`: without the names and the look; `faults`: only the address it could not read |
 | `LARP_STARTUP_STALL_S=<s>` | before play: so long without one more finished pipeline (240), and the game begins without the rest; 0: it waits |
+| `LARP_PENGVIN_JOBS=0` | the title's own jobs, not PengVIn's versions of them (`crates/tequila-jobs`) |
+| `LARP_FAST_SIM=1` | people, cars and sounds far away or out of sight are worked out less often; needs PengVIn's jobs |
+| `LARP_PC_OLD_PICTURES_BESIDE=0` | pictures nobody draws into any more stay on a full card (`stale.rs`) |
+| `LARP_PC_MAKE_ROOM=0` | textures nobody shows make no more room than usual while Windows has memory of the card's outside (`strayed.rs`) |
 | `LARP_COMMIT_GIVE_BACK=0` | card memory that was refused is not asked for once more |
 | `LARP_D16_BIAS=0` | the depth bias of lamp shadows is taken as the engine says it, not in steps of the card's depth |
 | `LARP_PC_RENDER_PROVE=1`, `=<hash>+<hash>` | all our programs, or these, are held against the title's own ("Proving our programs") |

@@ -1,5 +1,17 @@
 # Changelog — Nebula Engine (Tequila 0.8.1, modified)
 
+## Nebula Engine Beta 1.10 (2026-12-30)
+
+Based on Nebula Engine Beta 1.8. The shader translator and the replacement shaders did not change. No gain in FPS is claimed: it was not compared with 1.8 in the same place. Played in native only, on an RTX 4060; the classic side passes the same tests as 1.8 but was not played before release.
+
+- **The list of prepared pipelines passes from one release to the next.** It was tied to the engine's own file, so every new version began a new one. This release takes over the list of 1.8 when the translator, the card, its driver and the settings are the same.
+- **Classic, less work for the processor and less memory held:** 27 changes to draws, heaps, pools, uploads and submissions from VODKA Continued.
+- **Textures:** one whose growth was refused asks next for every level down to the one it shows (from Larp More Better 0.9.0, by way of Suspect).
+- **Fast simulation, off by default (`LARP_FAST_SIM=1`):** people, cars and sounds that are far away or out of sight are worked out less often. Written for PengVIn, after Darner's Windows version, which calls it experimental. It checks the game's code at every place first and changes nothing if one differs.
+- **Native, PengVIn's own versions of the game's jobs:** 153 of the game's functions and 132 of its calls are replaced by those of PengVIn 0.3.3, made to run on Windows for this engine: the same results, meant to take less of the processor. Three of its groups stay out because this engine changes the same code already, and so do its queue of jobs and its renderer, which are made for Linux and Vulkan. `LARP_PENGVIN_JOBS=0` turns them off.
+- **Native, less on a full card (after Darner):** pictures nobody draws into any more lie beside the card; heaps of textures are emptied only where the others have room, and one empty heap waits five seconds for the next texture; textures nobody shows make room when Windows has moved memory out. Pictures that are surely over with go first and sooner: that is this engine's own.
+- **Native, fewer pipelines waited for one by one (after Darner):** a draw that waits for one has those loaded too that earlier runs met beside it.
+
 ## Nebula Engine Beta 1.8 (2026-12-28)
 
 Based on Tequila 0.8.1 (recompdev, GPL-3.0-or-later), classic engine and native version. Your shaders are kept: the classic engine's translator did not change since 1.7. The speed-ups below are changes to the code; no gain in FPS is claimed, for none was measured in the game.

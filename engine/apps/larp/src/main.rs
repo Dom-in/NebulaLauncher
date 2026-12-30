@@ -7,6 +7,7 @@ mod agility;
 mod census;
 mod copyback;
 mod csm_tuning;
+mod fast_sim;
 mod first_person_fov;
 mod hair;
 mod heap_events;

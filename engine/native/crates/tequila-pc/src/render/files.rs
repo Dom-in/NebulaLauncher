@@ -1437,6 +1437,8 @@ impl Files {
         }
         // The reserve applies to unused textures only. Leave the engine's live streaming pool unchanged.
         let spare = reclaimable(all, spare, super::card::adaptive_trim());
+        // (What Windows moved out comes back by itself when there is room: so much less counts as ours.)
+        let budget = budget.map(|(room, used)| (room.saturating_sub(super::strayed::room_for_it()), used));
         let recycle = Recycle { pressure, short: super::card::short(), trim: super::dlss_inputs::vram_trim() };
         let most = recycle.limit(budget, spare, kept, beside, kept_asked());
         let target = under_pressure(most, budget, pressure, limit::trims().cache);

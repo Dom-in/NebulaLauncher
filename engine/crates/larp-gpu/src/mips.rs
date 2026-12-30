@@ -478,10 +478,11 @@ unsafe impl Sync for Memory {}
 const MEMORY_ALIGN: usize = 64;
 /// The smallest size class of the pool: 4 KiB.
 const POOL_MIN_SHIFT: u32 = 12;
-/// The classes, 4 KiB to 2 GiB; a larger buffer is not pooled.
-const POOL_CLASSES: usize = 20;
 /// The most bytes the pool keeps for later buffers.
 const POOL_BYTES: usize = 128 << 20;
+/// Only round up to classes the pool can keep. Larger reads go straight
+/// to an allocation of the requested size, even with pooling enabled.
+const POOL_CLASSES: usize = (POOL_BYTES.ilog2() - POOL_MIN_SHIFT + 1) as usize;
 /// What an idle sweep leaves in the pool for the next burst. An ADS zoom
 /// asks for a burst of finer levels at once (Tequila 0.3.0 feedback): 16 MiB
 /// went back to the allocator between bursts and was allocated again.
@@ -591,8 +592,7 @@ fn trim_read_pool(emergency: bool) -> u64 {
 }
 
 static POOL: Mutex<Pool> = Mutex::new(Pool::new());
-/// Buffers given a block from the pool, and given one of their own
-/// (diagnostics).
+/// Eligible reads served from the pool or allocated on a miss (diagnostics).
 static POOL_HITS: AtomicU64 = AtomicU64::new(0);
 static POOL_MISSES: AtomicU64 = AtomicU64::new(0);
 
@@ -1468,6 +1468,13 @@ impl PieceMasks {
             self.by_slice.resize(slice + 1, 0);
         }
         self.by_slice[slice] |= bit;
+    }
+}
+
+#[cfg(test)]
+impl PieceMasks {
+    fn remove(&mut self, &(level, slice): &(u32, u32)) {
+        self.by_slice[slice as usize] &= !(1 << level);
     }
 }
 
@@ -3040,6 +3047,7 @@ fn advance_until(
             let no_new = !drop_only && !c.done.by_slice.iter().any(|bits| bits & requested != 0);
             if gap || (drop_only && shown == Some(c.first)) || no_new {
                 r.changes.pop_front();
+                target_the_shown_base(r);
                 continue;
             }
         }
@@ -3056,6 +3064,7 @@ fn advance_until(
                         || missing_pieces(shape, c.new, &c.done) != 0)
                 {
                     r.changes.pop_front();
+                    target_the_shown_base(r);
                     continue;
                 }
             }
@@ -3184,6 +3193,7 @@ fn complete(
     // must not displace the complete source for later retained copies.
     // Preserve the initial 2D fallback when only some pieces are present.
     if (three_d || r.shown_whole) && (!whole || c.first >= layout.desc.mips) {
+        target_the_shown_base(r);
         return;
     }
     let mut ops = Vec::new();
@@ -3205,6 +3215,17 @@ fn complete(
     }
     r.shown = Some((c.first, shape, hosted));
     (r.shown_name, r.shown_whole, r.shown_hashes) = (indexed, whole, hashes);
+}
+
+/// A refused growth with no newer change queued: the next one is asked from the shown base again.
+/// (A volume's next growth asks for all of its levels then: [`level_delta`].)
+fn target_the_shown_base(r: &mut Record) {
+    if r.key[0] != D3D12_RESOURCE_DIMENSION_TEXTURE3D.0 as u32
+        && r.changes.is_empty()
+        && let Some((base, ..)) = &r.shown
+    {
+        r.target = *base;
+    }
 }
 
 /// `hosted` (of `shape`, from title level `first`) is `handle`'s texture
@@ -7120,8 +7141,14 @@ mod read_pool_tests {
         assert_eq!(class_of(4096), Some((0, 4096)));
         assert_eq!(class_of(4097), Some((1, 8192)));
         assert_eq!(class_of(3 << 20), Some((10, 4 << 20)));
-        assert_eq!(class_of(1 << (12 + POOL_CLASSES - 1)), Some((POOL_CLASSES - 1, 1 << (12 + POOL_CLASSES - 1))));
-        assert_eq!(class_of((1 << (12 + POOL_CLASSES - 1)) + 1), None);
+        assert_eq!(class_of(POOL_BYTES), Some((POOL_CLASSES - 1, POOL_BYTES)));
+    }
+
+    #[test]
+    fn reads_beyond_the_pool_budget_skip_size_class_rounding() {
+        for len in [POOL_BYTES + 1, POOL_BYTES + 4096, 2 * POOL_BYTES, usize::MAX] {
+            assert_eq!(class_of(len), None);
+        }
     }
 
     #[test]
@@ -7228,5 +7255,212 @@ mod read_pool_tests {
         // SAFETY: as above.
         unsafe { std::ptr::write_bytes(next.at, 0, next.len) };
         assert!(next.cap >= next.len);
+    }
+}
+
+#[cfg(test)]
+mod recovery_tests {
+    use super::*;
+
+    fn texture(slices: u32) -> Record {
+        // RGBA8 with seven mip levels, SW_64KB_S.
+        let key = [3, 0, 0, 0, 64, 0, 64, (7 << 16) | slices, 28, 1, 0, 0x109, 0, 0];
+        let layout = crate::resource::placed_layout(&key).unwrap();
+        Record {
+            range: Range {
+                kind: Kind::InPlace,
+                texinfo: 0,
+                class: 0,
+                desc: key,
+                first: 2,
+                size: layout.size,
+                cpu_read: false,
+                shifted: false,
+                content: Some(Content { path: 3, index: 2 }),
+            },
+            key,
+            shown: None,
+            shown_name: None,
+            shown_whole: false,
+            shown_hashes: None,
+            target: 2,
+            changes: VecDeque::new(),
+            next_change: 0,
+            cpu_slices: BTreeMap::new(),
+            cpu_image: None,
+            loaded: None,
+        }
+    }
+
+    fn publish(store: &mut Store, r: &mut Record) {
+        let change = r.changes.pop_front().unwrap();
+        complete(store, HANDLE, r, change, |_, _, _, _, _, ops| assert!(ops.is_empty()));
+    }
+
+    #[test]
+    fn a_full_in_place_read_repairs_an_incomplete_or_coarser_texture() {
+        for (slices, partial) in [(1, true), (2, true), (1, false)] {
+            let mut store = Store::default();
+            let mut r = texture(slices);
+            let levels = levels_of(&r);
+            open_change(&mut store, &mut r, 2, (2, levels));
+            let initial = r.changes.front_mut().unwrap();
+            initial.done.extend((2..levels).flat_map(|l| (0..slices).map(move |s| (l, s))));
+            if partial {
+                initial.done.remove(&(levels - 1, slices - 1));
+            }
+            publish(&mut store, &mut r);
+            assert_eq!(r.shown.as_ref().unwrap().0, 2);
+            assert_eq!(r.shown_whole, !partial);
+            if !partial {
+                // A failed growth left the previous target ahead of the shown base.
+                r.target = 1;
+            }
+
+            let delta = level_delta(&r, 0);
+            open_change(&mut store, &mut r, 0, delta);
+            let c = r.changes.front().unwrap();
+            let shape = c.shape.clone().unwrap();
+            let bytes = shape.layout().size as usize;
+            assert_eq!(read_levels(&r, c, &shape, 0, bytes - 1), delta);
+            let new = read_levels(&r, c, &shape, 0, bytes);
+            assert_eq!(new, (0, levels));
+
+            let mut pieces: Vec<_> = (0..levels)
+                .flat_map(|l| (0..slices).map(move |s| (l, s)))
+                .collect();
+            let last = pieces.pop().unwrap();
+            let c = r.changes.front_mut().unwrap();
+            record_pieces(c, new, slices, pieces);
+            assert_eq!(c.new, delta);
+            record_pieces(c, new, slices, vec![last]);
+            assert_eq!(c.new, new);
+
+            publish(&mut store, &mut r);
+            assert!(r.shown_whole);
+            assert_eq!(r.shown.as_ref().unwrap().0, 0);
+        }
+    }
+
+    #[test]
+    fn incomplete_growth_keeps_the_complete_texture_and_its_store_entry() {
+        let mut store = Store::default();
+        let mut r = texture(2);
+        let levels = levels_of(&r);
+        open_change(&mut store, &mut r, 2, (2, levels));
+        r.changes.front_mut().unwrap().done.extend((2..levels).flat_map(|l| [(l, 0), (l, 1)]));
+        publish(&mut store, &mut r);
+        let old = r.shown.as_ref().unwrap().2.clone();
+        let name = r.shown_name.unwrap();
+
+        let delta = level_delta(&r, 1);
+        assert_eq!(delta, (1, 2));
+        open_change(&mut store, &mut r, 1, delta);
+        r.changes.front_mut().unwrap().done.insert((1, 0));
+        let growth = r.changes.pop_front().unwrap();
+        complete(&mut store, HANDLE, &mut r, growth, |_, _, _, _, _, _| panic!("published partial growth"));
+
+        assert!(r.shown_whole && Arc::ptr_eq(&r.shown.as_ref().unwrap().2, &old));
+        assert_eq!(r.shown_name, Some(name));
+        assert_eq!(store.by_name[&name].users, 1);
+    }
+
+    fn pieces(levels: std::ops::Range<u32>, slices: u32) -> Vec<(u32, u32)> {
+        levels.flat_map(|l| (0..slices).map(move |s| (l, s))).collect()
+    }
+
+    fn shown_from_four(store: &mut Store, slices: u32) -> Record {
+        let mut r = texture(slices);
+        let levels = levels_of(&r);
+        open_change(store, &mut r, 4, (4, levels));
+        r.changes.front_mut().unwrap().done.extend(pieces(4..levels, slices));
+        publish(store, &mut r);
+        assert!(r.shown_whole);
+        assert_eq!(r.shown.as_ref().unwrap().0, 4);
+        r
+    }
+
+    fn refuse_growth_to_two(store: &mut Store, r: &mut Record, slices: u32) -> std::sync::Weak<Hosted> {
+        let delta = level_delta(r, 2);
+        assert_eq!(delta, (2, 4));
+        open_change(store, r, 2, delta);
+        let c = r.changes.front_mut().unwrap();
+        c.done.extend(pieces(2..4, slices));
+        c.done.remove(&(3, slices - 1));
+        let candidate = Arc::downgrade(c.hosted.as_ref().unwrap());
+        let growth = r.changes.pop_front().unwrap();
+        complete(store, HANDLE, r, growth, |_, _, _, _, _, _| panic!("published an incomplete growth"));
+        assert_eq!(r.shown.as_ref().unwrap().0, 4);
+        candidate
+    }
+
+    fn grow_whole(store: &mut Store, r: &mut Record, first: u32, slices: u32) {
+        let delta = level_delta(r, first);
+        open_change(store, r, first, delta);
+        r.changes.front_mut().unwrap().done.extend(pieces(delta.0..delta.1, slices));
+        let change = r.changes.pop_front().unwrap();
+        let mut shown = None;
+        complete(store, HANDLE, r, change, |_, _, at, _, _, ops| {
+            assert!(ops.iter().any(|op| matches!(op, Op::Copy { .. })));
+            shown = Some(at);
+        });
+        assert_eq!(shown, Some(first));
+        assert!(r.shown_whole);
+        assert_eq!(r.shown.as_ref().unwrap().0, first);
+    }
+
+    #[test]
+    fn a_growth_after_a_refused_one_brings_the_levels_between_it_and_the_shown_base() {
+        for slices in [1, 2] {
+            let mut store = Store::default();
+            let mut r = shown_from_four(&mut store, slices);
+            // (The thread that makes textures ahead may hold the refused one a while longer.)
+            let _ = refuse_growth_to_two(&mut store, &mut r, slices);
+            assert_eq!(r.target, 4);
+            assert_eq!(level_delta(&r, 1), (1, 4));
+            grow_whole(&mut store, &mut r, 1, slices);
+            let shown = r.shown.as_ref().unwrap();
+            for (level, slice) in pieces(1..levels_of(&r), slices) {
+                assert!(subresource(&shown.1, &shown.2, level, slice).is_some(), "level {level} slice {slice} is shown");
+            }
+        }
+    }
+
+    #[test]
+    fn a_retry_at_the_refused_base_asks_for_its_levels_again() {
+        let mut store = Store::default();
+        let mut r = shown_from_four(&mut store, 1);
+        refuse_growth_to_two(&mut store, &mut r, 1);
+        assert_eq!(level_delta(&r, 2), (2, 4));
+        grow_whole(&mut store, &mut r, 2, 1);
+    }
+
+    #[test]
+    fn a_refusal_with_a_newer_change_queued_keeps_the_newer_request_until_it_completes() {
+        let mut store = Store::default();
+        let mut r = shown_from_four(&mut store, 1);
+        let delta = level_delta(&r, 2);
+        open_change(&mut store, &mut r, 2, delta);
+        let delta = level_delta(&r, 1);
+        assert_eq!(delta, (1, 2));
+        open_change(&mut store, &mut r, 1, delta);
+        let growth = r.changes.pop_front().unwrap();
+        complete(&mut store, HANDLE, &mut r, growth, |_, _, _, _, _, _| panic!("published an incomplete growth"));
+        assert_eq!(r.target, 1);
+        let queued = r.changes.pop_front().unwrap();
+        complete(&mut store, HANDLE, &mut r, queued, |_, _, _, _, _, _| panic!("published over a gap"));
+        assert_eq!(r.target, 4);
+        assert_eq!(level_delta(&r, 1), (1, 4));
+    }
+
+    #[test]
+    fn closing_after_a_refused_growth_lets_the_shown_texture_go() {
+        let mut store = Store::default();
+        let mut r = shown_from_four(&mut store, 1);
+        let name = r.shown_name.unwrap();
+        refuse_growth_to_two(&mut store, &mut r, 1);
+        assert_eq!(store.by_name[&name].users, 1);
+        let_go(&mut store, &r);
+        assert_eq!(store.by_name.get(&name).map_or(0, |s| s.users), 0);
     }
 }

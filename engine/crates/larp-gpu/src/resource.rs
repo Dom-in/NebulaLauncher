@@ -4411,9 +4411,11 @@ impl PlacedTable {
 
 static PLACED_TEXTURES: LazyLock<RwLock<PlacedTable>> = LazyLock::new(RwLock::default);
 
-fn placed_at(address: u64) -> Vec<Arc<Placed>> {
+// Snapshot the pins before calling out. Keep up to four descriptions at
+// the same address inline, spilling only when more views share it.
+fn placed_at(address: u64) -> smallvec::SmallVec<[Arc<Placed>; 4]> {
     let map = PLACED_TEXTURES.read().unwrap_or_else(|e| e.into_inner());
-    map.get(&address).map_or_else(Vec::new, |v| v.values().cloned().collect())
+    map.get(&address).map_or_else(smallvec::SmallVec::new, |v| v.values().cloned().collect())
 }
 
 // The streaming allocator ends Class::Streamed on release. Other virtual

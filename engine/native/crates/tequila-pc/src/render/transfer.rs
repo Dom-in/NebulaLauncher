@@ -605,6 +605,51 @@ impl Recorder {
         self.put_all_in_place(&written);
     }
 
+    /// Pictures nobody writes lie beside a full card, and on the card again once somebody does.
+    ///
+    /// # Safety
+    /// See [`Self::begin`].
+    pub(crate) unsafe fn move_pictures(&mut self, full: Option<u32>) {
+        let these = self.r.textures.moves(full);
+        // SAFETY: the caller's.
+        if these.is_empty() || !unsafe { self.begin() } {
+            return;
+        }
+        // SAFETY: as above.
+        unsafe { self.barriers() };
+        let Some(list) = self.list() else { return };
+        self.mark(clock::COPIES, || "pictures that lie elsewhere from now on".into());
+        self.release_for_write(Some(&list));
+        let r = self.shared();
+        let mut moved = HashMap::new();
+        for (object, old) in these {
+            let new = match r.textures.elsewhere(object, &old) {
+                Ok(new) => new,
+                Err(why) => {
+                    r.why_of("a picture that could not lie elsewhere", || why);
+                    continue;
+                }
+            };
+            let whole = Range::whole(&old);
+            self.tracker.visit(&old, whole);
+            if let Some(touch) = self.touch() {
+                touch.reads(old.id, By::Copy);
+            }
+            self.tracker.emit(&list);
+            for (to, from) in new.memory().into_iter().zip(old.memory()) {
+                // SAFETY: two textures of one description, both at home; the old one stays for the frames that read it.
+                unsafe { list.CopyResource(to, from) };
+            }
+            self.tracker.after_visit(&old, whole);
+            self.tracker.memory();
+            self.worked = true;
+            if r.textures.takes_place(object, &old, &new) {
+                moved.insert(old.id, new);
+            }
+        }
+        r.views.took_places(&moved);
+    }
+
     /// These textures go to where the title's processor reads them, in the open list.
     fn put_all_in_place(&mut self, written: &[Arc<Tex>]) {
         let Some(list) = self.list() else { return };

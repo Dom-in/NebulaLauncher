@@ -3,6 +3,7 @@
 
 fn main() {
     println!("cargo:rerun-if-changed=d3d12ma");
+    println!("cargo:rustc-env=LARP_TRANSLATOR_FILES={:016x}", translator_files());
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
@@ -35,4 +36,41 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu") {
         println!("cargo:rustc-link-lib=uuid");
     }
+}
+
+/// FNV-1a of every file that decides what a shader is translated to: all of
+/// `larp-shader`'s, its tables by hash too, and the encoding of the entries
+/// on disk. Line ends do not count. (`pipeline/manifest.rs`, `EARLIER`: made
+/// here so that the sources are not in the program for it.)
+fn translator_files() -> u64 {
+    let root = std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
+    let source = root.join("../larp-shader/src");
+    println!("cargo:rerun-if-changed={}", source.display());
+    let entries = root.join("src/shader_cache.rs");
+    println!("cargo:rerun-if-changed={}", entries.display());
+    let mut files = vec![("shader_cache.rs".to_owned(), entries)];
+    let mut folders = vec![source.clone()];
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(&folder).unwrap_or_else(|e| panic!("{}: {e}", folder.display())) {
+            let path = entry.expect("a file of larp-shader").path();
+            if path.is_dir() {
+                folders.push(path);
+            } else {
+                let name = path.strip_prefix(&source).expect("inside").to_string_lossy().replace('\\', "/");
+                files.push((name, path));
+            }
+        }
+    }
+    files.sort();
+    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+    let mut take = |bytes: &[u8]| {
+        for &byte in bytes.iter().filter(|&&b| b != b'\r').chain([&0]) {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    };
+    for (name, path) in &files {
+        take(name.as_bytes());
+        take(&std::fs::read(path).unwrap_or_else(|e| panic!("{}: {e}", path.display())));
+    }
+    hash
 }

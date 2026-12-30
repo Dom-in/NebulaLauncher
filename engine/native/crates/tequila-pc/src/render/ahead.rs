@@ -10,7 +10,7 @@ use std::fs::{File, OpenOptions};
 use std::hash::{BuildHasherDefault, Hasher};
 use std::io::{Seek, SeekFrom, Write};
 use std::path::Path;
-use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering::Relaxed};
 use std::sync::mpsc::{SyncSender, TrySendError, sync_channel};
 use std::sync::{Arc, PoisonError, RwLock};
 use std::thread::JoinHandle;
@@ -109,8 +109,46 @@ struct Append {
     done: Option<SyncSender<()>>,
 }
 
+/// What was met one after the other: where a player comes into a shop, some dozens are drawn with for the first time within a moment, and the next time
+/// again. So a draw that waits for one of them has those beside it made too, all at once instead of one behind the other.
+/// (Darner 8f43f8d4, trustno1-coder, GPL-3.0-or-later.)
+#[derive(Default)]
+struct Beside {
+    met: Vec<Wanted>,
+    at: Map<Name, usize>,
+    /// The turn in which each piece of [`PIECE`] was given out last, nought for never.
+    given: Vec<AtomicU32>,
+}
+
+/// So many are made together, and as many again if the one that is waited for stands in the second half of its piece.
+const PIECE: usize = 64;
+
+impl Beside {
+    fn of(met: Vec<Wanted>) -> Beside {
+        let at = met.iter().enumerate().map(|(i, (of, quad))| (name_of(of, *quad), i)).collect();
+        let given = (0..met.len().div_ceil(PIECE)).map(|_| AtomicU32::new(0)).collect();
+        Beside { met, at, given }
+    }
+
+    /// Those beside one, without what was given out within the last `lately` turns.
+    fn beside(&self, name: Name, turn: u32, lately: u32) -> impl Iterator<Item = &Wanted> {
+        let at = self.at.get(&name).copied();
+        let pieces = at.map_or(0..0, |at| at / PIECE..(at + PIECE / 2) / PIECE + 1);
+        let fresh = move |piece: &usize| {
+            let turn = turn.max(1);
+            self.given.get(*piece).is_some_and(|given| {
+                let last = given.load(Relaxed);
+                (last == 0 || turn.saturating_sub(last) > lately) && given.compare_exchange(last, turn, Relaxed, Relaxed).is_ok()
+            })
+        };
+        pieces.filter(fresh).flat_map(|piece| self.met.iter().skip(piece * PIECE).take(PIECE))
+    }
+}
+
 /// Only the writer owns the open file. A full queue can cost a warmup hint, never a draw.
 pub(crate) struct Drawn {
+    /// What earlier runs met.
+    beside: Beside,
     known: RwLock<Set<Name>>,
     to_write: Option<SyncSender<Append>>,
     writer: Option<JoinHandle<()>>,
@@ -237,14 +275,21 @@ impl Drawn {
             }
         };
         let writer = std::thread::Builder::new().name("pipelines drawn".into()).spawn(write).map_err(of)?;
+        let before = order.iter().map(|&i| said.met[i].0.clone()).collect();
         let drawn = Drawn {
+            beside: Beside::of(said.met.into_iter().map(|(of, _)| of).collect()),
             known: RwLock::new(known),
             to_write: Some(to_write),
             writer: Some(writer),
             asynchronous: super::dlss_inputs::says("LARP_PC_DRAWN_ASYNC"),
             skipped,
         };
-        Ok((drawn, order.iter().map(|&i| said.met[i].0.clone()).collect()))
+        Ok((drawn, before))
+    }
+
+    /// What earlier runs met beside a pipeline, but for what was asked for that way within the last `lately` turns ([`Beside`]).
+    pub(crate) fn beside(&self, of: &Pipeline, quad: bool, turn: u32, lately: u32) -> impl Iterator<Item = &Wanted> {
+        self.beside.beside(name_of(of, quad), turn, lately)
     }
 
     fn append(&self, entry: Entry) -> bool {
@@ -387,7 +432,7 @@ fn order<T: AsRef<[i32]> + Eq + std::hash::Hash, I: Iterator<Item = u64>>(
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use std::collections::HashMap;
     use super::*;
     use crate::render::compiled::tests::folder;
@@ -409,7 +454,7 @@ mod tests {
         words.push(1);
         words
     }
-    fn of(words: &[u8]) -> Pipeline {
+    pub(in crate::render) fn of(words: &[u8]) -> Pipeline {
         created::pipeline(words).expect("a description")
     }
     fn hashes(all: &[Wanted]) -> Vec<(u64, u64, bool)> {
@@ -895,7 +940,7 @@ mod tests {
     #[test]
     fn a_full_drawn_queue_drops_only_hints_and_leaves_new_names_retryable() {
         let (to_write, waiting) = sync_channel(1);
-        let drawn = Drawn {
+        let drawn = Drawn { beside: Beside::default(),
             known: RwLock::default(), to_write: Some(to_write), writer: None, asynchronous: true, skipped: Arc::default(),
         };
         let note = |hash| drawn.note(&of(&compute(hash)), false, &compute(hash));

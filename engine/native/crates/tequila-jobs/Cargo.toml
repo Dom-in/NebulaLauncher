@@ -1,0 +1,25 @@
+[package]
+name = "tequila-jobs"
+description = "PengVIn's own versions of the title's simulation and scene jobs, on Windows."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+blake3.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+larp-loader.workspace = true
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Kernel",
+    "Win32_System_Memory",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+larp-pe.workspace = true

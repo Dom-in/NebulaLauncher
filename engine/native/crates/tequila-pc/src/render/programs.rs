@@ -113,6 +113,8 @@ pub(crate) struct Counts {
     pub(crate) late: AtomicU64,
     pub(crate) without: AtomicU64,
     waited_us: AtomicU64,
+    /// Made because a draw waited for one that earlier runs met beside them.
+    beside: AtomicU64,
     /// Threads whose draw waits now.
     standing: AtomicU64,
 }
@@ -342,6 +344,7 @@ impl Programs {
         let _ = self.pipelines.get(&p.of, quad);
         let began = Instant::now();
         self.counts.standing.fetch_add(1, Relaxed);
+        self.beside(&p.of, quad);
         let there = !self.wait.is_zero() && made.comes(self.wait);
         self.counts.standing.fetch_sub(1, Relaxed);
         self.counts.waited_us.fetch_add(began.elapsed().as_micros() as u64, Relaxed);
@@ -356,6 +359,20 @@ impl Programs {
             self.counts.late.fetch_add(1, Relaxed);
         }
         there.then_some(made)
+    }
+
+    /// A draw waits for a pipeline: has those made that earlier runs met beside it. Only what is kept on disk: whoever has no more than the one to
+    /// compile gets the processor for that.
+    fn beside(&self, of: &Pipeline, quad: bool) {
+        let kept = |of: &Pipeline, quad: bool| self.pipelines.missing(of, quad).is_ok_and(|(what, _)| what == Missing::Nothing);
+        let Some(drawn) = self.drawn.as_ref().filter(|_| !self.wait.is_zero()) else { return };
+        let mut others = drawn.beside(of, quad, self.pipelines.turn_now(), super::pipelines::STAYS).peekable();
+        if others.peek().is_some() && kept(of, quad) {
+            others.filter(|(of, quad)| kept(of, *quad)).for_each(|(of, quad)| {
+                self.counts.beside.fetch_add(1, Relaxed);
+                drop(self.pipelines.prepare_next(of, *quad));
+            });
+        }
     }
 
     fn say(&self, why: &str) {
@@ -397,7 +414,7 @@ impl Programs {
         format!(
             "pipelines: {} objects of the engine's ({} not understood), {} made in {:.0} ms of threads (longest {:.0} ms), {} of them from disk in {:.0} ms, {} gone again ({} \
              may stay), {} waiting, {} failed; \
-             {} draws left out until theirs is there, {} for good; waited {} ms; {} root signatures; {}; {} drawn with so far, in all runs; {} begun ahead and then waited for; {}",
+             {} draws left out until theirs is there, {} for good; waited {} ms; {} root signatures; {}; {} drawn with so far, in all runs; {} begun ahead and then waited for; {} asked for beside one a draw waited for; {}",
             n(&c.objects),
             n(&c.unknown),
             s.made,
@@ -416,6 +433,7 @@ impl Programs {
             self.pipelines.kept(),
             self.drawn.as_ref().map_or(0, Drawn::len),
             s.raised,
+            n(&c.beside),
             super::meshtrim::line(),
         )
     }

@@ -55,13 +55,26 @@ const VERSION: &[u8] = b"warm-manifest-v2";
 const IDENTITY: usize = 32;
 const HEADER: usize = MAGIC.len() + IDENTITY;
 const RECORD: usize = 32;
+/// The programs of earlier Nebula releases whose lists this build takes over:
+/// the BLAKE3 of the published executable ([`Parts::exe`]) and that of its
+/// translator ([`TRANSLATOR`]). An executable's hash changes with every
+/// release, also with one that names each blob as the one before did, and a
+/// player then waited for all of them to be described again. A list is taken
+/// only while the translator is the same; whoever changes how a host pipeline
+/// is described must empty this.
+const EARLIER: [(&str, &str); 1] = [
+    // Nebula Engine Beta 1.8.0
+    ("0e9f6cdd16b63e450491d815015f47f19ef810f7c66095b3d5b18e7037303fa8", "7bf88c0f8bf3eccb"),
+];
 
 /// Variables of these names change nothing a blob's name follows from:
 /// runtime knobs, logging, UI/presentation toggles, stall and crash
 /// diagnostics, and this switch itself.
 const RUNTIME_ONLY: &[&str] = &[
+    // The title's own work per frame, not its pipelines.
+    "LARP_FAST_SIM",
     // Profile storage is independent of pipeline descriptions. The actual
-    // post-processing settings are hashed separately in identity_now.
+    // post-processing settings are hashed separately in parts_now.
     "LARP_DATA_DIR",
     "LARP_UPLOAD_ARENA_SHARED",
     "LARP_UPLOAD_ARENA_AHEAD",
@@ -1034,8 +1047,11 @@ pub(crate) fn load() {
         return;
     };
     let began = std::time::Instant::now();
-    let Some(identity) = identity_now(dir) else { return };
-    let (loaded, found) = load_from(dir, identity, mode);
+    let Some(parts) = parts_now(dir) else { return };
+    let (loaded, mut found) = load_from(dir, parts.identity(), mode);
+    if state(&loaded).entries.is_empty() && take_over(&loaded, dir, &parts, TRANSLATOR) {
+        found = "taken over from an earlier release";
+    }
     let count = state(&loaded).entries.len();
     if MANIFEST.set(loaded).is_err() {
         return;
@@ -1088,6 +1104,31 @@ fn load_from(dir: &Path, identity: [u8; IDENTITY], mode: Mode) -> (Loaded, &'sta
     let state = Mutex::new(State { entries, dirty: false });
     (Loaded { mode, path, identity, state, trimmed: Once::new() }, found)
 }
+
+/// Fills an empty `loaded` with the list one of [`EARLIER`]'s releases kept in
+/// `dir` for this same configuration; whether it had one. The earlier file
+/// stays as it is, for who goes back to that release.
+fn take_over(loaded: &Loaded, dir: &Path, parts: &Parts, translator: &str) -> bool {
+    for (exe, of) in EARLIER {
+        let Ok(exe) = blake3::Hash::from_hex(exe) else { continue };
+        if of != translator {
+            continue;
+        }
+        let identity = Parts { exe: *exe.as_bytes(), ..parts.clone() }.identity();
+        let Some(entries) = std::fs::read(manifest_path(dir, &identity)).ok().and_then(|b| decode(&b, &identity)) else {
+            continue;
+        };
+        if entries.is_empty() {
+            continue;
+        }
+        *state(loaded) = State { entries, dirty: true };
+        return true;
+    }
+    false
+}
+
+/// What [`EARLIER`] compares: the digest of the translator's files (`build.rs`).
+const TRANSLATOR: &str = env!("LARP_TRANSLATOR_FILES");
 
 /// The mode of a loaded manifest; [`Mode::Off`] without one.
 pub(crate) fn mode() -> Mode {
@@ -1399,8 +1440,9 @@ impl Parts {
     }
 }
 
-/// This run's identity, `None` (no manifest) if the executable cannot be read.
-fn identity_now(dir: &Path) -> Option<[u8; IDENTITY]> {
+/// What this run's identity is made of, `None` (no manifest) if the
+/// executable cannot be read.
+fn parts_now(dir: &Path) -> Option<Parts> {
     let exe = match exe_hash() {
         Ok(exe) => exe,
         Err(e) => {
@@ -1411,7 +1453,7 @@ fn identity_now(dir: &Path) -> Option<[u8; IDENTITY]> {
     // Key the same active shadow variant as the pipeline workers. Without a
     // selected adapter there is no reliable replacement identity to reuse.
     crate::host::host()?;
-    let parts = Parts {
+    Some(Parts {
         dir: dir.as_os_str().as_encoded_bytes().to_vec(),
         exe,
         translation: translation_settings(),
@@ -1425,8 +1467,7 @@ fn identity_now(dir: &Path) -> Option<[u8; IDENTITY]> {
         modules: [module("d3d12.dll"), module("D3D12Core.dll")],
         driver: super::blobs::driver().identity(),
         env: blob_env(std::env::vars_os()),
-    };
-    Some(parts.identity())
+    })
 }
 
 /// The settings a translation runs with, matching `crate::shader_cache::build`.
@@ -1829,6 +1870,37 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("larp-manifest-{label}-{}-{nonce}", std::process::id()));
         std::fs::create_dir(&dir)?;
         Ok(dir)
+    }
+
+    #[test]
+    fn a_new_release_takes_over_the_list_of_the_one_before() -> io::Result<()> {
+        let dir = fixture("earlier")?;
+        let old = Parts { exe: *blake3::Hash::from_hex(EARLIER[0].0).unwrap().as_bytes(), ..parts() };
+        let (before, _) = load_from(&dir, old.identity(), Mode::On);
+        *state(&before) = State { entries: Entries::from([(name(1), name(2))]), dirty: true };
+        assert_eq!(flush_loaded(&before).unwrap()?, 1);
+        let kept = std::fs::read(&before.path)?;
+
+        // Another translator, or another configuration, takes nothing.
+        let (loaded, _) = load_from(&dir, parts().identity(), Mode::On);
+        assert!(!take_over(&loaded, &dir, &parts(), "another translator"));
+        let other = Parts { driver: [9; 16], ..parts() };
+        assert!(!take_over(&loaded, &dir, &other, EARLIER[0].1));
+        assert!(state(&loaded).entries.is_empty());
+
+        assert!(take_over(&loaded, &dir, &parts(), EARLIER[0].1));
+        assert_eq!(flush_loaded(&loaded).unwrap()?, 1);
+        let (again, found) = load_from(&dir, parts().identity(), Mode::On);
+        assert_eq!((state(&again).entries.get(&name(1)).copied(), found), (Some(name(2)), "current"));
+        assert_eq!(std::fs::read(&before.path)?, kept);
+        std::fs::remove_dir_all(dir)
+    }
+
+    /// Fails when the translator changes: players then wait for every
+    /// pipeline again. Keep the change only if that is worth it.
+    #[test]
+    fn the_manifest_translator_is_still_the_one_of_the_earlier_release() {
+        assert_eq!(TRANSLATOR, EARLIER[0].1);
     }
 
     #[test]

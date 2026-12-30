@@ -138,6 +138,15 @@ fn every_change_of_the_engine_fits_the_program_and_the_others() {
         tequila_sound::install(laid.base, tequila_sound::Host::default()).unwrap();
         super::install(laid.base).unwrap();
         super::finish(laid.base, &laid.info);
+        let places = |base: usize| laid.info.sections.iter().filter(|s| s.characteristics & 0x2000_0000 != 0).flat_map(move |s| {
+            let len = s.file_size.min(s.virtual_size) as usize;
+            std::slice::from_raw_parts((base + s.rva as usize) as *const u8, len).to_vec()
+        });
+        let before: Vec<u8> = places(laid.base).collect();
+        super::pengvin_jobs(laid.base).unwrap();
+        let changed = places(laid.base).zip(&before).filter(|(now, was)| now != *was).count();
+        println!("PengVIn's jobs changed {changed} bytes of code");
+        assert!(changed > 1000, "PengVIn's jobs are not in: {changed}");
         // Compared with a second one, which nothing has touched.
         let own = lay_out();
         let at = |base: usize, rva: usize| std::slice::from_raw_parts((base + rva) as *const u8, 10);

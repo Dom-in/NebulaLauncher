@@ -445,6 +445,8 @@ pub fn run(
     // Record-set overflow guard (larp-more-better v0.6.3): only acts on the
     // retail build whose bytes it verifies; `LARP_RECSET_GUARD=0` disables it.
     let known_build = larp_game::hooks::hooks(&hash).is_some();
+    // Off unless `LARP_FAST_SIM=1`. SAFETY: the mapped title image; no title thread runs yet.
+    unsafe { crate::fast_sim::install(&hash, image.base()) }.map_err(anyhow::Error::msg)?;
     // SAFETY: the mapped title image of that size; no title thread runs yet.
     unsafe { larp_hle::recguard::install(image.base(), image.info().size_of_image as usize, known_build) };
     // SAFETY: the mapped title image; no title thread runs yet.

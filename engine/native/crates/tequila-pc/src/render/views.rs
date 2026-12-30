@@ -289,8 +289,16 @@ unsafe fn sum(address: u64, size: u32) -> u64 {
 /// What a slot's view shows, alive as long as the slot says so.
 #[derive(Clone)]
 enum Keep {
-    Ours(Arc<Tex>),
+    Ours(Arc<Tex>, How),
     File(FileTexture),
+}
+
+/// How a slot shows a texture of ours: the view's words as the card takes them, and which plane they are of.
+#[derive(Clone, Copy)]
+struct How {
+    words: [u32; 10],
+    plane: u32,
+    unordered: bool,
 }
 
 /// A descriptor can reach its window even after the object is gone or the
@@ -1424,7 +1432,7 @@ impl Views {
 
     /// The slot shows something else from now on: what it showed goes when no list reads it. Its turn.
     fn turn(&self, slot: u32, keep: Option<Keep>) -> u32 {
-        let of = if let Some(Keep::Ours(t)) = &keep { t.id } else { 0 };
+        let of = if let Some(Keep::Ours(t, _)) = &keep { t.id } else { 0 };
         if let Some(texture) = self.texture_of.get(slot as usize) {
             texture.store(of, Relaxed);
         }
@@ -1588,7 +1596,7 @@ impl Views {
         let shard = self.keeps[slot as usize % SHARDS].lock().unwrap_or_else(|e| e.into_inner());
         let is = |r: &ID3D12Resource| r.as_raw() as usize == stands();
         !match shard.get(&slot) {
-            Some(Keep::Ours(t)) => is(&t.resource) || t.twins.iter().flatten().any(is),
+            Some(Keep::Ours(t, _)) => is(&t.resource) || t.twins.iter().flatten().any(is),
             Some(Keep::File(t)) => is(t.resource()),
             None => false,
         }
@@ -1671,7 +1679,7 @@ impl Views {
         }
         match self.keeps[place as usize % SHARDS].lock().unwrap_or_else(|e| e.into_inner()).get(&place) {
             None if self.guards.as_ref().is_none_or(|g| !g.has(place)) => return,
-            Some(Keep::Ours(t)) if Arc::strong_count(t) == 1 => {
+            Some(Keep::Ours(t, _)) if Arc::strong_count(t) == 1 => {
                 self.counts.ended.fetch_add(1, Relaxed);
                 self.counts.ended_bytes.fetch_add(t.bytes, Relaxed);
             }
@@ -1685,12 +1693,37 @@ impl Views {
         self.null(place, 4);
     }
 
+    /// These textures of ours (by their numbers) have others in their places, which are like them: what showed one shows the other from now on.
+    /// (Lists that still run may read the old one: it goes with the frames.)
+    pub(crate) fn took_places(&self, these: &HashMap<u32, Arc<Tex>>) {
+        if these.is_empty() {
+            return;
+        }
+        // Copies of views that were made for a draw show the old ones.
+        self.went.fetch_add(1, Relaxed);
+        let new = |k: &Keep| match k {
+            Keep::Ours(t, how) => these.get(&t.id).map(|new| (new.clone(), *how)),
+            Keep::File(_) => None,
+        };
+        let shard = |slot: u32| self.keeps[slot as usize % SHARDS].lock().unwrap_or_else(|e| e.into_inner());
+        let slots: Vec<u32> = (0..SHARDS as u32).flat_map(|n| shard(n).iter().filter(|(_, k)| new(k).is_some()).map(|(&slot, _)| slot).collect::<Vec<_>>()).collect();
+        for slot in slots {
+            let _making = self.places.making(slot);
+            // (Somebody may have written another view there meanwhile.)
+            let shows = shard(slot).get(&slot).and_then(new);
+            if let Some((tex, how)) = shows {
+                self.turn(slot, Some(Keep::Ours(tex.clone(), how)));
+                self.texture(slot, tex.viewed(how.unordered, how.plane), Some(&how.words), how.unordered);
+            }
+        }
+    }
+
     /// These textures of ours (by their numbers) go now: what still shows one, a place whose record speaks of an object that is gone, shows nothing.
     /// (No list is begun that the card is not through with, and none begins until this returns.)
     pub(crate) fn let_go_of(&self, these: &HashSet<u32>) {
         // Copies of views that were made for a draw may show them too.
         self.went.fetch_add(1, Relaxed);
-        let is = |k: &Keep| matches!(k, Keep::Ours(t) if these.contains(&t.id));
+        let is = |k: &Keep| matches!(k, Keep::Ours(t, _) if these.contains(&t.id));
         let shard = |slot: u32| self.keeps[slot as usize % SHARDS].lock().unwrap_or_else(|e| e.into_inner());
         let slots: Vec<u32> = if self.options.retire {
             let mut slots = Vec::new();
@@ -2067,7 +2100,7 @@ impl Views {
         }
         let shard = self.keeps[slot as usize % SHARDS].lock().unwrap_or_else(|e| e.into_inner());
         shard.get(&slot).map(|k| match k {
-            Keep::Ours(t) => format!("tex{}", t.id),
+            Keep::Ours(t, _) => format!("tex{}", t.id),
             Keep::File(t) => super::listing::file(t),
         })
     }
@@ -2079,12 +2112,12 @@ impl Views {
         }
         let shard = self.keeps[slot as usize % SHARDS].lock().unwrap_or_else(|e| e.into_inner());
         match shard.get(&slot)? {
-            Keep::Ours(t) if self.options.opt3 => {
+            Keep::Ours(t, _) if self.options.opt3 => {
                 let t = t.clone();
                 drop(shard);
                 Some((t.resource.clone(), t.view(None, false)?.0, Some(t)))
             }
-            Keep::Ours(t) => Some((t.resource.clone(), t.view(None, false)?.0, Some(t.clone()))),
+            Keep::Ours(t, _) => Some((t.resource.clone(), t.view(None, false)?.0, Some(t.clone()))),
             Keep::File(t) => Some((t.resource().clone(), t.words, None)),
         }
     }
@@ -2229,7 +2262,7 @@ impl Views {
                 // turn would immediately drop the extra Arc for this draw. Keep the lookup's Arc through descriptor creation.
                 self.texture_of[slot as usize].store(tex.id, Relaxed);
             } else {
-                self.turn(slot, Some(Keep::Ours(tex.clone())));
+                self.turn(slot, Some(Keep::Ours(tex.clone(), How { words, plane: part.plane, unordered })));
             }
             self.texture(slot, tex.viewed(unordered, part.plane), Some(&words), unordered);
         } else {

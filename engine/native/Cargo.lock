@@ -393,6 +393,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "tequila-jobs"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "larp-loader",
+ "larp-pe",
+ "thiserror",
+ "tracing",
+ "windows-sys",
+]
+
+[[package]]
 name = "tequila-overlay"
 version = "0.8.1"
 dependencies = [
@@ -418,6 +430,7 @@ dependencies = [
  "larp-pe",
  "memchr",
  "tequila-input",
+ "tequila-jobs",
  "tequila-overlay",
  "tequila-sound",
  "tracing",

@@ -6894,12 +6894,27 @@ mod scatter_range_tests {
     }
 }
 
-struct ScatterBuf {
+struct ScatterBuf<R = ID3D12Resource> {
     until: u64,
-    _buffer: ID3D12Resource,
+    _buffer: R,
     gpu_va: u64,
     data: usize,
     cap_bytes: u64,
+}
+
+impl<R> ScatterBuf<R> {
+    fn reuse(bufs: &mut [Self], finished: u64, number: u64, need_bytes: u64) -> Option<&Self> {
+        let buf = bufs.iter_mut().find(|b| b.until <= finished && b.cap_bytes >= need_bytes)?;
+        buf.until = number;
+        Some(buf)
+    }
+
+    // Keep the smallest fitting completed buffer first. Order only on
+    // allocation, leaving equally sized buffers in their original order.
+    fn insert(self, bufs: &mut Vec<Self>) {
+        let at = bufs.partition_point(|b| b.cap_bytes <= self.cap_bytes);
+        bufs.insert(at, self);
+    }
 }
 
 /// Finished, independently owned scatter upload buffers dropped after the
@@ -7027,8 +7042,7 @@ impl HeapScatter {
     fn acquire(&self, host: &Host, number: u64, need_bytes: u64, idle: &mut IdleScatter) -> Option<(u64, *mut u8)> {
         let finished = FINISHED.load(Ordering::Acquire);
         let mut bufs = self.bufs.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(buf) = bufs.iter_mut().find(|b| b.until <= finished && b.cap_bytes >= need_bytes) {
-            buf.until = number;
+        if let Some(buf) = ScatterBuf::reuse(&mut bufs, finished, number, need_bytes) {
             return Some((buf.gpu_va, buf.data as *mut u8));
         }
         if bufs.len() >= 8 {
@@ -7041,7 +7055,7 @@ impl HeapScatter {
         // SAFETY: a live upload buffer.
         let gpu_va = unsafe { buffer.GetGPUVirtualAddress() };
         let mut bufs = self.bufs.lock().unwrap_or_else(|e| e.into_inner());
-        bufs.push(ScatterBuf { until: number, _buffer: buffer, gpu_va, data: data as usize, cap_bytes: cap });
+        ScatterBuf { until: number, _buffer: buffer, gpu_va, data: data as usize, cap_bytes: cap }.insert(&mut bufs);
         Some((gpu_va, data))
     }
 }
@@ -9346,7 +9360,9 @@ impl ReadSettle {
             for step in &list.deferred().copies {
                 if before.is_none()
                     && let Some(item) = CardStep::of(0, 0, step)
-                    && blocked_by(&written, &by_copy, &[item], false).is_some()
+                    && !written.is_empty()
+                    && (item.kind == CardKind::Run
+                        || PLANNED.with(|p| blocking_read(&written, &by_copy, &item, &p.borrow()).is_some()))
                 {
                     before = Some(total);
                     read_first(step, &written, &by_copy);
@@ -9396,6 +9412,10 @@ static IN_AIR: std::sync::RwLock<(Vec<(usize, usize)>, Vec<(usize, usize, usize)
 static IN_AIR_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static IN_AIR_MIN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
 static IN_AIR_MAX: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+// Inside the bounds, publish one unwritten interval in the same sequence.
+// Queries between distant heaps can then avoid the read lock.
+static IN_AIR_GAP_START: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+static IN_AIR_GAP_END: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 #[inline]
 fn in_air_disjoint(from: usize, to: usize) -> bool {
@@ -9405,28 +9425,42 @@ fn in_air_disjoint(from: usize, to: usize) -> bool {
     }
     let min = IN_AIR_MIN.load(Ordering::Acquire);
     let max = IN_AIR_MAX.load(Ordering::Acquire);
+    let outside = min >= max || to <= min || from >= max;
+    let in_gap = !outside && from >= IN_AIR_GAP_START.load(Ordering::Acquire)
+        && to <= IN_AIR_GAP_END.load(Ordering::Acquire);
     // Pairs with `fence(Release)` after the writer's odd `IN_AIR_SEQ` store so
     // the bounds loads cannot sink past the sequence re-check on weak models.
     std::sync::atomic::fence(Ordering::Acquire);
     if IN_AIR_SEQ.load(Ordering::Acquire) != s1 {
         return false;
     }
-    min >= max || to <= min || from >= max
+    outside || in_gap
 }
 
 /// The line's `written` and `by_copy` are these now.
 fn in_air_changed(written: &[(usize, usize)], by_copy: &[(usize, usize, usize)]) {
     let mut now = IN_AIR.write().unwrap_or_else(|e| e.into_inner());
-    let mut min = usize::MAX;
-    let mut max = 0usize;
-    for &(a, b) in written {
-        if a < b {
-            min = min.min(a);
-            max = max.max(b);
+    // The line's ranges are sorted and joined. Pick the gap after the
+    // last range ending at or below the midpoint, if one exists. This
+    // catches widely separated heaps without scanning every write.
+    debug_assert!(written.iter().all(|r| r.0 < r.1));
+    debug_assert!(written.windows(2).all(|pair| pair[0].1 < pair[1].0));
+    let mut min = written.first().map_or(usize::MAX, |r| r.0);
+    let mut max = written.last().map_or(0, |r| r.1);
+    let mut gap = (0, 0);
+    if written.len() > 1 {
+        let middle = min.midpoint(max);
+        let i = written.partition_point(|r| r.1 <= middle);
+        if i > 0 && i < written.len() {
+            gap = (written[i - 1].1, written[i].0);
         }
     }
+    // Check the owner ranges too, since both queries share these bounds.
     for &(_, a, b) in by_copy {
         if a < b {
+            if a < gap.1 && b > gap.0 {
+                gap = (0, 0);
+            }
             min = min.min(a);
             max = max.max(b);
         }
@@ -9440,6 +9474,8 @@ fn in_air_changed(written: &[(usize, usize)], by_copy: &[(usize, usize, usize)])
     now.1.extend_from_slice(by_copy);
     IN_AIR_MIN.store(min, Ordering::Relaxed);
     IN_AIR_MAX.store(max, Ordering::Relaxed);
+    IN_AIR_GAP_START.store(gap.0, Ordering::Relaxed);
+    IN_AIR_GAP_END.store(gap.1, Ordering::Relaxed);
     IN_AIR_SEQ.store(seq.wrapping_add(2), Ordering::Release);
 }
 
@@ -9469,10 +9505,7 @@ pub(crate) fn flights_write_only(copy: &crate::shadow::Shadow, from: usize, to: 
     }
     let owner = copy as *const crate::shadow::Shadow as usize;
     let now = IN_AIR.read().unwrap_or_else(|e| e.into_inner());
-    now.1
-        .iter()
-        .filter(|&&(_, a, b)| a < to && from < b)
-        .all(|&(o, _, _)| o == owner)
+    !has_other_writer(&now.1, owner, from, to)
 }
 
 /// Whether a fill of upload memory (`Step::Fill`: a table's or a root
@@ -10141,6 +10174,47 @@ fn plan_cpu_fill(plan: &mut FastMap<usize, Planned>, step: &CardStep) {
     }
 }
 
+/// Keep this one-time check out of the per-step loop. Only copies whose
+/// sources meet flight writes can get as far as a destination scan.
+#[inline(never)]
+fn enough_copy_candidates(items: &[CardStep], written: &[(usize, usize)]) -> bool {
+    const MIN_COPIES: usize = 64;
+    items.iter()
+        .filter(|u| u.kind == CardKind::Copy && touches(written, u.src, u.src.saturating_add(u.to.wrapping_sub(u.from))))
+        .nth(MIN_COPIES - 1)
+        .is_some()
+}
+
+/// A destination isolated from every other access needs no peer scan.
+/// Include all copy sources, even earlier reads. Possible overlaps
+/// leave the original ordered checks in place.
+fn isolated_destinations(items: &[CardStep]) -> Vec<bool> {
+    let copies = items.iter().filter(|u| u.kind == CardKind::Copy).count();
+    let mut ranges = Vec::with_capacity(items.len() + copies);
+    for (i, u) in items.iter().enumerate() {
+        ranges.push((u.from, u.to, i));
+        if u.kind == CardKind::Copy {
+            // A source can block a destination but never qualifies as one.
+            ranges.push((u.src, u.src.saturating_add(u.to.wrapping_sub(u.from)), items.len()));
+        }
+    }
+    ranges.sort_unstable_by_key(|r| r.0);
+    let mut isolated = vec![false; items.len()];
+    let mut end = 0;
+    for (j, &(from, to, i)) in ranges.iter().enumerate() {
+        // Earlier ranges can nest. Later ranges start no sooner than the next.
+        if i < items.len()
+            && items[i].kind == CardKind::Copy
+            && from >= end
+            && ranges.get(j + 1).is_none_or(|r| r.0 >= to)
+        {
+            isolated[i] = true;
+        }
+        end = end.max(to);
+    }
+    isolated
+}
+
 /// Which steps the card can do in queue order instead of settling the flights.
 fn plan_card_order(
     runs: &[&HostList],
@@ -10182,6 +10256,8 @@ fn plan_card_order(
         writes.push(to);
         true
     }
+    let mut isolated = Vec::new();
+    let mut full_scans = 0usize;
     for (n, t) in items.iter().enumerate() {
         match t.kind {
             CardKind::Fill if fill_late() => {
@@ -10221,7 +10297,7 @@ fn plan_card_order(
                     if !usable(&source, src, len) || !usable(&dest, dst, len) || key(&source) == key(&dest) {
                         return Err("the fed heap's copy, too short, or the same copy");
                     }
-                    if by_copy.iter().any(|&(o, a, b)| a < src + len && src < b && o != key(&source)) {
+                    if has_other_writer(by_copy, key(&source), src, src + len) {
                         return Err("another copy's shaders write its source");
                     }
                     // The other steps over the destination's bytes. One before
@@ -10234,14 +10310,12 @@ fn plan_card_order(
                     // after it that reads them, and anything that writes
                     // them, keeps the settle.
                     let mut extra: Vec<(Arc<crate::shadow::Shadow>, usize, usize)> = Vec::new();
-                    for (m, u) in items.iter().enumerate() {
-                        if m == n {
-                            continue;
-                        }
+                    let peers = if isolated.get(n) == Some(&true) { &[][..] } else { items.as_slice() };
+                    for (m, u) in peers.iter().enumerate() {
                         if m > n && u.kind == CardKind::Copy && u.src < dst + len && dst < u.src + (u.to - u.from) {
                             return Err("another title buffer copy after it reads its destination");
                         }
-                        if !(u.from < dst + len && dst < u.to) {
+                        if !(u.from < dst + len && dst < u.to) || m == n {
                             continue;
                         }
                         match (u.kind, u.shadow_ptr) {
@@ -10274,6 +10348,12 @@ fn plan_card_order(
                             (CardKind::Read, _) => return Err("a texture, a read on the CPU or an exact refresh after it reads its destination"),
                             _ => return Err("another step of the submission touches its destination"),
                         }
+                    }
+                    // Amortize sorting only after repeated full scans, with
+                    // at least 64 more copies that might need the same check.
+                    full_scans += 1;
+                    if full_scans == 32 && enough_copy_candidates(&items[n + 1..], written) {
+                        isolated = isolated_destinations(items);
                     }
                     // One list does the card copies: the source is read
                     // there, each destination written, none both.
@@ -10526,6 +10606,23 @@ fn touches(ranges: &[(usize, usize)], from: usize, to: usize) -> bool {
     ranges.get(at).is_some_and(|r| r.0 < to)
 }
 
+/// `join_copy_ranges` sorts by owner and merges each owner's intervals.
+/// If a block starts and ends with the same owner, all its ranges belong
+/// to that owner and both endpoints increase. Scan the tail directly
+/// once owners mix or the block might contain a conflicting write.
+fn has_other_writer(mut by_copy: &[(usize, usize, usize)], copy: usize, from: usize, to: usize) -> bool {
+    const BLOCK: usize = 32;
+    while let Some((block, rest)) = by_copy.split_first_chunk::<BLOCK>() {
+        let (owner, start, _) = block[0];
+        let (last, _, end) = block[BLOCK - 1];
+        if owner != last || (owner != copy && start < to && from < end) {
+            break;
+        }
+        by_copy = rest;
+    }
+    by_copy.iter().any(|&(owner, a, b)| a < to && from < b && owner != copy)
+}
+
 /// Whether `[from, to)` of `copy` overlaps an in-flight write belonging to
 /// another host copy or to a read-back (`owner == 0`).
 fn touches_other(
@@ -10535,10 +10632,7 @@ fn touches_other(
     from: usize,
     to: usize,
 ) -> bool {
-    touches(written, from, to)
-        && by_copy
-            .iter()
-            .any(|&(owner, a, b)| owner != copy && a < to && b > from)
+    touches(written, from, to) && has_other_writer(by_copy, copy, from, to)
 }
 
 /// `ranges` with `more`, in order, joined where they overlap or touch.
@@ -10584,46 +10678,51 @@ fn flying() -> bool {
     line.settling || line.line.iter().any(|l| matches!(l, Late::Run(_)))
 }
 
-/// A run may touch any title memory, so it outranks even an earlier
-/// blocking read. Otherwise preserve the first read's diagnostic category.
+/// Diagnostic category of a read that must wait for outstanding writes.
+fn blocking_read(
+    written: &[(usize, usize)],
+    by_copy: &[(usize, usize, usize)],
+    t: &CardStep,
+    planned: &FastMap<usize, Planned>,
+) -> Option<usize> {
+    let on_card = || !planned.is_empty() && planned.contains_key(&t.at);
+    let overlaps = || touches(written, t.from, t.to);
+    match t.kind {
+        CardKind::Copy if !on_card() && (touches(written, t.src, t.src + (t.to - t.from)) || overlaps()) => Some(15),
+        CardKind::Fill if !on_card() && overlaps() => Some(16),
+        CardKind::Read if t.shadow_ptr == 0 => overlaps().then_some(16),
+        CardKind::Read | CardKind::Refresh if (t.kind == CardKind::Read || !on_card())
+            && touches_other(written, by_copy, t.shadow_ptr, t.from, t.to) => Some(17),
+        _ => None,
+    }
+}
+
 fn blocked_by_steps(
     written: &[(usize, usize)],
     by_copy: &[(usize, usize, usize)],
-    items: &[CardStep],
+    copies: &SubmitCopies,
     planned: &FastMap<usize, Planned>,
 ) -> Option<(usize, Option<usize>)> {
     if written.is_empty() {
         return None;
     }
-    let mut read = None;
-    for t in items {
-        if t.kind == CardKind::Run {
-            return Some((WHY_RUN, None));
-        }
-        if read.is_some() {
-            continue;
-        }
-        let on_card = || !planned.is_empty() && planned.contains_key(&t.at);
-        let overlaps = || touches(written, t.from, t.to);
-        read = match t.kind {
-            CardKind::Copy if !on_card() && (touches(written, t.src, t.src + (t.to - t.from)) || overlaps()) => Some(15),
-            CardKind::Fill if !on_card() && overlaps() => Some(16),
-            CardKind::Read if t.shadow_ptr == 0 => overlaps().then_some(16),
-            CardKind::Read | CardKind::Refresh if (t.kind == CardKind::Read || !on_card())
-                && touches_other(written, by_copy, t.shadow_ptr, t.from, t.to) => Some(17),
-            _ => None,
-        };
+    // A run may touch any title memory. Gather already checked the whole
+    // submission for one, so no later step can override the first read.
+    if copies.has_run {
+        return Some((WHY_RUN, None));
     }
-    read.map(|stat| (WHY_READ, Some(stat)))
+    copies.items.iter()
+        .find_map(|t| blocking_read(written, by_copy, t, planned))
+        .map(|stat| (WHY_READ, Some(stat)))
 }
 
 fn blocked_by(
     written: &[(usize, usize)],
     by_copy: &[(usize, usize, usize)],
-    items: &[CardStep],
+    copies: &SubmitCopies,
     count: bool,
 ) -> Option<usize> {
-    let (why, stat) = PLANNED.with(|p| blocked_by_steps(written, by_copy, items, &p.borrow()))?;
+    let (why, stat) = PLANNED.with(|p| blocked_by_steps(written, by_copy, copies, &p.borrow()))?;
     if count && let Some(slot) = stat {
         LATE_STATS[slot].fetch_add(1, Ordering::Relaxed);
     }
@@ -10632,7 +10731,7 @@ fn blocked_by(
 
 fn late_blocked(copies: &SubmitCopies) -> Option<usize> {
     let _zone = larp_tracy::zone!("late_blocked");
-    blocked_by(&copies.written, &copies.by_copy, &copies.items, true)
+    blocked_by(&copies.written, &copies.by_copy, copies, true)
 }
 
 /// Pending writes can land between planning and the write-watch asking.
@@ -10819,6 +10918,11 @@ pub(crate) fn settle_for_fence(reached: impl Fn() -> bool) {
     };
     let _phase = crate::vmcalls::enter(crate::vmcalls::Phase::RelayWait);
     relay_wait(WHY_FENCE, |line| line.idle() || finished() >= through || reached());
+}
+
+/// [`settle_now`] for a synchronous host operation (present, resize, pause).
+pub(crate) fn settle_for_sync() {
+    settle_now(WHY_SYNC);
 }
 
 /// Since the last frame-rate line, with [`late`]: the most host lists
@@ -11054,6 +11158,25 @@ fn relay_wait(why: usize, done: impl Fn(&Line) -> bool) {
     LATE_WAITED[why.min(10)].fetch_add(us, Ordering::Relaxed);
     SUBMISSION_US[1].fetch_add(us, Ordering::Relaxed);
     note_hitch_us(HITCH_GPU_WAIT, us);
+}
+
+/// RAII guard balancing a successful read-back `Map` so `Unmap` still runs if
+/// copying out of the mapped buffer unwinds.
+#[must_use = "the mapping must stay live until the copy has finished"]
+struct ReadbackMapping<F: FnOnce()>(Option<F>);
+
+impl<F: FnOnce()> ReadbackMapping<F> {
+    fn new(unmap: F) -> Self {
+        Self(Some(unmap))
+    }
+}
+
+impl<F: FnOnce()> Drop for ReadbackMapping<F> {
+    fn drop(&mut self) {
+        if let Some(unmap) = self.0.take() {
+            unmap();
+        }
+    }
 }
 
 /// What the thread that lands flights fetches card copies' pieces with
@@ -14134,16 +14257,22 @@ impl Host {
         };
         let mut data = std::ptr::null_mut();
         let read = D3D12_RANGE { Begin: 0, End: total as usize };
-        let written = D3D12_RANGE::default();
-        // SAFETY: a read-back buffer of `total` bytes the card has written
-        // and finished with; mapped for reading, copied, unmapped with
-        // nothing written.
-        unsafe {
-            buffer.Map(0, Some(&raw const read), Some(&mut data)).ok()?;
-            let bytes = std::slice::from_raw_parts(data.cast::<u8>(), total as usize).to_vec();
-            buffer.Unmap(0, Some(&raw const written));
-            Some(bytes)
-        }
+        // SAFETY: `buffer` is a completed read-back buffer of `total` bytes
+        // mapped for reading only.
+        unsafe { buffer.Map(0, Some(&raw const read), Some(&mut data)) }.ok()?;
+        let mapping = ReadbackMapping::new(|| {
+            let written = D3D12_RANGE::default();
+            // SAFETY: this guard is created only after Map succeeds and drops
+            // before the borrowed `buffer`, balancing that Map.
+            unsafe {
+                buffer.Unmap(0, Some(&raw const written));
+            }
+        });
+        // SAFETY: `buffer` stays mapped until `mapping` drops below and holds
+        // `total` bytes written by the completed GPU copy.
+        let bytes = unsafe { std::slice::from_raw_parts(data.cast::<u8>(), total as usize) }.to_vec();
+        drop(mapping);
+        Some(bytes)
     }
 
     /// [`late`], on the thread that lands flights: for the plans of the
@@ -15485,7 +15614,7 @@ impl Host {
                 let read_settle = ReadSettle::begin(runs);
                 // Only until the flights that may write what is read have
                 // landed: their copy-back's end, not the card's other work.
-                relay_wait(why, |line| blocked_by(&line.written, &line.by_copy, &copies.items, false).is_none());
+                relay_wait(why, |line| blocked_by(&line.written, &line.by_copy, &copies, false).is_none());
                 #[cfg(feature = "diagnostics")]
                 read_settle.end();
             } else {
@@ -15722,7 +15851,7 @@ impl Host {
                 let settling = std::time::Instant::now();
                 {
                     let _phase = crate::vmcalls::enter(crate::vmcalls::Phase::RelayWait);
-                    relay_wait(WHY_READ, |line| blocked_by(&line.written, &line.by_copy, &copies.items, false).is_none());
+                    relay_wait(WHY_READ, |line| blocked_by(&line.written, &line.by_copy, &copies, false).is_none());
                 }
                 let waited = settling.elapsed();
                 CARD_ORDER[7].fetch_add(waited.as_micros() as u64, Ordering::Relaxed);
@@ -20013,28 +20142,43 @@ struct Gathered {
     exact_members: Vec<(usize, usize, Ask)>,
 }
 
+/// Keep one pending item per key and build it only on the first request.
+fn gather_indexed<'a, T>(
+    items: &'a mut Vec<T>,
+    index: &mut FastMap<usize, usize>,
+    key: usize,
+    make: impl FnOnce() -> T,
+) -> &'a mut T {
+    let at = *index.entry(key).or_insert_with(|| {
+        let at = items.len();
+        items.push(make());
+        at
+    });
+    &mut items[at]
+}
+
+// A clean refresh copies nothing. Avoid making every worker write the
+// shared byte counter for a batch of unchanged buffers.
+fn count_refresh_bytes(copied: usize, add: impl FnOnce(u64)) {
+    if copied != 0 {
+        add(copied as u64);
+    }
+}
+
 impl Batch {
     /// The copy's entry, made if it has none.
     fn entry(&mut self, shadow: &std::sync::Arc<crate::shadow::Shadow>) -> &mut Gathered {
         let key = std::sync::Arc::as_ptr(shadow) as usize;
-        let at = match self.index.get(&key) {
-            Some(&at) => at,
-            None => {
-                self.index.insert(key, self.refreshes.len());
-                self.refreshes.push(Gathered {
-                    shadow: shadow.clone(),
-                    from: usize::MAX,
-                    to: 0,
-                    exact: Vec::new(),
-                    #[cfg(feature = "diagnostics")]
-                    members: Vec::new(),
-                    #[cfg(feature = "diagnostics")]
-                    exact_members: Vec::new(),
-                });
-                self.refreshes.len() - 1
-            }
-        };
-        &mut self.refreshes[at]
+        gather_indexed(&mut self.refreshes, &mut self.index, key, || Gathered {
+            shadow: shadow.clone(),
+            from: usize::MAX,
+            to: 0,
+            exact: Vec::new(),
+            #[cfg(feature = "diagnostics")]
+            members: Vec::new(),
+            #[cfg(feature = "diagnostics")]
+            exact_members: Vec::new(),
+        })
     }
 
     fn add(&mut self, shadow: &std::sync::Arc<crate::shadow::Shadow>, address: usize, len: usize, ask: Ask) {
@@ -20090,7 +20234,9 @@ impl Batch {
             if !PARALLEL {
                 PREPARING[0].fetch_add(us, Ordering::Relaxed);
             }
-            bytes.fetch_add(copied as u64, Ordering::Relaxed);
+            count_refresh_bytes(copied, |n| {
+                bytes.fetch_add(n, Ordering::Relaxed);
+            });
             us
         };
         let Gathered { shadow, from, to, .. } = &gathered;
@@ -21240,6 +21386,15 @@ impl HitchCopies {
         self.carry = self.sample(total);
         self.last = [0; 2];
     }
+}
+
+#[test]
+fn clean_refreshes_skip_the_counter_and_mixed_refreshes_keep_each_copy() {
+    let mut updates = Vec::new();
+    for copied in [0, 64, 0, 0, 1, 4096, 0] {
+        count_refresh_bytes(copied, |n| updates.push(n));
+    }
+    assert_eq!(updates, [64, 1, 4096]);
 }
 
 #[test]
@@ -25897,11 +26052,11 @@ mod lazy_touch_and_submit_tests {
         let key = |t: &CardStep| (t.list, t.step_idx, t.at, t.kind, t.from, t.to, t.src);
         assert!(prepared.0.items.iter().map(key).eq(inline.items.iter().map(key)));
         let plan = FastMap::default();
-        assert_eq!(blocked_by_steps(&[], &[], &prepared.0.items, &plan), None);
+        assert_eq!(blocked_by_steps(&[], &[], &prepared.0, &plan), None);
         for address in 0..64 {
             let written = [(address, address + 1)];
-            assert_eq!(blocked_by_steps(&written, &[], &prepared.0.items, &plan),
-                blocked_by_steps(&written, &[], &inline.items, &plan));
+            assert_eq!(blocked_by_steps(&written, &[], &prepared.0, &plan),
+                blocked_by_steps(&written, &[], &inline, &plan));
         }
         prepared.0.gather_ahead(268, &[Step::Run(Box::new(|| panic!("run ahead")))]);
         assert!(prepared.0.has_run);
@@ -25923,9 +26078,37 @@ mod lazy_touch_and_submit_tests {
         }
         // Both occurrences bypass the initial settle, so the shared wait
         // must cover the overlapping bytes before list 1 reads them.
-        assert_eq!(blocked_by_steps(&copies.written, &[], &copies.items, &plan), None);
+        assert_eq!(blocked_by_steps(&copies.written, &[], &copies, &plan), None);
         assert_eq!(plan.len(), 1);
         assert!(matches!(plan.get(&copies.items[0].at), Some(Planned::Wait(1, 12, 20))));
+    }
+
+    #[test]
+    fn copy_peers_include_nested_accesses_and_later_sources_but_not_adjacent_ranges() {
+        let step = |kind, from, to, src| CardStep { list: 0, step_idx: 0, at: 0, kind, from, to, src, shadow_ptr: 0 };
+        let items = [
+            step(CardKind::Copy, 100, 120, 700),
+            step(CardKind::Copy, 120, 140, 800),
+            step(CardKind::Read, 200, 400, 0),
+            step(CardKind::Refresh, 210, 220, 0),
+            step(CardKind::Copy, 300, 320, 900),
+            step(CardKind::Copy, 500, 510, 116),
+        ];
+        // The final copy reads across the first two destinations.
+        assert_eq!(isolated_destinations(&items), [false, false, false, false, false, true]);
+        assert_eq!(isolated_destinations(&items[..2]), [true, true]);
+    }
+
+    #[test]
+    fn only_copies_with_in_flight_sources_count_towards_the_scan_threshold() {
+        let mut items = vec![CardStep {
+            list: 0, step_idx: 0, at: 0, kind: CardKind::Copy, from: 100, to: 120, src: 700, shadow_ptr: 0,
+        }; 65];
+        items[0].kind = CardKind::Fill;
+        assert!(!enough_copy_candidates(&items, &[(720, 800)]));
+        assert!(enough_copy_candidates(&items, &[(719, 800)]));
+        items[1].src = 800;
+        assert!(!enough_copy_candidates(&items, &[(719, 800)]));
     }
 
     #[test]
@@ -25939,7 +26122,8 @@ mod lazy_touch_and_submit_tests {
         let run = [Step::Run(Box::new(|| {}))];
         let lists = [&first[..], &second[..], &first[..], &run[..]];
         let mut copies = SubmitCopies::default();
-        for with_run in [false, true] {
+        // Reuse the same storage once more after gathering an opaque run.
+        for with_run in [false, true, false] {
             let lists = &lists[..if with_run { 4 } else { 3 }];
             copies.written.push((0, 64));
             for (i, steps) in lists.iter().enumerate() {
@@ -25952,6 +26136,8 @@ mod lazy_touch_and_submit_tests {
             }).collect();
             assert_eq!(copies.items.iter().map(|t| (t.list, t.step_idx, t.at)).collect::<Vec<_>>(), expected);
             assert_eq!(copies.has_run, with_run);
+            // The live line can empty between the snapshot and a recheck.
+            assert_eq!(blocked_by_steps(&[], &[], &copies, &FastMap::default()), None);
 
             for mask in 0..8 {
                 let mut planned = FastMap::default();
@@ -25982,7 +26168,7 @@ mod lazy_touch_and_submit_tests {
                             _ => {}
                         }
                     }
-                    assert_eq!(blocked_by_steps(&written, &[], &copies.items, &planned), expected);
+                    assert_eq!(blocked_by_steps(&written, &[], &copies, &planned), expected);
                 }
             }
             copies.reset();
@@ -25998,7 +26184,8 @@ mod lazy_touch_and_submit_tests {
         let exact = CardStep { step_idx: 1, at: 2, kind: CardKind::Read, ..refresh };
         let mut plan = FastMap::default();
         let check = |steps: &[CardStep], owner, plan: &FastMap<_, _>| {
-            blocked_by_steps(&[(16, 32)], &[(owner, 16, 32)], steps, plan)
+            let copies = SubmitCopies { items: steps.to_vec(), ..Default::default() };
+            blocked_by_steps(&[(16, 32)], &[(owner, 16, 32)], &copies, plan)
         };
         assert_eq!(check(&[refresh, exact], 7, &plan), None);
         assert_eq!(check(&[refresh], 8, &plan), Some((WHY_READ, Some(17))));
@@ -26363,6 +26550,28 @@ mod lazy_touch_and_submit_tests {
     }
 
     #[test]
+    fn other_writers_include_readbacks_and_aliases_across_group_boundaries() {
+        for count in [0, 1, 31, 32, 33, 64, 65] {
+            let mut ranges = Vec::new();
+            join_copy_ranges(&mut ranges, (0..count).rev().map(|i| (2, 4 * i, 4 * i + 2)));
+            assert!(!has_other_writer(&ranges, 2, 0, 512));
+            join_copy_ranges(&mut ranges, [(3, 131, 140), (3, 133, 135)]);
+            assert!(has_other_writer(&ranges, 2, 132, 133));
+            assert_eq!(has_other_writer(&ranges, 3, 124, 126), count >= 32);
+            assert!(!has_other_writer(&ranges, 3, 126, 128));
+            join_copy_ranges(&mut ranges, [(0, 2, 4), (1, 4, 6)]);
+            for owner in [1, 2, 3, 4] {
+                for from in 0..268 {
+                    for to in [from + 1, from + 5, from + 80] {
+                        let expected = ranges.iter().any(|&(o, a, b)| o != owner && a < to && from < b);
+                        assert_eq!(has_other_writer(&ranges, owner, from, to), expected);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn clone_step_shadow_returns_none_for_out_of_bounds() {
         assert!(clone_step_shadow(&[], 0, 0).is_none());
     }
@@ -26393,8 +26602,10 @@ mod in_air_seqlock_tests {
         assert!(!flights_write(0x1000, 0x2000));
         assert!(!flights_write(0x6000, 0x7000));
 
-        // Inside gap [0x3000, 0x5000) -> falls through to RwLock and returns false.
-        assert!(!in_air_disjoint(0x3000, 0x5000));
+        // The gap excludes both writes, including at the half-open ends.
+        assert!(in_air_disjoint(0x3000, 0x5000));
+        assert!(!in_air_disjoint(0x2fff, 0x3001));
+        assert!(!in_air_disjoint(0x4fff, 0x5001));
         assert!(!flights_write(0x3000, 0x5000));
 
         // Overlapping ranges -> returns true.
@@ -26406,6 +26617,47 @@ mod in_air_seqlock_tests {
         in_air_changed(&[], &[]);
         assert!(in_air_disjoint(0x2800, 0x2900));
         assert!(!flights_write(0x2800, 0x2900));
+    }
+
+    #[test]
+    fn only_a_gap_free_of_all_owners_can_skip_the_lock() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let ranges = [(1, 4), (6, 9), (20, 25)];
+        in_air_changed(&ranges, &[(2, 20, 25), (5, 1, 4)]);
+        assert!(in_air_disjoint(9, 20));
+        assert!(!flights_write(4, 6));
+        assert!(flights_write(3, 21));
+        in_air_changed(&ranges, &[(0, 15, 17)]);
+        assert!(!in_air_disjoint(15, 17));
+        in_air_changed(&[(1, 25)], &[]);
+        assert!(flights_write(9, 20));
+        in_air_changed(&[], &[]);
+    }
+
+    #[test]
+    fn moving_the_gap_never_hides_a_write_shared_by_both_snapshots() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        // A torn gap of 10..70 would hide the write at 32..34.
+        let left = [(1, 10), (30, 90)];
+        let right = [(1, 40), (70, 91)];
+        in_air_changed(&left, &[]);
+        let start = std::sync::Barrier::new(3);
+        std::thread::scope(|scope| {
+            for _ in 0..2 {
+                scope.spawn(|| {
+                    start.wait();
+                    for _ in 0..2000 {
+                        assert!(flights_write(32, 34));
+                    }
+                });
+            }
+            start.wait();
+            for _ in 0..1000 {
+                in_air_changed(&right, &[]);
+                in_air_changed(&left, &[]);
+            }
+        });
+        in_air_changed(&[], &[]);
     }
 
     #[test]
@@ -28219,6 +28471,32 @@ mod retirement_tests {
         }
         drop(submitted);
         assert_eq!(drops.load(Ordering::Relaxed), 2);
+    }
+
+    #[test]
+    fn readback_mapping_unmaps_on_normal_drop_and_unwind() {
+        use std::sync::atomic::AtomicUsize;
+
+        let unmaps = AtomicUsize::new(0);
+        {
+            let mapping = ReadbackMapping::new(|| {
+                unmaps.fetch_add(1, Ordering::Relaxed);
+            });
+            assert_eq!(unmaps.load(Ordering::Relaxed), 0);
+            drop(mapping);
+            assert_eq!(unmaps.load(Ordering::Relaxed), 1);
+        }
+        assert_eq!(unmaps.load(Ordering::Relaxed), 1);
+
+        let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _mapping = ReadbackMapping::new(|| {
+                unmaps.fetch_add(1, Ordering::Relaxed);
+            });
+            assert_eq!(unmaps.load(Ordering::Relaxed), 1);
+            panic!("simulated copy unwind");
+        }));
+        assert!(panicked.is_err());
+        assert_eq!(unmaps.load(Ordering::Relaxed), 2);
     }
 }
 

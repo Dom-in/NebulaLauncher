@@ -134,6 +134,21 @@ pub unsafe fn finish(base: usize, info: &larp_pe::ImageInfo) {
     placement::first();
 }
 
+/// PengVIn's own versions of the engine's simulation and scene jobs (`tequila-jobs`), after everything else: where a change of ours is in a job's
+/// code already, that job stays out. `LARP_PENGVIN_JOBS=0` leaves all of them out; `LARP_FAST_SIM=1` works out what is far away less often too.
+/// An error says that the engine's code is half changed.
+///
+/// # Safety
+/// As [`finish`], after it.
+pub unsafe fn pengvin_jobs(base: usize) -> Result<(), String> {
+    if !enabled("LARP_PENGVIN_JOBS") {
+        tracing::info!("PengVIn's jobs: turned off (LARP_PENGVIN_JOBS)");
+        return Ok(());
+    }
+    // SAFETY: by contract; each place is compared.
+    unsafe { tequila_jobs::install(base, larp_core::switch::on("LARP_FAST_SIM")) }
+}
+
 /// Puts all of them in place.
 ///
 /// # Safety
