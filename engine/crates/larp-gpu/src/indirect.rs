@@ -414,6 +414,17 @@ fn make_for(device: &ID3D12Device) -> windows::core::Result<Clamp> {
 
 /// The clamp compiled from `source`.
 fn make_from(device: &ID3D12Device, source: &str) -> windows::core::Result<Clamp> {
+    let root = root_signature(device)?;
+    let pso = make_pass(device, source, &root)?;
+    Ok(Clamp { root, pso })
+}
+
+/// A compute pipeline from `source`, with `root`.
+fn make_pass(
+    device: &ID3D12Device,
+    source: &str,
+    root: &ID3D12RootSignature,
+) -> windows::core::Result<ID3D12PipelineState> {
     let mut code: Option<ID3DBlob> = None;
     let mut errors: Option<ID3DBlob> = None;
     // SAFETY: the source and names live through the call; out pointers ours.
@@ -446,21 +457,91 @@ fn make_from(device: &ID3D12Device, source: &str) -> windows::core::Result<Clamp
         return Err(e);
     }
     let code = code.ok_or_else(windows::core::Error::empty)?;
-    let root = root_signature(device)?;
     // SAFETY: the blob's own bytes.
     unsafe {
         let bytes =
             std::slice::from_raw_parts(code.GetBufferPointer().cast::<u8>(), code.GetBufferSize());
-        let pso = device.CreateComputePipelineState(&D3D12_COMPUTE_PIPELINE_STATE_DESC {
-            pRootSignature: std::mem::transmute_copy(&root),
+        device.CreateComputePipelineState(&D3D12_COMPUTE_PIPELINE_STATE_DESC {
+            pRootSignature: std::mem::transmute_copy(root),
             CS: D3D12_SHADER_BYTECODE {
                 pShaderBytecode: bytes.as_ptr().cast(),
                 BytecodeLength: bytes.len(),
             },
             ..Default::default()
-        })?;
-        Ok(Clamp { root, pso })
+        })
     }
+}
+
+/// Makes the record of a mesh dispatch of which title memory holds one
+/// dword only, its count of groups in x (`State::dispatch_mesh_indirect`):
+/// x by 1 by 1. A count over the most the host runs is one nothing wrote
+/// (all ones): no group. Ported from Bedrock 0.9.1 (`indirect.rs`,
+/// GPL-3.0-or-later), with what follows.
+fn mesh_count_source() -> String {
+    format!(
+        "StructuredBuffer<uint> groups : register(t0);\n\
+         RWStructuredBuffer<uint> record : register(u0);\n\
+         [numthreads(1, 1, 1)]\n\
+         void main() {{\n\
+             uint x = groups[0];\n\
+             record[0] = x <= {PART}u ? x : 0u;\n\
+             record[1] = 1u;\n\
+             record[2] = 1u;\n\
+         }}\n"
+    )
+}
+
+/// That pass, made where the title first needs it (none so far does).
+fn mesh_count() -> Option<&'static Clamp> {
+    static PASS: std::sync::OnceLock<Option<Clamp>> = std::sync::OnceLock::new();
+    PASS.get_or_init(|| {
+        match host().ok_or_else(windows::core::Error::empty).and_then(|h| make_mesh_count(&h.device)) {
+            Ok(c) => Some(c),
+            Err(e) => {
+                tracing::warn!(error = %e, "no pass for the counts of indirect mesh dispatches: they are not run");
+                None
+            }
+        }
+    })
+    .as_ref()
+}
+
+fn make_mesh_count(device: &ID3D12Device) -> windows::core::Result<Clamp> {
+    let root = crate::host::root_signature_from_params(
+        device,
+        &[
+            crate::host::root_param_descriptor(D3D12_ROOT_PARAMETER_TYPE_SRV, 0),
+            crate::host::root_param_descriptor(D3D12_ROOT_PARAMETER_TYPE_UAV, 0),
+        ],
+    )?;
+    let pso = make_pass(device, &mesh_count_source(), &root)?;
+    Ok(Clamp { root, pso })
+}
+
+/// Records, in `list`, the making of the record the host executes for a mesh
+/// dispatch whose count of groups is the dword at `src`, in a place of the
+/// list's scratch of its own and ordered as a clamp's ([`clamp_into_at`]).
+/// The buffer and the record's offset, for a signature of [`PART_BYTES`].
+/// Replaces the list's compute root signature and pipeline (callers bind
+/// theirs after).
+pub(crate) fn mesh_record(list: &HostList, (src, offset): (&ID3D12Resource, u64)) -> Option<(ID3D12Resource, u64)> {
+    let c = mesh_count()?;
+    // SAFETY: a live D3D12 buffer resource.
+    let count = unsafe { src.GetGPUVirtualAddress() }.checked_add(offset).filter(|at| at.is_multiple_of(4))?;
+    let (dst, at) = list.indirect_slot(PART_BYTES)?;
+    list.flush_pending_barriers();
+    // SAFETY: an open list; the count and the scratch are live, and kept by it.
+    unsafe {
+        let l = &list.list;
+        l.SetComputeRootSignature(&c.root);
+        l.SetPipelineState(&c.pso);
+        l.SetComputeRootShaderResourceView(0, count);
+        l.SetComputeRootUnorderedAccessView(1, dst.GetGPUVirtualAddress() + at);
+        l.Dispatch(1, 1, 1);
+    }
+    list.note_gpu_work();
+    crate::barriers::clamp_after(list, &dst);
+    Some((dst, at))
 }
 
 /// Constants b0 (six words), SRVs t0..t1, and UAVs u0..u1.

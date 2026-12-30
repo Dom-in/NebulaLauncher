@@ -2296,6 +2296,20 @@ fn quad_key(key: &str) -> String {
     blake3::hash(format!("{key} quad mask").as_bytes()).to_hex()[..32].to_owned()
 }
 
+/// The listed pipelines all of whose programs are made as by the release before
+/// ([`crate::earlier`]), with their quad mask variants, by key.
+pub(super) fn kept_keys() -> HashSet<[u8; 16]> {
+    let mut kept = HashSet::new();
+    for listed in super::created::list() {
+        if listed.shaders.iter().any(|(_, hash)| crate::earlier::changed(hash)) {
+            continue;
+        }
+        let key = listed.key();
+        kept.extend([&key, &quad_key(&key)].into_iter().filter_map(|k| super::manifest::hex16(k)));
+    }
+    kept
+}
+
 /// Title pipelines by key: the title's creation of one the list named
 /// gets the one queued or made already, and so does a second creation of
 /// the same.
@@ -3335,6 +3349,8 @@ fn progress_panel(made: u64, of: u64, pressure: Option<Pressure>) -> crate::over
                 spans: Vec::new(),
             },
         ],
+        tabs: Vec::new(),
+        active_tab: 0,
     };
     if let Some(Pressure { resource, slots }) = pressure {
         let resource = match resource {

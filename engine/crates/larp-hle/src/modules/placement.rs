@@ -1209,6 +1209,27 @@ fn title_priority_for_entry(rva: Option<usize>, priority: i32) -> i32 {
     }
 }
 
+/// The title's threads that find the way for people and cars ask for Windows'
+/// idle priority, its film readers and one job team's worker for the lowest.
+/// While every processor has other work, Windows lets such a thread in once in
+/// some seconds: people and cars then stand still. They run just below normal
+/// instead, still under all the others (`LARP_PRIORITY_FLOOR=0` leaves them).
+/// From Bedrock 0.9.1 (`placement.rs`, GPL-3.0-or-later), an idea of Darner's.
+fn off_the_floor(on: bool, priority: i32) -> i32 {
+    use windows_sys::Win32::System::Threading::{
+        THREAD_PRIORITY_BELOW_NORMAL, THREAD_PRIORITY_IDLE, THREAD_PRIORITY_LOWEST,
+    };
+    match priority {
+        THREAD_PRIORITY_IDLE | THREAD_PRIORITY_LOWEST if on => THREAD_PRIORITY_BELOW_NORMAL,
+        _ => priority,
+    }
+}
+
+fn off_the_floor_asked() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| !std::env::var("LARP_PRIORITY_FLOOR").is_ok_and(|v| v.trim() == "0"))
+}
+
 /// Whether a priority request marks a job worker: the audio mixer starts at
 /// the same entry, but asks for time critical.
 fn job_worker(rva: Option<usize>, priority: i32) -> bool {
@@ -1505,7 +1526,7 @@ pub extern "system" fn SetThreadPriority(thread: *mut c_void, priority: i32) -> 
         if job_worker(rva, priority) {
             widen_job_worker(thread);
         }
-        let adjusted = title_priority_for_entry(rva, priority);
+        let adjusted = off_the_floor(off_the_floor_asked(), title_priority_for_entry(rva, priority));
         if adjusted != priority {
             tracing::debug!(
                 entry = format_args!("title+{:#x}", rva.unwrap_or_default()),
@@ -2078,6 +2099,14 @@ pub(crate) mod tests {
             assert_eq!(attempted, u32::from(expected == "1" && priority == super::THREAD_PRIORITY_TIME_CRITICAL));
             assert!(!super::TITLE_ATTEMPTED.get());
         }
+    }
+
+    #[test]
+    fn the_two_lowest_priorities_run_just_below_normal_and_no_other_moves() {
+        // Idle, lowest, below normal, normal, highest, time critical, background mode.
+        let asked = [-15, -2, -1, 0, 2, 15, 0x1_0000];
+        assert_eq!(asked.map(|p| super::off_the_floor(true, p)), [-1, -1, -1, 0, 2, 15, 0x1_0000]);
+        assert_eq!(asked.map(|p| super::off_the_floor(false, p)), asked);
     }
 
     #[test]

@@ -1,18 +1,18 @@
-# Nebula Engine Beta 1.11.0: source code
+# Nebula Engine Beta 1.12.0: source code
 
-`engine/` is the full source tree of release `moteur-1.11.0`: Tequila 0.8.1 (https://github.com/recompdev/tequila, commit `7a1051a2343a1851d849b9f87ff1dbd120bbbac4`) with the changes of Tequila 0.8.2 and our own applied, December 2026. GPL-3.0-or-later, no warranty.
+`engine/` is the full source tree of release `moteur-1.12.0`: Tequila 1.0.0 (https://github.com/recompdev/tequila, commit `e5ae11a553eb8b06925acf306d99958245f9bce5`) with our changes applied, December 2026. GPL-3.0-or-later, no warranty.
 
 ## Check it
-- The folder's Git tree is `d110fe082157cf6f3556512e2ea1f1748371ef97` (`git rev-parse <commit>:engine`).
-- Tequila 0.8.1 plus `nebula-engine-1.11.0.patch`, from the release archive, gives the same tree.
-- To see only our changes, compare `engine/` with Tequila `v0.8.1`: 694 files.
+- The folder's Git tree is `c7db348900fdb7cf56af4fe8a77a8f792414ac5e` (`git rev-parse <commit>:engine`).
+- Tequila 1.0.0 plus `nebula-engine-1.12.0.patch`, from the release archive, gives the same tree.
+- To see only our changes, compare `engine/` with Tequila `v1.0.0`: 315 files.
 
 ## Build
 Needs Rust, Visual Studio (C++) and Microsoft's DXC compiler (variable `DXC`). From `engine/`, in cmd:
 
 ```bat
 set RUSTFLAGS=-C target-cpu=x86-64-v3
-set TEQUILA_BUILD_ID=nebula-1.11.0
+set TEQUILA_BUILD_ID=nebula-1.12.0
 cd native
 cargo build --release --locked -p tequila-game --lib --target x86_64-pc-windows-msvc
 cargo build --release --locked -p tequila-game --bin tequila-native --target x86_64-pc-windows-msvc

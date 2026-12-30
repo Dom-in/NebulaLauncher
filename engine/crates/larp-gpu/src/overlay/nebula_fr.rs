@@ -21,6 +21,15 @@ pub(crate) fn pick(fr: &'static str, en: &'static str) -> &'static str {
 
 /// English label, French label, French description.
 const SETTINGS: &[(&str, &str, &str)] = &[
+    ("HDR paper white", "HDR : blanc de l'interface", "Niveau du blanc de l'interface et des panneaux en HDR10, en nits. RenoDX a son propre réglage."),
+    ("RenoDX UI brightness", "RenoDX : interface", "Luminosité de l'interface et des menus du jeu avec le HDR RenoDX, en nits. 203 par défaut. La scène ne change pas."),
+    ("NR Preset", "DLSS 5 : modèle", "Modèle du DLSS 5, de 0 à 3. S'il n'existe pas dans ton fichier, celui par défaut sert. Recharge le modèle."),
+    ("NR Style", "DLSS 5 : style", "Rendu du DLSS 5 : standard, naturel, cinéma ou style 3. S'applique tout de suite."),
+    ("Full-detail reflections", "Reflets complets", "Calcule les reflets en ray tracing avec tous leurs détails, à chaque niveau de qualité. Coûte cher à la carte."),
+    ("Performance overlay mode", "Compteur F9", "Désactivé, mini, simple ou complet. Sa touche le change aussi, et le choix est gardé au prochain lancement."),
+    ("Performance overlay key", "Touche du compteur", "Passe de désactivé à mini, simple puis complet. La touche ne fait alors rien d'autre."),
+    ("First-person key", "Touche première personne", "Désactivé libère F7 pour une autre action."),
+    ("1P/3P button prompt", "Changement de vue", "La commande du jeu passe de la première à la troisième personne. Au prochain lancement."),
     ("HDR", "HDR", "HDR10 : l'image du jeu. RenoDX : zones claires plus douces et ombres plus profondes. Le HDR de Windows doit être activé, sinon l'image reste en SDR."),
     ("NR Intensity", "DLSS 5 : force", "Force de l'effet du DLSS 5 sur l'image. À 100 %, l'effet est complet ; à 0 %, l'image ne change pas."),
     ("NR Local Structure", "DLSS 5 : détail", "Travail du DLSS 5 sur les textures, les contours et les cheveux. Plus bas, l'image est plus douce. La peau a son propre réglage."),
@@ -275,6 +284,14 @@ const SETTINGS: &[(&str, &str, &str)] = &[
 
 /// Whole texts: tabs, subtitles, values, timings, hints, effects.
 const WHOLE: &[(&str, &str)] = &[
+    ("Upscaling", "DLSS et FSR"),
+    ("Ray Tracing", "Ray tracing"),
+    ("Camera & World", "Caméra et monde"),
+    ("Quality", "Qualité"),
+    ("Textures & LOD", "Textures"),
+    ("Interface", "Interface"),
+    ("Audio", "Son"),
+    ("Mods", "Mods"),
     ("active", "actif"),
     ("ready", "prêt"),
     ("paused", "en pause"),

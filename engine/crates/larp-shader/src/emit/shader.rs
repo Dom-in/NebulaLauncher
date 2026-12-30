@@ -22,10 +22,10 @@ pub const SAMPLER_SPACE: u32 = 0;
 /// `t<root parameter index>` in this space.
 pub const ROOT_CBV_SPACE: u32 = 1;
 /// Where the HDR join / RenoDX layer constants (larp-gpu `tonemap`) are bound:
-/// `b13 space50`, 32 dwords (128 bytes).
+/// `b13 space50`, 36 dwords (144 bytes).
 pub const LAYER_CONSTANTS_REGISTER: u32 = 13;
 pub const LAYER_CONSTANTS_SPACE: u32 = 50;
-pub const LAYER_CONSTANTS_BYTES: u32 = 128;
+pub const LAYER_CONSTANTS_BYTES: u32 = 144;
 /// Where Tier-3 promoted 1-DWORD root descriptor table SRVs (dynamic-offset raw
 /// buffers and static-table textures/typed buffers) are bound: `t0..` in this space.
 pub const PROMOTED_TABLE_SRV_SPACE: u32 = 2;
@@ -470,6 +470,10 @@ pub(crate) struct Shader {
     /// Root UAVs (raw buffers) read or written, likewise.
     pub root_uavs: Vec<(u8, V)>,
     pub flags: u64,
+    /// The program itself discards pixels: not only where our own limit of a loop's iterations stops a lane.
+    pub kills: bool,
+    /// It has the discard of that limit (`lower::Lower::abort_block`).
+    pub stops: bool,
     /// Every UAV heap handle is rasterizer ordered (`by_hash::ORDERED_VIEWS`).
     pub ordered_views: bool,
     /// Quad-masked pixel shader variant (`lower::QUAD_MASK`): injects `discard`.
@@ -576,6 +580,8 @@ impl Shader {
             table_uavs: Vec::new(),
             root_uavs: Vec::new(),
             flags: 0,
+            kills: false,
+            stops: false,
             ordered_views: false,
             quad_mask: false,
             coherent_views: false,
@@ -1120,6 +1126,7 @@ impl Shader {
         let zero = self.m.i32(0);
         let kill = self.m.cmp(block, pred::EQ, keep, zero);
         self.op(block, "discard", Attr::NoUnwind, self.t.void, 82, &[kill]);
+        self.kills = true;
     }
 
     /// The finished container.
@@ -1838,11 +1845,13 @@ impl Shader {
         container::build(&parts)
     }
 
-    /// The user-data buffer's annotation carries its size, known only now.
+    /// Whether the tests before the program leave what tests after it would. A lane stopped at our own limit of a loop's
+    /// iterations still writes no colour then; what it leaves in the depth is of no account, and without this every pixel
+    /// program with a loop in it lost the early test (from Darner 7d588130, trustno1-coder, GPL-3.0-or-later).
     fn can_recover_early_depth(&self, used: &super::bitcode::opt::Usage) -> bool {
         self.pixel
             && !self.quad_mask
-            && !used.discard
+            && (!used.discard || self.stops && !self.kills)
             && !used.uav_writes
             && !used.rovs
             && !self.outputs.iter().any(|o| matches!(o.kind, 14 | 17 | 18 | 19 | 20))
@@ -2128,6 +2137,21 @@ mod tests {
             },
             None,
         ));
+        // The discard at a loop's limit alone does not, beside one of the program's own it does.
+        let limit = |kills: bool| {
+            let mut s = Shader::new(true);
+            let b = s.entry;
+            let cond = s.m.bool(true);
+            let voidt = s.t.void;
+            s.op(b, "discard", Attr::NoUnwind, voidt, 82, &[cond]);
+            (s.stops, s.kills) = (true, kills);
+            s.m.terminate(b, Term::Ret);
+            let used = s.m.usage();
+            assert!(used.discard);
+            s.can_recover_early_depth(&used)
+        };
+        assert!(limit(false));
+        assert!(!limit(true));
         // UAV store rejects EARLY_DEPTH.
         assert!(!check(
             true,

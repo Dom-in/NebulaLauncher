@@ -679,6 +679,10 @@ pub fn install(title: Title, in_flight: fn(usize, usize) -> bool, budget: Option
 /// present. For an adapter under 10 GiB, otherwise use a third of the lesser
 /// of its dedicated memory and the current process budget, rounded to 64 KiB.
 ///
+/// A card under [`TINY_CARD`] gets half of that lesser amount instead of a third, as on VODKA
+/// 0.9.2 (GPL-3.0-or-later): on a GTX 1660 Super (6 GB, a budget of 5139 MB) a third is
+/// 1713 MB, and objects and textures of the city came late or not at all.
+///
 /// An 8-10 GB adapter (at least [`TINY_CARD`], under 10 GiB) gets more than a
 /// third: 3/5 of that lesser amount, at most [`EIGHT_GB_AUTO_CEIL`], at least
 /// [`AUTO_FLOOR`] (or half the process budget when that is less), and never
@@ -709,7 +713,7 @@ fn auto_category_target(asked: u64, process_budget: u64, physical: u64, nvidia_w
         return 0;
     }
     if physical < TINY_CARD || process_budget == 0 {
-        return third;
+        return (avail / 2) & !0xFFFF;
     }
     let floor = AUTO_FLOOR.min(process_budget / 2);
     let target = (avail * 3 / 5).min(EIGHT_GB_AUTO_CEIL).max(floor);
@@ -720,18 +724,18 @@ fn auto_category_target(asked: u64, process_budget: u64, physical: u64, nvidia_w
 /// [`auto_category_target`]'s most on a discrete NVIDIA card under Wine.
 const NVIDIA_WINE_MOST: u64 = 3000 << 20;
 
-/// Below this much dedicated memory a card keeps the plain third.
+/// Below this much dedicated memory a card gets the plain half.
 const TINY_CARD: u64 = 7 << 30;
 
 /// [`auto_category_target`]'s least on an 8-10 GB card (capped at half the
 /// process budget).
 const AUTO_FLOOR: u64 = 2880 << 20;
 
-/// [`auto_category_target`]'s most on an 8-10 GB card. Nebula 1.11: 3400 MB.
-/// The title's own pool on a Series S is 3977 MB, so the 4000 of before
-/// lowered nothing there. An RTX 4060 held 2.4 to 3.2 GB of the pool
-/// downtown, so only the peaks are cut.
-const EIGHT_GB_AUTO_CEIL: u64 = 3400 << 20;
+/// [`auto_category_target`]'s most on an 8-10 GB card: over the title's own
+/// pool on a Series S (3977 MB), so its categories begin whole there. 1.11
+/// had 3400 MB, which took 15 % of every category from the start, also with
+/// 1 GB free on the card. [`tight_tick`] lowers them when the card is full.
+const EIGHT_GB_AUTO_CEIL: u64 = 4000 << 20;
 
 /// The title's own streaming pool on a Series S, as the log says it.
 #[cfg(test)]
@@ -740,7 +744,7 @@ const SERIES_S_POOL: u64 = 3977 << 20;
 /// The target the launch asked for (`larp run --stream-budget`) lowers
 /// the category budgets in its ratio to the console pool. Where the
 /// launch asked for none and the adapter's dedicated
-/// memory is under 10 GiB, a third of the smaller of that and the
+/// memory is under 10 GiB, a part of the smaller of that and the
 /// process's card budget is used instead ([`auto_category_target`]).
 ///
 /// The title's budgets are constants its graphics init sets by the console
@@ -795,6 +799,10 @@ fn lower_categories() {
     );
 }
 
+/// Category protection of larp-more-better v0.6.3, by way of VODKA 0.9.2 (GPL-3.0-or-later):
+/// categories this small keep all they have, and larger ones at least this much.
+const CATEGORY_FLOOR: u64 = 16 << 20;
+
 /// Lowers category targets without restricting the admission of required loads.
 /// Returns each category's old and new budget, or None for no reduction.
 ///
@@ -808,18 +816,130 @@ unsafe fn scale_categories(t: &Title, asked: u64) -> Option<[[u64; 2]; CATEGORIE
         return None;
     }
     let mut categories = [[0u64; 2]; CATEGORIES];
+    let mut protected = 0;
     for (i, c) in categories.iter_mut().enumerate() {
-        let at = (t.categories + i * 8) as *mut u64;
-        // SAFETY: the title's ten budgets, eight bytes each, in its mapped
-        // image; its init thread is in the pager's init and nothing reads
-        // them before a hand-out.
-        unsafe {
-            c[0] = at.read_volatile();
-            c[1] = ((u128::from(c[0]) * u128::from(asked) / u128::from(own)) as u64) & !0xFFFF;
-            at.write_volatile(c[1]);
+        // SAFETY: the title's ten budgets, eight bytes each, in its mapped image.
+        let native = unsafe { ((t.categories + i * 8) as *const u64).read_volatile() };
+        *c = [native, native];
+        if native <= CATEGORY_FLOOR {
+            protected += native;
         }
     }
+    // The categories are only a part of the pool. The small ones are taken off both sides of the
+    // ratio, so that the rest still leaves room for other loads.
+    let remaining = u128::from(asked.saturating_sub(protected));
+    let base = u128::from(own.saturating_sub(protected).max(1));
+    for (i, [native, scaled]) in categories.iter_mut().enumerate() {
+        if *native <= CATEGORY_FLOOR {
+            continue;
+        }
+        let share = (u128::from(*native) * remaining / base) as u64;
+        *scaled = (share & !0xFFFF).max(CATEGORY_FLOOR);
+        // SAFETY: as above; the title's init thread is in the pager's init, and nothing reads
+        // them before a hand-out.
+        unsafe { ((t.categories + i * 8) as *mut u64).write_volatile(*scaled) };
+    }
     Some(categories)
+}
+
+// ---------------------------------------------------------------------------
+// The categories of a card that stays past its budget (Nebula Engine Beta 1.12).
+//
+// The streaming pressure (`crate::cardmem`) thins far textures in four levels.
+// Past the last one nothing more gave way: an RTX 4060 stood 100 to 1000 MB
+// past its budget for fifteen minutes, Windows moved the title's own memory to
+// the PC's, and the frame rate fell to 14. So from there the title's category
+// budgets go down a step at a time, as [`lower_categories`] sets them once at
+// the start. The title then lowers the levels of what matters least in each.
+// The pool keeps its budget, so what has to be loaded still is.
+
+/// A step takes one twentieth of what a category began with.
+const TIGHT_PART: u64 = 20;
+/// The most steps: three fifths are always left.
+const TIGHT_MOST: u32 = 8;
+/// Frames in a row past the budget, at the last pressure level, before a step
+/// down: the title needs some to let the last one take effect.
+const TIGHT_AFTER: u32 = 90;
+/// Frames in a row with [`TIGHT_ROOM`] under the target before one is given back.
+const TIGHT_CALM: u32 = 600;
+/// More than a step of all categories holds, or giving it back would only take it again.
+const TIGHT_ROOM: u64 = 192 << 20;
+/// Cards with this much memory have room for the categories whole.
+const TIGHT_CARD: u64 = 10 << 30;
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct Tight {
+    steps: u32,
+    over: u32,
+    calm: u32,
+}
+
+impl Tight {
+    /// One frame; the steps to take from now on, if they changed.
+    fn frame(&mut self, over: bool, calm: bool) -> Option<u32> {
+        self.over = if over { self.over + 1 } else { 0 };
+        self.calm = if calm && !over { self.calm + 1 } else { 0 };
+        if self.over >= TIGHT_AFTER {
+            self.over = 0;
+            if self.steps < TIGHT_MOST {
+                self.steps += 1;
+                return Some(self.steps);
+            }
+        } else if self.calm >= TIGHT_CALM {
+            self.calm = 0;
+            if self.steps > 0 {
+                self.steps -= 1;
+                return Some(self.steps);
+            }
+        }
+        None
+    }
+}
+
+/// What is left of a category that began with `whole` bytes.
+fn tightened(whole: u64, steps: u32) -> u64 {
+    if whole <= CATEGORY_FLOOR {
+        return whole;
+    }
+    let left = whole / TIGHT_PART * (TIGHT_PART - u64::from(steps.min(TIGHT_MOST)));
+    if steps == 0 { whole } else { (left & !0xFFFF).max(CATEGORY_FLOOR) }
+}
+
+/// Writes the category budgets for `steps`, from what they were at the first call.
+fn tighten(l: &Locked<'_>, whole: &mut Option<[u64; CATEGORIES]>, steps: u32) {
+    let at = |i: usize| l.0.categories + i * 8;
+    // SAFETY: the title's ten budgets, eight aligned bytes each in its mapped image. Its streaming reads one at a
+    // time, so it has either the old value or the new one.
+    let whole = whole.get_or_insert_with(|| std::array::from_fn(|i| unsafe { (at(i) as *const u64).read_volatile() }));
+    for (i, &whole) in whole.iter().enumerate() {
+        // SAFETY: as above.
+        unsafe { (at(i) as *mut u64).write_volatile(tightened(whole, steps)) };
+    }
+}
+
+/// One frame of the card's memory `f`; `last`: the streaming pressure is at its last level.
+pub(crate) fn tight_tick(f: crate::cardmem::Figures, last: bool) {
+    static STATE: Mutex<(Tight, Option<[u64; CATEGORIES]>)> = Mutex::new((Tight { steps: 0, over: 0, calm: 0 }, None));
+    static ON: OnceLock<bool> = OnceLock::new();
+    let on = || {
+        let card = crate::host::host().map_or(0, |h| h.adapter_memory());
+        card != 0 && card < TIGHT_CARD && crate::enabled_by_default("LARP_STREAM_TIGHTEN")
+    };
+    if f.budget == 0 || !*ON.get_or_init(on) {
+        return;
+    }
+    let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let (tight, whole) = &mut *state;
+    let Some(steps) = tight.frame(last && f.used > f.budget, f.used + TIGHT_ROOM <= f.target()) else { return };
+    tighten(&Locked::take(), whole, steps);
+    tracing::info!(
+        steps,
+        most = TIGHT_MOST,
+        used_mb = f.used >> 20,
+        budget_mb = f.budget >> 20,
+        "streamed memory: the title's categories have {} % of their budgets (LARP_STREAM_TIGHTEN)",
+        100 - u64::from(steps) * 100 / TIGHT_PART
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -3100,15 +3220,88 @@ mod tests {
             let title = Title { categories: (&raw mut categories) as usize, ..*t.0 };
             // SAFETY: isolated live counters and category array, no workers.
             let changed = unsafe { scale_categories(&title, 2500 * MIB) }.unwrap();
-            assert_eq!(categories, [
-                678232064, 63242240, 65863680, 52690944, 65863680,
-                10485760, 5242880, 10485760, 655360, 0,
-            ]);
+            // The 41 MiB of the small categories are set aside first. The ratio of the rest is
+            // 2459/3936, down to whole pages.
+            assert_eq!(categories[..5], [10285, 959, 999, 799, 999].map(|pages| pages * PAGE as u64));
+            assert_eq!(categories[5..], [16, 8, 16, 1, 0].map(|mb| mb * MIB));
             assert_eq!(changed[0], [1029 * MIB, categories[0]]);
             assert_eq!(t.budget(), 3977 * MIB);
             // The recovered session needed about 3799 MiB despite those
             // reduced category targets. Its required loads must still fit.
             assert!(t.allows(3799 * MIB));
+        });
+    }
+
+    /// A GTX 1660 Super's, asked for and on its own.
+    #[test]
+    fn a_six_gb_card_keeps_its_small_categories_and_more_of_the_large_one() {
+        const MIB: u64 = 1 << 20;
+        let auto = auto_category_target(0, 5139 * MIB, 6 << 30, false);
+        assert_eq!(auto, (5139 * MIB / 2) & !0xFFFF);
+        for (target, large) in [(auto, 661), (2600 * MIB, 669)] {
+            with_map_pool(3977 * MIB, 1, |t, _| {
+                let mut categories = [1029, 96, 100, 80, 100, 16, 8, 16, 1, 0].map(|mb| mb * MIB);
+                let title = Title { categories: (&raw mut categories) as usize, ..*t.0 };
+                // SAFETY: isolated live counters and category array, no workers.
+                unsafe { scale_categories(&title, target) }.unwrap();
+                assert_eq!(categories[0] / MIB, large, "{target}");
+                assert_eq!(categories[5..], [16, 8, 16, 1, 0].map(|mb| mb * MIB));
+                assert_eq!(t.budget(), 3977 * MIB);
+            });
+        }
+    }
+
+    #[test]
+    fn a_target_below_the_protected_sum_cannot_erase_categories() {
+        const MIB: u64 = 1 << 20;
+        with_map_pool(3977 * MIB, 1, |t, _| {
+            let mut categories = [1029, 17, 16, 8, 1, 0, 0, 0, 0, 0].map(|mb| mb * MIB);
+            let title = Title { categories: (&raw mut categories) as usize, ..*t.0 };
+            // SAFETY: isolated live counters and category array, no workers.
+            unsafe { scale_categories(&title, 20 * MIB) }.unwrap();
+            assert_eq!(categories, [16, 16, 16, 8, 1, 0, 0, 0, 0, 0].map(|mb| mb * MIB));
+        });
+    }
+
+    #[test]
+    fn a_card_past_its_budget_takes_the_categories_down_and_gives_them_back() {
+        let mut tight = Tight::default();
+        // A short crossing changes nothing.
+        assert!((1..TIGHT_AFTER).all(|_| tight.frame(true, false).is_none()));
+        assert_eq!(tight.frame(false, false), None);
+        for step in 1..=TIGHT_MOST {
+            assert!((1..TIGHT_AFTER).all(|_| tight.frame(true, false).is_none()));
+            assert_eq!(tight.frame(true, false), Some(step));
+        }
+        assert!((0..3 * TIGHT_AFTER).all(|_| tight.frame(true, false).is_none()), "no further");
+        // Neither over nor with room: it stays.
+        assert!((0..3 * TIGHT_CALM).all(|_| tight.frame(false, false).is_none()));
+        for step in (0..TIGHT_MOST).rev() {
+            assert!((1..TIGHT_CALM).all(|_| tight.frame(false, true).is_none()));
+            assert_eq!(tight.frame(false, true), Some(step));
+        }
+        assert!((0..3 * TIGHT_CALM).all(|_| tight.frame(false, true).is_none()));
+    }
+
+    #[test]
+    fn tighter_categories_keep_the_pool_the_small_ones_and_three_fifths() {
+        const MIB: u64 = 1 << 20;
+        with_map_pool(3977 * MIB, 2, |t, _| {
+            let before = [877, 82, 85, 68, 85, 16, 8, 16, 1, 0].map(|mb| mb * MIB);
+            let mut categories = before;
+            let title = Title { categories: (&raw mut categories) as usize, ..*t.0 };
+            let locked = Locked(&title);
+            let mut whole = None;
+            tighten(&locked, &mut whole, TIGHT_MOST);
+            for (now, before) in categories[..5].iter().zip(before) {
+                assert!(*now <= before * 3 / 5 && *now + PAGE as u64 + TIGHT_PART >= before * 3 / 5, "{now} of {before}");
+            }
+            assert_eq!(categories[5..], before[5..]);
+            assert_eq!(t.budget(), 3977 * MIB);
+            tighten(&locked, &mut whole, 1);
+            assert!(categories[0] > 830 * MIB && categories[0] < before[0]);
+            tighten(&locked, &mut whole, 0);
+            assert_eq!(categories, before);
         });
     }
 
@@ -3274,8 +3467,8 @@ mod tests {
         assert_eq!(auto_category_target(2000 * MIB, 8 << 30, 8 << 30, false), 2000 * MIB);
         assert_eq!(auto_category_target(2000 * MIB, 16 << 30, 16 << 30, false), 2000 * MIB);
         // Under 7 GiB: a third.
-        assert_eq!(auto_category_target(0, 6 << 30, 6 << 30, false), 2 << 30);
-        assert_eq!(auto_category_target(0, 4 << 30, 6 << 30, false), ((4 << 30) / 3) & !0xFFFF);
+        assert_eq!(auto_category_target(0, 6 << 30, 6 << 30, false), 3 << 30);
+        assert_eq!(auto_category_target(0, 4 << 30, 6 << 30, false), 2 << 30);
         assert_eq!(auto_category_target(0, 8 << 30, 16 << 30, false), 0);
         assert_eq!(auto_category_target(0, 4 << 30, 16 << 30, false), 0);
         assert_eq!(auto_category_target(0, 10 << 30, 10 << 30, false), 0);
@@ -3289,10 +3482,10 @@ mod tests {
         const MIB: u64 = 1 << 20;
         const GIB: u64 = 1 << 30;
         // A whole 8 GB budget: 3/5 is past the most.
-        assert_eq!(auto_category_target(0, 8 * GIB, 8 * GIB, false), 3400 * MIB);
-        assert_eq!(auto_category_target(0, 9 * GIB, 9 * GIB, false), 3400 * MIB);
-        // What Windows gives an 8 GB card has to lower a Series S' pool.
-        assert!(auto_category_target(0, 6924 * MIB, 7956 * MIB, false) < SERIES_S_POOL);
+        assert_eq!(auto_category_target(0, 8 * GIB, 8 * GIB, false), 4000 * MIB);
+        assert_eq!(auto_category_target(0, 9 * GIB, 9 * GIB, false), 4000 * MIB);
+        // With what Windows gives an 8 GB card a Series S' categories begin whole.
+        assert!(auto_category_target(0, 6924 * MIB, 7956 * MIB, false) >= SERIES_S_POOL);
         assert!(auto_category_target(0, 8 * GIB, 8 * GIB, false) > ((8 * GIB) / 3) & !0xFFFF);
         // A smaller process budget: 3/5 of it, rounded to 64 KiB.
         assert_eq!(auto_category_target(0, 5 * GIB, 8 * GIB, false), ((5 * GIB) * 3 / 5) & !0xFFFF);

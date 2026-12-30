@@ -21,6 +21,8 @@ const SPACE: f32 = 16.8;
 const ROUND: f32 = 20.0;
 const RIGHT: f32 = 1920.0 - LEFT;
 const PAGES_Y: f32 = 104.0;
+/// What the pages have beside the frame rate.
+const TABS_WIDE: f32 = RIGHT - LEFT - 260.0;
 /// From a tile's edge to what is in it, and the same in the large one.
 const PAD: f32 = 22.0;
 const CARD_PAD: f32 = 30.0;
@@ -105,6 +107,8 @@ pub(crate) struct MenuLayout {
     pub(super) chosen: Option<usize>,
     /// How far down the large tile its words may go.
     pub(super) words_to: f32,
+    /// The size of the pages' names: smaller where all of them would run into the frame rate.
+    pub(super) tab_size: f32,
 }
 
 impl MenuLayout {
@@ -114,11 +118,14 @@ impl MenuLayout {
         }
         let scale = (out_w as f32 / 1920.0).min(out_h as f32 / 1080.0);
         let mut layout = Self { scale, canvas_w: out_w, canvas_h: out_h, ..Self::default() };
+        let wides: smallvec::SmallVec<[f32; 16]> = model.tabs.iter().map(|name| layout.wide(FontStyle::UiSemi, 21.0, &tr(name)) + 48.0).collect();
+        let all = wides.iter().sum::<f32>() + 8.0 * wides.len().saturating_sub(1) as f32;
+        let small = (TABS_WIDE / all.max(1.0)).min(1.0);
+        layout.tab_size = 21.0 * small;
         let mut x = LEFT;
-        for (i, name) in model.tabs.iter().enumerate() {
-            let wide = layout.wide(FontStyle::UiSemi, 21.0, &tr(name)) + 48.0;
-            layout.tab_rects.push(layout.part(x, PAGES_Y - 26.0, wide, 52.0));
-            x += wide + if i + 1 < model.tabs.len() { 8.0 } else { 0.0 };
+        for wide in wides {
+            layout.tab_rects.push(layout.part(x, PAGES_Y - 26.0, wide * small, 52.0));
+            x += (wide + 8.0) * small;
         }
         let place = |row: usize, column: usize| (LEFT + column as f32 * (TILE[0] + SPACE), TOP + row as f32 * (TILE[1] + SPACE));
         for i in 0..model.rows.len().min(VISIBLE_ROWS) {
@@ -332,8 +339,9 @@ impl Pen<'_> {
                 self.slab(rect, 26.0, p.fg);
             }
             let (style, rgb) = if open { (FontStyle::UiSemi, p.bg) } else { (FontStyle::Ui, blend(p.fg, p.bg, 0.2)) };
-            let high = Canvas::measure_text(style, 21.0 * s, name).1;
-            self.c.draw_text(rect.x + rect.w * 0.5, rect.center_y() - high * 0.5, style, 21.0 * s, rgba(rgb, 255), TextAlign::Center, name);
+            let size = self.l.tab_size * s;
+            let high = Canvas::measure_text(style, size, name).1;
+            self.c.draw_text(rect.x + rect.w * 0.5, rect.center_y() - high * 0.5, style, size, rgba(rgb, 255), TextAlign::Center, name);
         }
         let t = &model.telemetry;
         let label = t.frame_ms.map_or_else(|| "FPS".to_owned(), |ms| format!("FPS   {ms:.1} ms"));
@@ -655,6 +663,7 @@ fn localized(model: &MenuModel) -> MenuModel {
     m.selected_about = nebula_fr::about(&chosen, &m.selected_about).to_owned();
     m.tabs.iter_mut().chain([&mut m.page_subtitle, &mut m.selected_effect]).for_each(|text| *text = tr(text).into_owned());
     m.hints.iter_mut().flat_map(|h| [&mut h.key, &mut h.action]).for_each(|text| *text = tr(text).into_owned());
+    m.tabs.iter_mut().for_each(|text| *text = capital(text));
     if let Some(list) = &mut m.choices {
         list.texts.iter_mut().for_each(|text| *text = choice(text));
     }

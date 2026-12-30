@@ -151,6 +151,7 @@ pub fn warm_container(container: &[u8]) -> Result<HostShader, String> {
 /// Replacement code expects the original unpromoted bindings. A stripped
 /// program keeps the translated code and its ordinary ABI in both paths.
 pub(crate) fn replacement_abi(container: &[u8], hash: &str, stage: Option<&str>) -> bool {
+    if crate::hdr::keep_join(hash) { return false; }
     use_replacement_abi(
         stage,
         |stage| crate::shader_replace::has(hash, stage),
@@ -404,12 +405,22 @@ struct BuildState {
     settings: EffectiveSettings,
     /// [`source_stamp`]: the `build` part of every [`cache_key`].
     source: [u8; 32],
+    /// The same with the sources of the release before, for the programs it made alike ([`crate::earlier`]).
+    earlier: std::sync::OnceLock<[u8; 32]>,
 }
 
 impl BuildState {
     /// Whether the host facts and the WARP choice are still those it was taken with.
     fn current(&self) -> bool {
         self.matches(larp_shader::emit::translator_facts(), offline_warp())
+    }
+
+    /// What `container`'s translation goes under.
+    fn source_of(&self, container: &[u8]) -> &[u8; 32] {
+        match crate::earlier::sources_of(container) {
+            Some(sources) => self.earlier.get_or_init(|| source_stamp(sources, &self.settings, self.warp)),
+            None => &self.source,
+        }
     }
 
     fn matches(&self, facts: larp_shader::emit::TranslatorFacts, warp: bool) -> bool {
@@ -448,6 +459,7 @@ fn build() -> Arc<BuildState> {
     let state = Arc::new(BuildState {
         warp,
         source: source_stamp(sources_digest(), &settings, warp),
+        earlier: std::sync::OnceLock::new(),
         settings,
     });
     let mut slot = STATE.write().unwrap_or_else(PoisonError::into_inner);
@@ -543,7 +555,7 @@ fn variant_id(variant: Variant) -> &'static str {
 fn translation_key(state: &BuildState, container: &[u8], variant: Variant, strips: Strips) -> CacheKey {
     cache_key(
         variant_id(variant),
-        &state.source,
+        state.source_of(container),
         state.settings.facts.wave32(),
         larp_shader::emit::differs_by_diagnostics(container),
         &postfx_key(variant_rules(container, variant), strips),
@@ -1693,7 +1705,7 @@ mod tests {
         });
         assert_ne!(base, source_stamp(&[1; 32], &switched, false));
         // A snapshot is current only for the facts and the WARP choice it was taken with.
-        let state = BuildState { warp: false, source: base, settings: settings.clone() };
+        let state = BuildState { warp: false, source: base, settings: settings.clone(), earlier: Default::default() };
         assert!(state.matches(settings.facts, false));
         assert!(!state.matches(settings.facts, true));
         assert!(!state.matches(facts.facts, false));

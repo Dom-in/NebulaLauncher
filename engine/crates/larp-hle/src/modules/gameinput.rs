@@ -720,10 +720,10 @@ fn alert_key_waits_for_the_settings_menu() {
     // F10 open: F11 is the menu's (its key rebinding hears it), never
     // the advisor's or the title's.
     assert_eq!(press(&[0x79]), Vec::<u8>::new());
-    // Tab three times to Controls, then move to the first binding and press Enter.
-    for vk in [0x09; 3]
+    // One page back to Controls, then move to the first binding and press Enter.
+    for vk in [0x21; 1]
         .into_iter()
-        .chain([0x28; 10 + PadControl::ALL.len()])
+        .chain([0x27; 10 + PadControl::ALL.len()])
         .chain([0x0d])
     {
         assert!(press(&[vk]).is_empty());
@@ -2694,7 +2694,7 @@ impl State {
                 Some(Value::Keys(keys)) => keys.as_slice(),
                 _ => &[],
             };
-            menumouse::on_keys(&keys, previous, crate::mouselook::ui_mode);
+            menumouse::on_keys(&keys, previous, crate::mouselook::ui_mode, mnk::only_button);
         }
         let typed = self.taps.poll(typed, retain_taps, now);
         // The pads' presses too: none fits between two of the title's reads

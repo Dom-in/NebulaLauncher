@@ -33,7 +33,7 @@ cbuffer Params : register(b0) {
     float g_white;     // HDR10: the nits that are 1.0 (paper white)
     float g_max_ratio; // HDR10: the most a pixel's light is raised
     float g_mix;       // Nebula: strength (0.5 the model within its bounds, 1 with more detail)
-    float g_pad1;
+    float g_lights;    // the least of a light's channels that is kept, as a part (0 keeps none)
 };
 
 Texture2D<float4> g_src : register(t0);   // the title's picture
@@ -149,6 +149,25 @@ void encode_pass(uint2 tid) {
     g_dst[tid] = float4(linear_to_srgb(sum * 0.25), 1.0);
 }
 
+// The code, as the model was shown it, from which a pixel starts to be a
+// light, and from which it is one whole.
+static const float LIGHT_FROM = 0.6;
+static const float LIGHT_WHOLE = 0.9;
+
+// The model can answer a lamp or a sign in the dark with a grey. A pixel shown
+// to it as a light keeps `g_lights` of each channel: where the answer has less
+// of one, the whole pixel goes back toward the picture's by the smallest part
+// that is enough, so its colour comes back too. From Bedrock 0.9.1
+// (GPL-3.0-or-later), after an idea of the Coroq contributors.
+float3 keep_lights(float3 before, float3 result) {
+    result = max(result, 0.0);
+    float3 code = linear_to_srgb(to_proxy(before));
+    float light = smoothstep(LIGHT_FROM, LIGHT_WHOLE, max(code.r, max(code.g, code.b)));
+    float3 lacks = max(before * (g_lights * light) - result, 0.0);
+    float3 back = lacks / max(before - result, 1e-6);
+    return lerp(result, before, saturate(max(back.r, max(back.g, back.b))));
+}
+
 // Nebula: the model's own change in stops, and what is added to it.
 float3 stops_at(float2 uv) {
     float3 shown = srgb_to_linear(g_proxy.SampleLevel(g_linear, uv, 0).rgb);
@@ -199,6 +218,9 @@ void resolve_pass(uint2 tid) {
         }
     }
     result = lerp(before, result, saturate(force * 2.0));
+    if (g_lights > 0.0) {
+        result = keep_lights(before, result);
+    }
     // Colour outside BT.709, which the proxy cannot hold, is kept as it was.
     result += min(original, 0.0);
     g_dst[tid] = float4(encode(finite_or_zero(result)), source.a);

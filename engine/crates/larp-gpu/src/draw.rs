@@ -1920,7 +1920,7 @@ struct Scratch {
     layer: Option<Box<LayerUpload>>,
 }
 
-type LayerWords = [u32; crate::tonemap::LAYER_CONSTANTS_DWORDS as usize];
+type LayerWords = [u32; 36];
 
 /// Immutable per-list upload. The address can be reused even across
 /// signatures, but Sent still decides whether the new root needs a set.
@@ -6118,12 +6118,6 @@ fn meets(joined: &[(u64, u64)], (start, end): (u64, u64)) -> bool {
 }
 static DROPPED: AtomicU64 = AtomicU64::new(0);
 
-/// A draw or dispatch the list layer drops before it reaches a [`State`] (an indirect mesh
-/// dispatch, the y and z groups of a mesh dispatch): counted with the rest, so a frame missing
-/// it never reads as complete (BuildWatch audit, item D).
-pub(crate) fn note_dropped() {
-    DROPPED.fetch_add(1, Ordering::Relaxed);
-}
 
 /// `LARP_CULL_TRACE`: a draw not run on the host, by whether its host
 /// pipeline is made yet (a peek: it queues and waits for nothing).
@@ -9285,7 +9279,7 @@ impl State {
         // for a pipeline a stage of which declares them (`HostPipeline::layer_constants`;
         // always `None` otherwise). A bind cache hit keeps this bind's upload and argument.
         if let Some(param) = p.layer_constants
-            && !self.layer_constants(list, compute, param)
+            && !self.layer_constants(list, compute, param, p.reno4, p.stages.first().map_or("", |s| s.shader.hash.as_str()))
         {
             return false;
         }
@@ -9310,11 +9304,12 @@ impl State {
         true
     }
 
-    /// Uploads the layer's constants (`crate::tonemap::constants`, 32 dwords) to the list's
+    /// Uploads the layer constants with space for all 36 LUT dwords to the list's
     /// scratch memory and sets them as root CBV `param`. False (the draw dropped) without
     /// scratch space.
-    fn layer_constants(&mut self, list: &HostList, compute: bool, param: u32) -> bool {
-        let values = crate::tonemap::constants();
+    fn layer_constants(&mut self, list: &HostList, compute: bool, param: u32, reno4: bool, hash: &str) -> bool {
+        let baker = compute && crate::tonemap::lut_builder(hash);
+        let values = crate::tonemap::layer_words(reno4);
         let bytes = std::mem::size_of_val(&values);
         let gpu = LayerUpload::resolve(&mut self.scratch.layer, list.id(), &values, || {
             let (gpu, mapped) = list.scratch(bytes as u64)?;
@@ -9329,6 +9324,7 @@ impl State {
         // SAFETY: the open list owns the 256-byte aligned scratch upload
         // until reset, and has the root signature of `param` set.
         unsafe { self.sent.set(list, compute, param, Arg::Cbv, gpu) };
+        if baker { crate::tonemap::lut_bound(values[15] != 0, hash, &values); }
         crate::tonemap::DRAWS.fetch_add(1, Ordering::Relaxed);
         true
     }
@@ -11094,22 +11090,15 @@ impl State {
         out
     }
 
-    /// Runs a mesh dispatch of `x` groups on the host (the title's mesh
-    /// programs are one-dimensional).
-    pub(crate) fn dispatch_mesh(&mut self, list: &HostList, x: u32) {
+    /// Runs a mesh dispatch of `groups` (x, y and z) on the host, all of
+    /// them: only what D3D12 itself cannot run is left out
+    /// ([`cut_mesh_dispatch`]).
+    pub(crate) fn dispatch_mesh(&mut self, list: &HostList, groups: [u32; 3]) {
         self.rect_indirect_cache = None;
         if self.masked_out() {
             return;
         }
-        // More than 65,535 groups in a dimension is undefined on the host
-        // (D3D12's limit); cut to that, said once.
-        let x = if x > 65_535 {
-            static SAID: std::sync::Once = std::sync::Once::new();
-            SAID.call_once(|| tracing::warn!(groups = x, "a mesh dispatch over 65,535 groups is cut to 65,535"));
-            65_535
-        } else {
-            x
-        };
+        let [x, y, z] = if mesh_groups_fit(groups) { groups } else { cut_mesh_dispatch(groups) };
         #[cfg(feature = "diagnostics")]
         self.trace("mesh", x, 0);
         let ran = self.prepare_for(list, true).is_some();
@@ -11127,7 +11116,7 @@ impl State {
             list.note_gpu_work();
             list.bump_indirect_epoch();
             // SAFETY: an open list with everything set. List7 inherits DispatchMesh.
-            unsafe { list.list7.DispatchMesh(x, 1, 1) };
+            unsafe { list.list7.DispatchMesh(x, y, z) };
             #[cfg(feature = "diagnostics")]
             crate::passrec::after(list, recorded);
             #[cfg(feature = "diagnostics")]
@@ -11143,6 +11132,66 @@ impl State {
             #[cfg(feature = "diagnostics")]
             dropped(self.pipeline);
         }
+    }
+
+    /// Runs a mesh dispatch of as many groups in x as the dword at title
+    /// address `at` says when the card gets there, by 1 by 1 (the console's
+    /// `DispatchMeshX` with indirect arguments): set up as
+    /// [`Self::dispatch_mesh`]'s, and executed from a record the card makes
+    /// of that dword (`crate::indirect::mesh_record`). False, and said
+    /// (once), if it cannot run on the host. Adapted from Bedrock 0.9.1
+    /// (`draw.rs`, GPL-3.0-or-later).
+    // (Cold: the title has not been seen to make one.)
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn dispatch_mesh_indirect(&mut self, list: &HostList, at: u64) -> bool {
+        // (done: nothing of it exists)
+        if self.masked_out() {
+            return true;
+        }
+        let ran = self.run_mesh_indirect(list, at);
+        self.queried(list, ran.is_ok());
+        let Err(why) = ran else { return true };
+        DROPPED.fetch_add(1, Ordering::Relaxed);
+        #[cfg(feature = "diagnostics")]
+        dropped(self.pipeline);
+        once!(why, address = format_args!("{at:#x}"), "mesh dispatches: an indirect one is not run");
+        false
+    }
+
+    fn run_mesh_indirect(&mut self, list: &HostList, at: u64) -> Result<(), &'static str> {
+        const MESH: u32 = 10;
+        let p = Self::direct_pipeline(self.pipeline as This, true).ok_or("no host pipeline")?;
+        let signature =
+            host_signature_cloned(MESH, crate::indirect::PART_BYTES as u32).ok_or("no host signature")?;
+        let count = self.memo.find(at, 4, Asker::Indirect).ok_or("its count is outside title buffers")?;
+        count.refresh(list, at, 4, Ask::sized(Who::Indirect, 4));
+        let record = crate::indirect::mesh_record(list, (&count.buffer, count.offset(at)));
+        // (The pass that makes it bound its own compute pipeline and root.)
+        self.window_mask_synced = None;
+        self.host_compute_lost();
+        let (record, offset) = record.ok_or("its count cannot be read by the card")?;
+        if !self.prepare_with(
+            list,
+            p,
+            false,
+            #[cfg(feature = "diagnostics")]
+            PrepPath::Indirect,
+        ) {
+            return Err("its inputs are not there");
+        }
+        #[cfg(feature = "diagnostics")]
+        list.note_op(|| self.op_text(format!("indirect mesh at {at:#x}"), false));
+        #[cfg(not(feature = "diagnostics"))]
+        list.note_program(|| self.program_text("indirect mesh"));
+        list.note_gpu_work();
+        list.bump_indirect_epoch();
+        self.rect_indirect_cache = None;
+        // SAFETY: an open list with everything set; the list keeps its
+        // scratch buffer, which holds the one record, until it has run.
+        unsafe { list.list.ExecuteIndirect(&signature, 1, &record, offset, None, 0) };
+        inc_drawn();
+        Ok(())
     }
 
     fn roots_ref(&self, compute: bool) -> &Vec<Root> {
@@ -15680,6 +15729,79 @@ fn clamp_direct_dispatch(groups: [u32; 3], has_group_base: bool) -> ([u32; 3], b
     (out, out != groups)
 }
 
+/// The most groups one mesh dispatch runs on the host in all (D3D12's
+/// limit; [`crate::indirect::PART`] is that of each dimension). Past
+/// either, what the host does is undefined.
+const MESH_GROUPS: u64 = 1 << 22;
+
+// `mesh_groups_fit` asks the three dimensions at once.
+const _: () = assert!((crate::indirect::PART + 1).is_power_of_two());
+
+/// Whether the host runs a mesh dispatch of `groups` as it is: every one of
+/// the title's so far. Ported from Bedrock 0.9.1 (`draw.rs`,
+/// GPL-3.0-or-later), with what follows.
+#[inline]
+fn mesh_groups_fit([x, y, z]: [u32; 3]) -> bool {
+    (x | y | z) <= crate::indirect::PART && u64::from(x) * u64::from(y) * u64::from(z) <= MESH_GROUPS
+}
+
+/// What is run of a mesh dispatch the host does not take whole
+/// ([`mesh_groups_fit`]): the first groups in x, then rows, then layers, as
+/// many as are allowed. Said and counted: further dispatches would number
+/// their groups from 0 and draw the first meshlets again.
+#[cold]
+fn cut_mesh_dispatch(asked: [u32; 3]) -> [u32; 3] {
+    let run = mesh_groups_cut(asked);
+    DROPPED.fetch_add(1, Ordering::Relaxed);
+    once!(?asked, ?run, "mesh dispatches: one has more groups than D3D12 runs, the rest is left out");
+    run
+}
+
+fn mesh_groups_cut(asked: [u32; 3]) -> [u32; 3] {
+    let [x, y, z] = asked.map(|n| u64::from(n.min(crate::indirect::PART)));
+    let y = y.min(MESH_GROUPS / x.max(1));
+    let z = z.min(MESH_GROUPS / (x * y).max(1));
+    [x, y, z].map(|n| n as u32)
+}
+
+#[cfg(test)]
+mod mesh_group_tests {
+    use super::{mesh_groups_cut, mesh_groups_fit};
+
+    /// What the title asks of the mesh stage goes to the host as it is, up
+    /// to the host's own limits: each dimension, and their product.
+    #[test]
+    fn mesh_dispatches_run_every_group_the_host_takes() {
+        for groups in [
+            [0, 1, 1], [1, 1, 1], [128, 1, 1], [65_535, 1, 1], [2, 3, 4], [5, 0, 7], [1, 65_535, 1], [1, 1, 65_535],
+            [2_048, 2_048, 1], [64, 65_535, 1], [65_535, 8, 8], [161, 162, 160],
+        ] {
+            assert!(mesh_groups_fit(groups), "{groups:?}");
+            assert_eq!(mesh_groups_cut(groups), groups, "nothing to leave out");
+        }
+    }
+
+    /// Past the limits the first groups are run, as many as are allowed.
+    #[test]
+    fn a_mesh_dispatch_past_the_host_limits_is_cut_to_a_legal_one() {
+        const MAX: u32 = u32::MAX;
+        for (asked, run) in [
+            ([65_536, 1, 1], [65_535, 1, 1]),
+            ([MAX, 1, 1], [65_535, 1, 1]),
+            ([1, 65_536, 1], [1, 65_535, 1]),
+            ([2_048, 2_049, 1], [2_048, 2_048, 1]),
+            ([2_048, 2_048, 2], [2_048, 2_048, 1]),
+            ([65_535, 65_535, 65_535], [65_535, 64, 1]),
+            ([100, 100, 65_535], [100, 100, 419]),
+            ([MAX, 0, MAX], [65_535, 0, 65_535]),
+        ] {
+            assert!(!mesh_groups_fit(asked), "{asked:?}");
+            assert_eq!(mesh_groups_cut(asked), run, "{asked:?}");
+            assert!(mesh_groups_fit(run), "{run:?}");
+        }
+    }
+}
+
 /// The host groups that run `groups` console groups, `merged` of them each
 /// (`HostPipeline::merged_groups`); the last one along a dimension may have
 /// fewer to run, and its threads past them leave at the program's bounds test.
@@ -16839,7 +16961,7 @@ mod tests {
     #[test]
     fn layer_upload_reuses_only_exact_live_words_without_overwriting_prior_draws() {
         let mut state = State::default();
-        let mut words = LayerWords::default();
+        let mut words: LayerWords = [0; 36];
         let cache = &mut state.scratch.layer;
         assert_eq!(LayerUpload::resolve(cache, 1, &words, || Some(256)), Some(256));
         assert_eq!(LayerUpload::resolve(cache, 1, &words, || unreachable!()), Some(256));

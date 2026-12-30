@@ -56,17 +56,19 @@ const IDENTITY: usize = 32;
 const HEADER: usize = MAGIC.len() + IDENTITY;
 const RECORD: usize = 32;
 /// The programs of earlier Nebula releases whose lists this build takes over:
-/// the BLAKE3 of the published executable ([`Parts::exe`]) and that of its
-/// translator ([`TRANSLATOR`]). An executable's hash changes with every
-/// release, also with one that names each blob as the one before did, and a
-/// player then waited for all of them to be described again. A list is taken
-/// only while the translator is the same; whoever changes how a host pipeline
-/// is described must empty this.
-const EARLIER: [(&str, &str); 2] = [
+/// the BLAKE3 of the published executable ([`Parts::exe`]). An executable's
+/// hash changes with every release, also with one that names each blob as the
+/// one before did, and a player then waited for all of them to be described
+/// again. A list is taken only with the translator [`crate::earlier`] knows,
+/// and of it only pipelines of programs both releases make alike; whoever
+/// changes how a host pipeline is described must empty this.
+const EARLIER: [&str; 3] = [
+    // Nebula Engine Beta 1.11.0
+    "9da964f2307e81dba83182a8da1f72b712c7f0797d5710719c360b4852cf6fad",
     // Nebula Engine Beta 1.10.0
-    ("9ee70a0a34235e2e619d487dd5c54ee4e1aea60aa3d381b0db95205d525fc68d", "7bf88c0f8bf3eccb"),
+    "9ee70a0a34235e2e619d487dd5c54ee4e1aea60aa3d381b0db95205d525fc68d",
     // Nebula Engine Beta 1.8.0
-    ("0e9f6cdd16b63e450491d815015f47f19ef810f7c66095b3d5b18e7037303fa8", "7bf88c0f8bf3eccb"),
+    "0e9f6cdd16b63e450491d815015f47f19ef810f7c66095b3d5b18e7037303fa8",
 ];
 
 /// Variables of these names change nothing a blob's name follows from:
@@ -235,6 +237,7 @@ const RUNTIME_ONLY: &[&str] = &[
     "LARP_NO_TEARING",
     "LARP_PERF_OVERLAY",
     "LARP_PANEL_SCALE",
+    "LARP_HUD_PLACEMENT",
     "LARP_PERF_MINI",
     "LARP_PANEL_CORNER",
     "LARP_PANEL_SMALL_DETAIL",
@@ -261,6 +264,7 @@ const RUNTIME_ONLY: &[&str] = &[
     "LARP_DS_TRIGGER_STRENGTH",
     "LARP_DS_TRIGGER_RUMBLE",
     "LARP_DS_HAPTICS",
+    "LARP_DS_BT_WAIT_OPT",
     "LARP_DS_LIGHTBAR",
     "LARP_DS_TOUCHPAD",
     "LARP_DS_SDL",
@@ -448,6 +452,7 @@ const RUNTIME_ONLY: &[&str] = &[
     "LARP_SUBMIT_AHEAD_WAIT",
     "LARP_VRAM_TRIM",
     "LARP_OVERLAY_PAD_CHORD",
+    "LARP_PAD_MENU_CHORD",
     "LARP_ACHIEVEMENTS",
     "LARP_RESIDENCY_RECLAIM",
     "LARP_FIRST_LOAD_HEADROOM_MB",
@@ -477,6 +482,7 @@ const RUNTIME_ONLY: &[&str] = &[
     "LARP_THIN_WAIT_HELP",
     "LARP_COLD_PSO_EVICT",
     "LARP_COLD_PSO_AFTER_S",
+    "LARP_STREAM_TIGHTEN",
     "LARP_SHORT_SLEEP_HIRES",
     // Native 4K FPS Wave 4 (LMB v0.6.3 store provenance, deep barriers, uber-spec, offlock/v2/slabs/heapahead/ramtrim/nvapi/untile)
     "LARP_PROMOTED_SRV_EXACT",
@@ -655,11 +661,9 @@ const RUNTIME_ONLY: &[&str] = &[
     "LARP_TWIN_BATCH_BARRIERS",
     "LARP_TWIN_COALESCE",
     "LARP_TWIN_LEDGER",
-    "LARP_RT_SUN_ABOVE_LOW",
     "LARP_RT_GI_ULTRA",
     "LARP_TREES_ABOVE_RETAIL",
     "LARP_THIN_LIGHT_ABOVE_RETAIL",
-    "LARP_RT_LOCAL_SHADOWS_ABOVE_RETAIL",
     "LARP_SUN_SHADOWS_MEDIUM",
     "LARP_SUN_SHADOWS_ABOVE_MEDIUM",
     "LARP_SOFT_SHADOWS_LOW",
@@ -709,7 +713,6 @@ const RUNTIME_ONLY: &[&str] = &[
     "LARP_ACHIEVEMENT_PROGRESS",
     "LARP_CONTROLLER_LED",
     "LARP_XBOX_LED",
-    "LARP_BCPACK_STREAM",
     "LARP_CACHE_MAX_GB",
     "LARP_SAFECOPY_SSE2_CUTOFF",
     "LARP_SAFECOPY_VEX128",
@@ -1060,7 +1063,7 @@ pub(crate) fn load() {
     let began = std::time::Instant::now();
     let Some(parts) = parts_now(dir) else { return };
     let (loaded, mut found) = load_from(dir, parts.identity(), mode);
-    if state(&loaded).entries.is_empty() && take_over(&loaded, dir, &parts, TRANSLATOR) {
+    if state(&loaded).entries.is_empty() && crate::earlier::same() && take_over(&loaded, dir, &parts, &super::make::kept_keys()) {
         found = "taken over from an earlier release";
     }
     let count = state(&loaded).entries.len();
@@ -1117,29 +1120,29 @@ fn load_from(dir: &Path, identity: [u8; IDENTITY], mode: Mode) -> (Loaded, &'sta
 }
 
 /// Fills an empty `loaded` with the list one of [`EARLIER`]'s releases kept in
-/// `dir` for this same configuration; whether it had one. The earlier file
+/// `dir` for this same configuration, as far as `kept` has its pipelines;
+/// whether it had one. The earlier file
 /// stays as it is, for who goes back to that release.
-fn take_over(loaded: &Loaded, dir: &Path, parts: &Parts, translator: &str) -> bool {
-    for (exe, of) in EARLIER {
-        let Ok(exe) = blake3::Hash::from_hex(exe) else { continue };
-        if of != translator {
-            continue;
-        }
-        let identity = Parts { exe: *exe.as_bytes(), ..parts.clone() }.identity();
-        let Some(entries) = std::fs::read(manifest_path(dir, &identity)).ok().and_then(|b| decode(&b, &identity)) else {
+fn take_over(loaded: &Loaded, dir: &Path, parts: &Parts, kept: &std::collections::HashSet<[u8; 16]>) -> bool {
+    let packs = crate::earlier::REPLACEMENTS.iter().filter_map(|r| blake3::Hash::from_hex(r).ok()).map(|r| *r.as_bytes());
+    let packs: Vec<[u8; 32]> = packs.chain([parts.replacements]).collect();
+    let releases = EARLIER.iter().filter_map(|exe| blake3::Hash::from_hex(exe).ok());
+    for (exe, replacements) in releases.flat_map(|exe| packs.iter().map(move |&r| (exe, r))) {
+        let identity = Parts { exe: *exe.as_bytes(), replacements, ..parts.clone() }.identity();
+        let Some(mut entries) = std::fs::read(manifest_path(dir, &identity)).ok().and_then(|b| decode(&b, &identity)) else {
             continue;
         };
+        let all = entries.len();
+        entries.retain(|key, _| kept.contains(key));
         if entries.is_empty() {
             continue;
         }
+        tracing::info!(all, kept = entries.len(), "pipeline warm manifest: the list of the release before");
         *state(loaded) = State { entries, dirty: true };
         return true;
     }
     false
 }
-
-/// What [`EARLIER`] compares: the digest of the translator's files (`build.rs`).
-const TRANSLATOR: &str = env!("LARP_TRANSLATOR_FILES");
 
 /// The mode of a loaded manifest; [`Mode::Off`] without one.
 pub(crate) fn mode() -> Mode {
@@ -1719,9 +1722,9 @@ mod tests {
         };
         for key in [
             "LARP_HDR_PAPER_WHITE", "LARP_HDR_MAX_NITS", "LARP_HDR_REFRESH",
-            "LARP_NO_TEARING", "LARP_PERF_OVERLAY", "LARP_PANEL_SCALE", "LARP_PERF_MINI", "LARP_PANEL_CORNER", "LARP_PANEL_SMALL_DETAIL", "LARP_OVERLAY_THEME", "LARP_DLSS_PRESET",
+            "LARP_NO_TEARING", "LARP_PERF_OVERLAY", "LARP_PANEL_SCALE", "LARP_HUD_PLACEMENT", "LARP_PERF_MINI", "LARP_PANEL_CORNER", "LARP_PANEL_SMALL_DETAIL", "LARP_OVERLAY_THEME", "LARP_DLSS_PRESET",
             "LARP_XESS_FG", "Larp_Input_Script", "LARP_PROMPTS", "LARP_MNK_BINDINGS", "LARP_DS_TRIGGERS",
-            "LARP_DS_TRIGGER_STRENGTH", "LARP_DS_TRIGGER_RUMBLE", "LARP_DS_HAPTICS", "LARP_DS_LIGHTBAR",
+            "LARP_DS_TRIGGER_STRENGTH", "LARP_DS_TRIGGER_RUMBLE", "LARP_DS_HAPTICS", "LARP_DS_LIGHTBAR", "LARP_DS_BT_WAIT_OPT",
             "LARP_DS_TOUCHPAD", "LARP_DS_SDL", "LARP_OWNED", "LARP_DSTORAGE_CACHE_GB", "LARP_DSTORAGE_PRIORITY",
             "LARP_SUBRENDER_WORKERS", "LARP_ADAPTIVE_MIP_LIMITS",
             "LARP_ASYNC_COMPUTE", "LARP_HOST_RAM_FLOOR_MB", "LARP_RECORD_PRIORITY", "LARP_TEXTURE_AT_CACHE",
@@ -1886,20 +1889,22 @@ mod tests {
     #[test]
     fn a_new_release_takes_over_the_list_of_the_one_before() -> io::Result<()> {
         let dir = fixture("earlier")?;
-        let old = Parts { exe: *blake3::Hash::from_hex(EARLIER[0].0).unwrap().as_bytes(), ..parts() };
+        let old = Parts { exe: *blake3::Hash::from_hex(EARLIER[0]).unwrap().as_bytes(), ..parts() };
         let (before, _) = load_from(&dir, old.identity(), Mode::On);
-        *state(&before) = State { entries: Entries::from([(name(1), name(2))]), dirty: true };
-        assert_eq!(flush_loaded(&before).unwrap()?, 1);
+        *state(&before) = State { entries: Entries::from([(name(1), name(2)), (name(3), name(4))]), dirty: true };
+        assert_eq!(flush_loaded(&before).unwrap()?, 2);
         let kept = std::fs::read(&before.path)?;
+        // (3 has a program that is made otherwise now)
+        let alike = std::collections::HashSet::from([name(1), name(9)]);
 
-        // Another translator, or another configuration, takes nothing.
+        // Nothing alike, or another configuration, takes nothing.
         let (loaded, _) = load_from(&dir, parts().identity(), Mode::On);
-        assert!(!take_over(&loaded, &dir, &parts(), "another translator"));
+        assert!(!take_over(&loaded, &dir, &parts(), &Default::default()));
         let other = Parts { driver: [9; 16], ..parts() };
-        assert!(!take_over(&loaded, &dir, &other, EARLIER[0].1));
+        assert!(!take_over(&loaded, &dir, &other, &alike));
         assert!(state(&loaded).entries.is_empty());
 
-        assert!(take_over(&loaded, &dir, &parts(), EARLIER[0].1));
+        assert!(take_over(&loaded, &dir, &parts(), &alike));
         assert_eq!(flush_loaded(&loaded).unwrap()?, 1);
         let (again, found) = load_from(&dir, parts().identity(), Mode::On);
         assert_eq!((state(&again).entries.get(&name(1)).copied(), found), (Some(name(2)), "current"));
@@ -1907,11 +1912,9 @@ mod tests {
         std::fs::remove_dir_all(dir)
     }
 
-    /// Fails when the translator changes: players then wait for every
-    /// pipeline again. Keep the change only if that is worth it.
     #[test]
-    fn the_manifest_translator_is_still_the_one_of_the_earlier_release() {
-        assert_eq!(TRANSLATOR, EARLIER[0].1);
+    fn the_earlier_releases_are_named_by_their_whole_hash() {
+        assert!(EARLIER.iter().all(|exe| blake3::Hash::from_hex(exe).is_ok()));
     }
 
     #[test]

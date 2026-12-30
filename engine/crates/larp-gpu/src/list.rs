@@ -3091,21 +3091,13 @@ mod state {
         super::count_dispatch();
         with_state(this, |list, s| s.dispatch(list, x, y, z, threads));
     }
-    /// `DispatchMesh(x, y, z)` (the PC method of List6); the title's mesh
-    /// programs take `x` groups only.
+    /// `DispatchMesh(x, y, z)` (the PC method of List6).
     pub(super) extern "system" fn dispatch_mesh(this: This, x: u32, y: u32, z: u32) {
         let _zone = larp_tracy::zone_fine!("list: mesh dispatch");
         super::count_draw();
-        if y * z != 1 {
-            static ONCE: std::sync::Once = std::sync::Once::new();
-            ONCE.call_once(|| tracing::warn!(x, y, z, "mesh dispatches: one with y or z groups; only x is run (said once)"));
-            crate::draw::note_dropped();
-        }
-        with_state(this, |list, s| s.dispatch_mesh(list, x));
+        with_state(this, |list, s| super::run_mesh(list, s, super::Mesh::Groups([x, y, z])));
     }
     /// `DispatchMeshX(x, flags, indirect arguments, payload)`.
-    /// shortcut: dispatches whose group count is in GPU memory (indirect)
-    /// are dropped; make them ExecuteIndirect when the title uses them.
     pub(super) extern "system" fn dispatch_mesh_x(
         this: This,
         x: u32,
@@ -3115,13 +3107,7 @@ mod state {
     ) {
         let _zone = larp_tracy::zone_fine!("list: mesh dispatch");
         super::count_draw();
-        if indirect != 0 {
-            static ONCE: std::sync::Once = std::sync::Once::new();
-            ONCE.call_once(|| tracing::warn!("mesh dispatches: an indirect one dropped (said once)"));
-            crate::draw::note_dropped();
-            return;
-        }
-        with_state(this, |list, s| s.dispatch_mesh(list, x));
+        with_state(this, |list, s| super::run_mesh(list, s, super::mesh_x(x, indirect)));
     }
     pub(super) extern "system" fn draw_indexed(
         this: This,
@@ -3371,6 +3357,50 @@ extern "system" fn execute_indirect(
     with_inline_recording(this, |back| {
         execute_indirect_back(back, signature, max, arguments, offset, count, count_offset);
     });
+}
+
+/// A mesh dispatch as the title's call makes it. Ported from Bedrock 0.9.1
+/// (`list.rs`, GPL-3.0-or-later), with [`mesh_x`] and [`run_mesh`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Mesh {
+    /// Of x, y and z groups.
+    Groups([u32; 3]),
+    /// Of as many groups in x as the dword at this title address says when
+    /// the card gets there, by 1 by 1.
+    Counted(u64),
+}
+
+/// `DispatchMeshX`: `x` groups by 1 by 1, or their count in memory.
+#[inline]
+fn mesh_x(x: u32, indirect: u64) -> Mesh {
+    if indirect == 0 { Mesh::Groups([x, 1, 1]) } else { Mesh::Counted(indirect) }
+}
+
+/// Records it on `list`; one with its count in memory that cannot run is
+/// counted with the other indirect executions.
+#[inline]
+fn run_mesh(list: &crate::host::HostList, s: &mut crate::draw::State, mesh: Mesh) {
+    match mesh {
+        Mesh::Groups(groups) => s.dispatch_mesh(list, groups),
+        Mesh::Counted(at) => {
+            if !s.dispatch_mesh_indirect(list, at) {
+                INDIRECT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod mesh_tests {
+    use super::{Mesh, mesh_x};
+
+    #[test]
+    fn a_mesh_dispatch_with_its_count_in_memory_keeps_the_address() {
+        assert_eq!(mesh_x(7, 0), Mesh::Groups([7, 1, 1]));
+        assert_eq!(mesh_x(0, 0), Mesh::Groups([0, 1, 1]));
+        // (Whatever x says beside it.)
+        assert_eq!(mesh_x(7, 0xd_0000_1234), Mesh::Counted(0xd_0000_1234));
+    }
 }
 
 /// Indirect executions dropped since the last call.

@@ -1,5 +1,16 @@
 # Notes de version
 
+## 1.50.0 — Nebula Engine Beta 1.12
+
+- **Plus de FPS :** +5 à +10 images par seconde lors de notre essai en jeu sur une RTX 4060, sans images générées. C'est une seule partie, pas un banc de test : le gain dépend de ton PC et de l'endroit. Pendant cet essai, des véhicules proches s'affichaient en version simplifiée ; c'est corrigé depuis, donc le gain final peut être un peu différent.
+- **Plus fluide :** les gros gels quand la mémoire de la carte était pleine ont été corrigés, et le son ne fait plus attendre l'image.
+- **Moins de mémoire de carte graphique :** quand elle est pleine, le moteur s'allège par étapes, puis rend la qualité dès qu'il y a de la place.
+- **Petites configs et cartes de 8 Go :** la mémoire des textures est préparée en avance, et le modèle DLSS par défaut est plus léger.
+- **AMD :** des corrections d'affichage et de stabilité. Pas encore mesuré sur ces cartes.
+- **Image plus propre :** traces de balles, sang et feu sans petits carrés sur les cartes NVIDIA, reflets et ombres plus complets, fleurs qui ne clignotent plus, photos du téléphone sans voile blanc.
+- **Plus stable :** douze causes de plantage de plus sont évitées.
+- **Au moindre souci :** le bouton « Revenir à la version » de l'accueil remet le moteur que tu avais avant. Il est gardé sur ton PC.
+
 ## 1.49.0 — Nebula Engine Beta 1.11
 
 - **Cartes de 8 Go, moteur classique :** le moteur allège les textures lointaines plus tôt, avant que la mémoire de la carte soit pleine.

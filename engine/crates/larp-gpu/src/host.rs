@@ -12314,6 +12314,37 @@ impl Host {
         }
     }
 
+    /// An empty top level at the start of each of the title's new structure
+    /// blocks (`crate::rt::fresh`), ahead of the lists of submission `number`,
+    /// the first that can build or trace there, and of every later one's: on
+    /// the graphics queue, which the compute queue's go behind from here on
+    /// ([`Host::sends_signal`]). No flight in the air names a block this new.
+    /// Ported from Bedrock 0.9.1 (`host.rs`, GPL-3.0-or-later).
+    fn fresh_levels_send(&self, number: u64, fresh: Vec<std::sync::Arc<crate::rt::fresh::Fresh>>) {
+        let _zone = larp_tracy::zone!("empty top levels of new blocks");
+        self.sends_made.store(true, Ordering::Relaxed);
+        let Some((lease, list)) = self.small_list() else {
+            fail(format_args!("no host list for the empty top levels of new structure blocks"));
+        };
+        crate::cardzones::layer(&list, true, "layer: empty top levels of new structure blocks");
+        let sent = crate::rt::fresh::record(&list, &fresh).and_then(|()| {
+            crate::cardzones::layer_close(&list);
+            crate::submitzones::host(|| -> windows::core::Result<()> {
+                // SAFETY: an open list of ours; what it names is held until this submission has finished.
+                unsafe {
+                    list.Close()?;
+                    crate::residency::execute(&self.queues[crate::queues::GRAPHICS], &[Some(list.cast()?)]);
+                }
+                Ok(())
+            })
+        });
+        if let Err(e) = sent {
+            fail(format_args!("the empty top levels of new structure blocks could not be sent ({e})"));
+        }
+        keep_small(number, (lease, list), Vec::new());
+        retire(fresh);
+    }
+
     /// Records contiguous maintenance before the next title list or fence,
     /// on the preceding title recording if it still belongs to this group.
     fn flush_prelude(
@@ -16228,6 +16259,9 @@ impl Host {
         // fires the guard immediately after the last execute.
         let mut cut_executed = CutExecuted::executed(this_submission);
         stages.clock_to(Stage::Tiles);
+        // The title's structure blocks made since the last submission: taken
+        // ahead of the mapping of their memory.
+        let fresh = crate::rt::fresh::take();
         // Tile mappings of reserved buffers (`crate::sparse`): the memory of
         // what the lists of this submission and later ones use, on the
         // graphics queue ahead of them.
@@ -16235,6 +16269,9 @@ impl Host {
         // Tile mappings of the alias pool's reserved copies (`crate::poolheap`),
         // likewise ahead of the lists (larpcity/larp#5693).
         crate::poolheap::send(self);
+        if !fresh.is_empty() {
+            self.fresh_levels_send(this_submission, fresh);
+        }
         stages.to(crate::submitzones::Place::CardBefore);
         let compares = compares.unwrap_or_else(|| compare_ranges(&back));
         let mut card = self.card_before(&mut submitted, queue, compares, card_copies, flown, tail.as_ref(), prelude_sends.as_mut());
@@ -22138,6 +22175,7 @@ impl Host {
         // presentation. The title keeps its unmodified image and temporal history.
         let enhanced = crate::dlss::nr::present(self, shown, size, format);
         let shown = enhanced.as_deref().unwrap_or(shown);
+        crate::hdr::refresh_metadata(&p.swap_chain);
         // RenoDX HDR's grading of a scene with no interface in it yet, for all of them too.
         let graded = crate::planes::grade_presented(self, shown, size, format);
         let shown = graded.as_deref().unwrap_or(shown);

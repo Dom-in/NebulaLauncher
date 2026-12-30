@@ -4330,25 +4330,14 @@ fn translate(list: This, stream: &[u64], abandoned: &AtomicBool) -> (u64, bool) 
             op if op == Plain::DISPATCH_MESH as u64 => {
                 let _zone = larp_tracy::zone_fine!("list: mesh dispatch");
                 counts.draws += 1;
-                let (x, y, z) = (word(w, 0) as u32, word(w, 1) as u32, word(w, 2) as u32);
-                if y * z != 1 {
-                    static ONCE: std::sync::Once = std::sync::Once::new();
-                    ONCE.call_once(|| {
-                        tracing::warn!(x, y, z, "mesh dispatches: one with y or z groups; only x is run (said once)")
-                    });
-                }
-                super::with_back_state(back_mut(), |host, s| s.dispatch_mesh(host, x));
+                let mesh = super::Mesh::Groups([word(w, 0) as u32, word(w, 1) as u32, word(w, 2) as u32]);
+                super::with_back_state(back_mut(), |host, s| super::run_mesh(host, s, mesh));
             }
             op if op == Plain::DISPATCH_MESH_X as u64 => {
                 let _zone = larp_tracy::zone_fine!("list: mesh dispatch");
                 counts.draws += 1;
-                let (x, indirect) = (word(w, 0) as u32, word(w, 2));
-                if indirect != 0 {
-                    static ONCE: std::sync::Once = std::sync::Once::new();
-                    ONCE.call_once(|| tracing::warn!("mesh dispatches: an indirect one dropped (said once)"));
-                } else {
-                    super::with_back_state(back_mut(), |host, s| s.dispatch_mesh(host, x));
-                }
+                let mesh = super::mesh_x(word(w, 0) as u32, word(w, 2));
+                super::with_back_state(back_mut(), |host, s| super::run_mesh(host, s, mesh));
             }
             op if op == Plain::EXECUTE_INDIRECT as u64 => {
                 counts.draws += 1;

@@ -200,8 +200,8 @@ pub(crate) fn is_f10(panel: &Panel) -> bool {
     panel.columns >= 70
         && panel.rows.first().is_some_and(|r| {
             r.band == Band::Title
-                && r.spans.len() >= 2
-                && r.spans[0].text.eq_ignore_ascii_case("Settings")
+                && (!panel.tabs.is_empty() || r.spans.len() >= 2)
+                && r.spans.first().is_some_and(|s| s.text.eq_ignore_ascii_case("Settings"))
         })
         && panel.rows.iter().filter(|r| r.band == Band::Rule).count() >= 2
 }
@@ -230,6 +230,10 @@ impl MenuModel {
                 active_tab = tabs.len();
             }
             tabs.push(name);
+        }
+        // (The title row has only the page's own name where the panel says them all.)
+        if !panel.tabs.is_empty() {
+            (tabs, active_tab) = (panel.tabs.clone(), panel.active_tab.min(panel.tabs.len() - 1));
         }
         if tabs.is_empty() {
             return None;
@@ -679,6 +683,8 @@ impl Panel {
     fn screenshot(heading: &str, path: &str, badge: &str, hdr: bool) -> Self {
         Self {
             columns: SCREENSHOT_TOAST_COLUMNS,
+            tabs: Vec::new(),
+            active_tab: 0,
             rows: vec![
                 Row {
                     band: Band::Title,
@@ -999,6 +1005,8 @@ pub(super) mod tests {
         };
         let row = |band: Band, spans: Vec<Span>| Row { band, spans };
         Panel {
+            tabs: Vec::new(),
+            active_tab: 0,
             columns: 76,
             rows: vec![
                 row(
@@ -1335,6 +1343,8 @@ pub(super) mod tests {
 
         // Minimal non-menu panels must NOT be hijacked by the Nebula menu parser.
         let minimal = Panel {
+            tabs: Vec::new(),
+            active_tab: 0,
             columns: 76,
             rows: vec![
                 Row { band: Band::Title, spans: vec![] },

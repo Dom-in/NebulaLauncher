@@ -336,8 +336,8 @@ mod tests {
         // AND `settings::force_async_compute_off()` holds the title settings block field `+0x4f0 = 0`,
         // so the title uses 1 context slot per worker (`1 + 8 = 9 <= 12`, zero RT BLAS drops) even if
         // an older `settings.ini` left `async_compute_enabled = on`.
-        // Users can still explicitly request 5 workers (`LARP_SUBRENDER_WORKERS=5`), and `<16T` CPUs
-        // pass `most = 5` so they naturally keep 5 workers with title async compute untouched.
+        // Users can still explicitly request 5 workers (`LARP_SUBRENDER_WORKERS=5`), and CPUs that
+        // `default_workers` keeps at the built-in count pass `most = 5`, title async compute untouched.
         let title = Some(true);
         assert_eq!(asked_with(8, None, None, None, title), Some(8));
         assert_eq!(asked_with(8, Some("auto"), None, None, title), Some(8));
@@ -358,15 +358,12 @@ mod tests {
 
     #[test]
     fn default_cap_scales_with_logical_processors() {
-        assert_eq!(default_workers(8, 8), None);
-        assert_eq!(default_workers(8, 12), None);
-        assert_eq!(default_workers(8, 14), None);
-        assert_eq!(default_workers(8, 15), None);
-        assert_eq!(default_workers(8, 16), Some(8));
-        assert_eq!(default_workers(8, 20), Some(8));
-        assert_eq!(default_workers(8, 23), Some(8));
-        assert_eq!(default_workers(8, 24), Some(8));
-        assert_eq!(default_workers(8, 32), Some(8));
+        for logical in [8, 12, 14, 15] {
+            assert_eq!(default_workers(8, logical), None, "{logical} threads");
+        }
+        for logical in [16, 20, 23, 24, 32] {
+            assert_eq!(default_workers(8, logical), Some(8), "{logical} threads");
+        }
         assert_eq!(default_workers(5, 24), None);
     }
 
@@ -6978,15 +6975,12 @@ fn tag_stub(s: &Subrender) -> Vec<u8> {
 /// Default recording-thread cap when `LARP_SUBRENDER_WORKERS` is unset or
 /// `auto`:
 /// - `< 16` logical processors (4C/8T, 6C/12T): keep the title's built-in `5`
-///   workers (`None`) with async compute left as it is.
+///   workers (`None`).
 /// - `>= 16` logical processors: use `most` (`8`) workers with synchronized
-///   `async_compute_enabled = off`. Tequila 0.8.2 asks for 24; Nebula keeps the
-///   16 of its 1.10.
+///   `async_compute_enabled = off`. Tequila 1.0 asks for 24 unless async
+///   compute was turned off by hand; Nebula keeps the 16 of its 1.10 and 1.11.
 fn default_workers(most: usize, logical_processors: usize) -> Option<usize> {
-    if most <= BUILT || logical_processors < 16 {
-        return None;
-    }
-    Some(most)
+    (most > BUILT && logical_processors >= 16).then_some(most)
 }
 
 /// Whether the user explicitly requested the title's async compute queue
@@ -7008,8 +7002,8 @@ fn async_compute_active(title: Option<bool>) -> bool {
 /// contexts). Beyond 5 workers, `place` turns off the title's internal async-compute switch
 /// and synchronizes `settings::force_async_compute_off` so the title uses 1 context slot per
 /// worker (`1 + N <= 9 <= 12`, zero RT BLAS drops) even if an older `settings.ini` carried
-/// `async_compute_enabled = on`. Explicit `LARP_SUBRENDER_WORKERS=5` (or `<16` logical CPUs,
-/// which pass `most = 5`) keeps the built-in 5 workers and leaves title async compute untouched.
+/// `async_compute_enabled = on`. Explicit `LARP_SUBRENDER_WORKERS=5` (or a CPU [`default_workers`]
+/// keeps at 5, which passes `most = 5`) keeps the built-in 5 workers and leaves title async compute untouched.
 fn asked_with(
     most: usize,
     workers: Option<&str>,
@@ -7049,7 +7043,7 @@ fn asked_with(
 
 /// The recording threads to run, if more than the build's: what
 /// `LARP_SUBRENDER_WORKERS` asks for (`5..=8` or `auto`; unset is `auto`):
-/// `5` unless the title's own `async_compute_enabled` reads off, else `most`.
+/// [`default_workers`] for this CPU and the title's own `async_compute_enabled`.
 fn asked(most: usize) -> Option<usize> {
     let workers = std::env::var("LARP_SUBRENDER_WORKERS").ok();
     let async_env = std::env::var("LARP_ASYNC_COMPUTE").ok();

@@ -916,16 +916,16 @@ function Install-NebulaRuntime {
 
 $script:MainEngineName = 'Nebula Engine Beta'
 # The published files, newest first, then 1.6 as it was kept on the PC it was made on.
-$script:MainEngineSha256 = @('FF16F5D776DB65216634837E4393EEFA12C3D86DF9FC68DD63CF70262306EE77','AC65C032B3CDCBACDEE3A2CC38632054971EA16501BEACB39AE9A61A7FF4D906','5D1829B78103368620951353CF8C721659E41FDB1BFCDC1EE57ED80F43D05336','7BF80FA8B26AED747DE53B834D39E600C574E2CC0083E78A8EE581520E033A9F','B5E183CCB8464AD5032122DAA4F764005FCBEED386E035A13481F93A88EE6839','81AF61EE80D43798DD71E540EB0EBEAF0E0C36CFEB88FEB4B1CFBC1E0FE854F2','B34C854436EF6C2704803A214B2587AB05BC8B6ED0FAC2EF4A004B9D8B4A3775')
+$script:MainEngineSha256 = @('E08295CBC80A6913F8FCCE16B29310F526BA649689117C47A632EB216ABC2FC2','FF16F5D776DB65216634837E4393EEFA12C3D86DF9FC68DD63CF70262306EE77','AC65C032B3CDCBACDEE3A2CC38632054971EA16501BEACB39AE9A61A7FF4D906','5D1829B78103368620951353CF8C721659E41FDB1BFCDC1EE57ED80F43D05336','7BF80FA8B26AED747DE53B834D39E600C574E2CC0083E78A8EE581520E033A9F','B5E183CCB8464AD5032122DAA4F764005FCBEED386E035A13481F93A88EE6839','81AF61EE80D43798DD71E540EB0EBEAF0E0C36CFEB88FEB4B1CFBC1E0FE854F2','B34C854436EF6C2704803A214B2587AB05BC8B6ED0FAC2EF4A004B9D8B4A3775')
 # What the « Installer le moteur » button gets: Nebula's own build with its licences and source changes, and the
 # shader files of Tequila 0.8.1 (the engine it is made from) at their author's. Both are pinned by SHA-256.
 $script:EnginePackage = [pscustomobject]@{
-    Version='1.11.0'; Folder='nebula-engine-1.11.0'
-    Url='https://github.com/nebulabeta/NebulaLauncher/releases/download/moteur-1.11.0/NebulaEngineBeta-1.11.0.zip'
-    Sha='2EDDD6A195F97F72D42790E2492F18EB1ABDC733225625C557B4476AA32DAA8C'
+    Version='1.12.0'; Folder='nebula-engine-1.12.0'
+    Url='https://github.com/nebulabeta/NebulaLauncher/releases/download/moteur-1.12.0/NebulaEngineBeta-1.12.0.zip'
+    Sha='EE38E0B60F06350CDEA3152656509D8330D56353DAE80C3C8A193DFD22A484BB'
     BaseUrl='https://github.com/recompdev/tequila/releases/download/v0.8.1/tequila-win64.zip'
     BaseSha='402421577603B721CE4E5A10E9F198088F7848BDD01B7F2A6C56E83843F5DB10'
-    Card='{"name":"Nebula Engine Beta","version":"1.11.0","private":true,"note":"Version Beta, installée par Nebula.","sha256":"FF16F5D776DB65216634837E4393EEFA12C3D86DF9FC68DD63CF70262306EE77","env":[{"name":"LARP_RT_COMPACT_PREBUILT","value":"0","rtx":[20,30,40]},{"name":"LARP_PRELUDE_UPLOADS","value":"0"}]}'
+    Card='{"name":"Nebula Engine Beta","version":"1.12.0","private":true,"note":"Version Beta, installée par Nebula.","sha256":"E08295CBC80A6913F8FCCE16B29310F526BA649689117C47A632EB216ABC2FC2","env":[{"name":"LARP_RT_COMPACT_PREBUILT","value":"0","rtx":[20,30,40]},{"name":"LARP_PRELUDE_UPLOADS","value":"0"}]}'
 }
 # 1.9.0 made every player's pipelines again at its first start: it was withdrawn, and its players are offered the version above.
 $script:WithdrawnEngine = '1.9.0'
@@ -996,13 +996,14 @@ $script:EngineInstallWork = {
         } finally { if ($out) { $out.Dispose() }; if ($in) { $in.Dispose() }; $answer.Dispose() }
         if ((Get-FileHash -LiteralPath $To -Algorithm SHA256).Hash -ne $Sha) { throw 'un fichier reçu n''est pas celui attendu (empreinte différente)' }
     }
-    function Expand-Checked([string]$Zip,[string]$To,[string]$Only) {
+    function Expand-Checked([string]$Zip,[string]$To,[string]$Only,[bool]$KeepThere = $false) {
         $base = [IO.Path]::GetFullPath($To).TrimEnd('\') + '\'; $archive = [IO.Compression.ZipFile]::OpenRead($Zip)
         try {
             foreach ($entry in $archive.Entries) {
                 if ($entry.FullName -notmatch $Only -or -not $entry.Name) { continue }
                 $file = [IO.Path]::GetFullPath([IO.Path]::Combine($To,$entry.FullName.Replace('/','\')))
                 if (-not $file.StartsWith($base,[StringComparison]::OrdinalIgnoreCase)) { throw 'une archive contient un chemin interdit' }
+                if ($KeepThere -and [IO.File]::Exists($file)) { continue }
                 [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($file)); [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$file,$true)
             }
         } finally { $archive.Dispose() }
@@ -1051,7 +1052,7 @@ $script:EngineInstallWork = {
         }
         $State.Step = 'Étape 2 sur ' + $steps + ' : shaders du moteur'; $State.Percent = 0
         Save-Checked $Package.BaseUrl $zip $Package.BaseSha
-        Expand-Checked $zip $part '^(shader-replace|scripts|licenses)/'; Expand-Checked $zip $own '^shader-replace/'
+        Expand-Checked $zip $part '^(shader-replace|scripts|licenses)/'; Expand-Checked $zip $own '^shader-replace/' $true # what our package brought is newer
         [IO.File]::Delete($zip)
         foreach ($f in 'vodka.exe','LICENSE','ATTRIBUTION.md','CHANGELOG.md','SOURCE.md') { [IO.File]::Copy((Join-Path $own $f),(Join-Path $part $f)) }
         [IO.File]::WriteAllText((Join-Path $own 'engine.json'),$Package.Card,(New-Object Text.UTF8Encoding $false))

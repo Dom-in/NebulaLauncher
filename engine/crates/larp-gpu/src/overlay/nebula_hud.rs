@@ -1938,7 +1938,7 @@ pub(crate) mod tests {
         if let Some(msg) = pressure {
             rows.push(Row { band: Band::Plain, spans: vec![Span { column: 0, text: msg.into(), tone: Tone::Value }] });
         }
-        Panel { columns: 40, rows }
+        Panel { columns: 40, rows, tabs: Vec::new(), active_tab: 0 }
     }
 
     #[test]

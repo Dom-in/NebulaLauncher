@@ -286,7 +286,11 @@ fn trim_empty(allocator: &Allocator) {
     // The heaps made ahead stay while the card has room for them, and then
     // all go. The limits are for the others.
     let ready = ready();
-    let ready_go = ready != 0 && (recovering || !crate::cardmem::may_grow(ready + AHEAD_HEADROOM / 2));
+    let stay = |ready| match small_card() {
+        Some(_) => fits_small(crate::cardmem::figures(), ready, SMALL_HEADROOM / 2),
+        None => !recovering && crate::cardmem::may_grow(ready + AHEAD_HEADROOM / 2),
+    };
+    let ready_go = ready != 0 && !stay(ready);
     // SAFETY: the allocator and its five pools live for the run.
     let kept = unsafe { larp_d3d12ma_empty_bytes(allocator.raw) };
     if kept == 0 && !ready_go {
@@ -342,12 +346,31 @@ fn card_held() -> bool {
     crate::cardmem::pressure_level() >= 1 || crate::cardmem::recovering() || crate::cardmem::idle_rollback()
 }
 
+/// What stays free under the budget of a card of 8 to 10 GB beside the one heap
+/// made ahead there. Such a card is past its target most of the time, where
+/// [`AHEAD_HEADROOM`] never lets one be made: in 45 minutes on an RTX 4060
+/// 1559 textures waited for theirs, and none stood ready. The heap is of the
+/// size the next texture asks for anyway, so it takes no more in the end
+/// (Nebula Engine Beta 1.12).
+const SMALL_HEADROOM: u64 = 96 << 20;
+
+/// On a card of 8 to 10 GB whether it holds a heap ahead: `Some(false)` with
+/// less memory than that. `None` on the larger ones.
+fn small_card() -> Option<bool> {
+    crate::cardmem::tight_budget().then(|| crate::cardmem::dedicated_bytes() >= 7 << 30)
+}
+
+/// Whether `bytes` more fit in a small card's budget with `spare` left.
+fn fits_small(card: Option<crate::cardmem::Figures>, bytes: u64, spare: u64) -> bool {
+    card.is_some_and(|f| f.budget != 0 && f.used.saturating_add(bytes).saturating_add(spare) <= f.budget)
+}
+
 /// A texture's pool wants its next heap: asks the heaps' thread for it. Not on
-/// a small card (as `crate::heaps`).
+/// a card with less than 8 GB (as `crate::heaps`).
 fn ask_ahead() {
     let next = NEXT_LOOK.load(Relaxed);
     if crate::host::now_ms() < next
-        || crate::cardmem::tight_budget()
+        || small_card() == Some(false)
         || NEXT_LOOK.compare_exchange(next, u64::MAX, Acquire, Relaxed).is_err()
     {
         return;
@@ -361,14 +384,21 @@ fn ask_ahead() {
 /// the card's target ([`AHEAD_HEADROOM`]), nor while it is held ([`card_held`]).
 fn grow_ahead() {
     let mut refused = false;
+    let small = small_card().is_some();
     if let Some(Some(allocator)) = ALLOCATOR.get() {
-        for pool in STREAMED {
+        // (A small card has room for one: that of the pool most textures go to.)
+        for &pool in &STREAMED[..if small { 1 } else { STREAMED.len() }] {
             // SAFETY: the allocator and its five pools live for the run.
             let size = unsafe { larp_d3d12ma_ahead(allocator.raw, pool, 0) };
             if size == 0 {
                 continue;
             }
-            if card_held() || !crate::cardmem::may_grow(size + ready() + AHEAD_HEADROOM) {
+            let room = if small {
+                fits_small(crate::cardmem::figures(), size + ready(), SMALL_HEADROOM)
+            } else {
+                !card_held() && crate::cardmem::may_grow(size + ready() + AHEAD_HEADROOM)
+            };
+            if !room {
                 refused = true;
                 continue;
             }
@@ -759,6 +789,20 @@ mod tests {
     /// as any other, in the same heap (the 3.3 path). With them, it takes a far heap's room, then the
     /// other textures' heap's, and a heap made for it is a far one, so no heap is made for it that
     /// would not be made without the twins. On WARP.
+    #[test]
+    fn a_small_card_makes_a_heap_ahead_only_inside_its_budget_and_keeps_it_there() {
+        const MB: u64 = 1 << 20;
+        let budget = 6979 * MB;
+        let card = |used: u64| Some(crate::cardmem::Figures { budget, system: budget, used: used * MB });
+        // Past the target, but with room in the budget.
+        assert!(fits_small(card(6800), 32 * MB, SMALL_HEADROOM));
+        assert!(!fits_small(card(6860), 32 * MB, SMALL_HEADROOM));
+        // What was made stays a while longer, so it is not given back at once.
+        assert!(fits_small(card(6890), 32 * MB, SMALL_HEADROOM / 2));
+        assert!(!fits_small(card(6979), 32 * MB, SMALL_HEADROOM / 2));
+        assert!(!fits_small(None, 0, 0) && !fits_small(Some(crate::cardmem::Figures { budget: 0, system: 0, used: 0 }), 0, 0));
+    }
+
     #[test]
     fn far_textures_go_to_their_own_heaps_only_when_one_is_made_for_them_on_warp() {
         use windows::Win32::Graphics::Direct3D::D3D_FEATURE_LEVEL_11_0;

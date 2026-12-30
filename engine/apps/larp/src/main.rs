@@ -4,10 +4,13 @@
 //! the user's cache directory (outside the repository).
 
 mod agility;
+mod audio_cmd_ring;
 mod census;
 mod copyback;
 mod csm_tuning;
+mod cull_area;
 mod fast_sim;
+mod guards;
 mod first_person_fov;
 mod hair;
 mod heap_events;
@@ -18,6 +21,7 @@ mod mips;
 mod mods;
 mod direct;
 mod native;
+mod photo_flash;
 mod pieces;
 mod poolfix;
 mod poolfull;
@@ -26,6 +30,7 @@ mod rain;
 mod record_room;
 mod run;
 mod shader;
+mod sites;
 mod subrender;
 mod thread_policy;
 mod title_opt;
@@ -35,6 +40,7 @@ mod tree_quality;
 mod vehfree;
 mod vehlock;
 mod weather;
+mod wide_interface;
 
 use std::path::PathBuf;
 

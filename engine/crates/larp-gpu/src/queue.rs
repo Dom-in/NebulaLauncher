@@ -41,6 +41,8 @@ struct Queue {
 }
 const _: () = assert!(std::mem::offset_of!(Queue, kind) == 0x10);
 
+mod presents;
+
 /// One thing a waiting queue holds back.
 enum Held {
     /// The sole releaser is sending a run with the queue mutex unlocked.
@@ -60,6 +62,9 @@ enum Held {
     Run(Vec<crate::list::Detached>, Vec<usize>, [u64; 2]),
     /// A signal of the queue's, due after what it holds before it.
     Signal(crate::fence::FenceRef, u64),
+    /// A present of the queue's, made once the queue comes to it; `None`
+    /// while it is being made ([`presents`]).
+    Present(Option<Box<presents::HeldPresent>>),
 }
 
 /// The queues that hold something (their addresses). A queue is taken off
@@ -894,7 +899,7 @@ enum Look {
     /// A run of `lists` list places; `clear`: not behind a mark of either
     /// host queue.
     Run { lists: usize, clear: bool },
-    /// A fence wait or a signal: an order point a join must not cross.
+    /// A fence wait, a signal or a present: an order point a join must not cross.
     Other,
 }
 
@@ -903,7 +908,7 @@ fn look(held: &Held) -> Look {
         Held::Value(wait) if wait.met() => Look::Met,
         Held::Value(_) => Look::Unmet,
         Held::Run(_, order, after) => Look::Run { lists: order.len(), clear: *after == [0; 2] },
-        Held::Sending | Held::Wait(..) | Held::Signal(..) => Look::Other,
+        Held::Sending | Held::Wait(..) | Held::Signal(..) | Held::Present(_) => Look::Other,
     }
 }
 
@@ -973,6 +978,15 @@ fn drain_held(all: bool) {
             // the same host submission ([`T_BACK_TO_BACK`]).
             let mut run_behind = false;
             loop {
+                // The queue has come to a present: the presents' thread makes
+                // it, and the queue stands here until it has ([`presents`]).
+                if let Some(Held::Present(present)) = held.front_mut() {
+                    if let Some(present) = present.take() {
+                        object::add_ref(q as This);
+                        presents::due(q, present);
+                    }
+                    break;
+                }
                 let met = match held.front() {
                     None => break,
                     Some(Held::Wait(fence, value, _))
@@ -996,6 +1010,7 @@ fn drain_held(all: bool) {
                 };
                 match held.pop_front().expect("the queue holds the entry just checked") {
                     Held::Sending => unreachable!("only the sending pass consumes this queue"),
+                    Held::Present(_) => unreachable!("a present is taken off by its own thread"),
                     Held::Wait(fence, _, stood) => {
                         crate::submitahead::wait_passed();
                         run_behind = false;
@@ -1178,6 +1193,8 @@ pub(crate) fn held_report() -> Vec<String> {
             Some(Held::Value(wait)) => format!("{wait:?} (in memory now: {:?})", wait.now()),
             Some(Held::Run(_, order, _)) => format!("a submission of {} lists", order.len()),
             Some(Held::Signal(fence, value)) => format!("a signal of the fence {:#x} to {value}", fence.addr()),
+            Some(Held::Present(Some(_))) => "a present whose turn has come".to_string(),
+            Some(Held::Present(None)) => "a present being made".to_string(),
         };
         let count = |f: fn(&Held) -> bool| held.iter().filter(|h| f(h)).count();
         let signals: Vec<String> = held
@@ -1682,7 +1699,7 @@ pub(crate) fn record_present_for_test() {
 /// placement its parameters give; the sources expected in the common
 /// state.
 extern "system" fn present(
-    _: This,
+    this: This,
     planes: u32,
     plane_parameters: *const Plane,
     _parameters: *const u8,
@@ -1702,25 +1719,14 @@ extern "system" fn present(
     if crate::host::late() {
         release_held(false, Releaser::Present);
     }
-    // shortcut: what a queue still holds at a present runs now, whatever
-    // its fence or memory value: a wait is not kept across frames.
-    //
-    // On the console the queue that stands at a wait stays there, and the
-    // present, posted behind it on the same queue, waits with it. The one
-    // wait the title leaves to time is its CPU gate:
-    // the frame's
-    // graphics lists wait on the GPU for the gate word, which a write-back
-    // job stores, and nothing on the title's CPU waits for that job before
-    // the present of the same frame is posted. So only time orders the
-    // gate's store before the present; on the console the present simply
-    // runs once the queue has passed the gate. Serving that faithfully
-    // means a present held in the queue behind the wait and made by another
-    // thread once the queue reaches it. The layer instead runs, at the
-    // present, everything a queue still holds, the wait passed unmet. A
-    // run's log shows when it happens: "a wait for a memory value was not
-    // met at a present" (each wait passed so, the first 16) and "a queue
-    // still held a submission at a present" (once).
-    release_held(true, Releaser::Present);
+    // What a queue still holds stays behind the wait it stands at: a wait is
+    // never passed unmet, here or anywhere. If it is this queue that holds
+    // something, the present goes behind it, as on the console, and is made
+    // once the queue has come to it ([`presents`]). `LARP_PRESENT_FORCE=1`
+    // runs everything at the present as before 1.11.
+    if presents::force() {
+        release_held(true, Releaser::Present);
+    }
     let frame = FRAMES.fetch_add(1, Ordering::Relaxed) + 1;
     let total_draws = crate::draw::drawn();
     if frame.is_power_of_two() {
@@ -1753,63 +1759,28 @@ extern "system" fn present(
     if crate::capture::listed(frame) {
         crate::capture::dump_targets(frame);
     }
-    if planes > 0 && !plane_parameters.is_null() {
+    let picture = if planes > 0 && !plane_parameters.is_null() {
         // SAFETY: the title passes `planes` plane descriptions.
         let all = unsafe { std::slice::from_raw_parts(plane_parameters, planes as usize) };
-        // Under HDR10 with two planes (Series S), `frame_end` passes the sRGB HUD
-        // plane first and the HDR10 scene plane (DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 = 12)
-        // second. The HDR10 scene is the base and the HUD blends over it.
-        const HDR10_COLOUR_SPACE: u32 = 12;
-        let base = all
-            .iter()
-            .position(|p| p.colour_space == HDR10_COLOUR_SPACE && p.count > 0 && !p.resources.is_null())
-            .unwrap_or(0);
-        if let Some(plane) = all.get(base)
-            && plane.count > 0
-            && !plane.resources.is_null()
-            // SAFETY: the plane lists `count` resources.
-            && let resource = unsafe { *plane.resources }
-            && let Some((texture, _)) = crate::resource::host_side(resource)
-            && let Some(host) = crate::host::host()
-        {
-            #[cfg(feature = "diagnostics")]
-            if crate::capture::listed(frame) {
-                tracing::debug!(frame, resource = ?resource, layouts = ?texture.layouts(), "present: a captured frame's picture");
-            }
-            // The remaining planes, laid over the base plane in order.
-            let over: Vec<_> = all
-                .iter()
-                .enumerate()
-                .filter(|&(i, _)| i != base)
-                // SAFETY: each plane lists `count` resources.
-                .filter_map(|(_, plane)| unsafe {
-                    (plane.count > 0 && !plane.resources.is_null())
-                        .then(|| crate::resource::host_copy(*plane.resources))
-                        .flatten()
-                })
-                .collect();
-            let reflex = crate::reflex::present_begin();
-            let shown = host.present(&texture, &over, frame);
-            crate::reflex::present_end(reflex);
-            // Register the title's base plane for subsequent draws and
-            // retire any copy the presenters did not take this frame.
-            if crate::hudless::wanted() {
-                crate::hudless::presented(&texture.texture);
-            }
-            #[cfg(feature = "diagnostics")]
-            blinks(frame, resource, shown, total_draws);
-            #[cfg(not(feature = "diagnostics"))]
-            let _ = shown;
-        }
+        presents::Picture::of(all, frame, total_draws)
+    } else {
+        None
+    };
+    let mut picture = Some(picture);
+    let behind = hold(this, || Held::Present(Some(presents::HeldPresent::called(picture.take().flatten()))));
+    if behind {
+        presents::held_at_present();
+        // What the queue stood at may have been met meanwhile.
+        release_held(false, Releaser::Present);
+    } else if let (Some(Some(picture)), Some(host)) = (&picture, crate::host::host()) {
+        picture.show(host);
     }
     // Diagnostics: the pass recorder's frame, triggers and saves.
     #[cfg(feature = "diagnostics")]
     crate::passrec::presented(frame);
-    if let Some(hook) = ON_PRESENT.get() {
-        hook();
+    if !behind {
+        presents::made();
     }
-    // The profiler's frame: from present to present.
-    larp_tracy::frame_mark();
     S_OK
 }
 /// Diagnostics: logs a presented frame that is black after one that was

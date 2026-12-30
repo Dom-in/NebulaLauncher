@@ -31,7 +31,7 @@
 //!
 //! - a pass of ours makes the "proxy" the model is shown: the picture as
 //!   8-bit, display-encoded colour at the model's working size ([`scale`]:
-//!   100%, 75%, 50% or 25% of each side). An HDR10 picture is
+//!   25% to 100% of each side). An HDR10 picture is
 //!   brought to linear light relative to the paper white and pressed into
 //!   the proxy's range by one hue-keeping scalar;
 //! - the model is evaluated on the proxy;
@@ -96,7 +96,10 @@ const GIVE_UP_AFTER: u32 = 8;
 // Zero is off, one is waiting for the runtime check. Values above one
 // identify a specific activation, so a late probe cannot undo an F10 edit.
 const PENDING: u64 = 1;
-static ASKED_SCALE: AtomicU32 = AtomicU32::new(1.0_f32.to_bits());
+/// The scale until another is asked. Above it the picture hardly comes closer to that of the full
+/// size, while the cost goes on growing with the number of pixels.
+const USUAL_SCALE: f32 = 0.7;
+static ASKED_SCALE: AtomicU32 = AtomicU32::new(USUAL_SCALE.to_bits());
 static EPOCH: AtomicU64 = AtomicU64::new(0);
 static NEEDS_CLEANUP: AtomicBool = AtomicBool::new(false);
 static GIVEN_UP: OnceLock<String> = OnceLock::new();
@@ -348,27 +351,18 @@ pub(crate) fn epoch() -> u64 {
     }
 }
 
-/// The model's working scale, each side as a part of the picture's: one
-/// of the scales it is offered ([`SCALES`]), the nearest to what is asked.
+/// The model's working scale, each side as a part of the picture's: the
+/// nearest step of 5% to what is asked, from 25% to 100%.
 pub fn ask_scale(scale: Option<f64>) {
     let bits = scale
         .filter(|v| v.is_finite())
-        .map_or(1.0, |v| nearest_scale(v as f32))
+        .map_or(USUAL_SCALE, |v| nearest_scale(v as f32))
         .to_bits();
     ASKED_SCALE.store(bits, Relaxed);
 }
 
-/// Fractions of each output dimension, largest first to break ties.
-pub const SCALES: [f32; 4] = [1.0, 0.75, 0.5, 0.25];
-
 fn nearest_scale(v: f32) -> f32 {
-    let mut best = SCALES[0];
-    for s in SCALES {
-        if (s - v).abs() < (best - v).abs() {
-            best = s;
-        }
-    }
-    best
+    (v.clamp(0.25, 1.0) * 20.0).round() / 20.0
 }
 
 pub fn scale() -> f32 {
@@ -431,6 +425,21 @@ static LEVELS: [AtomicU32; 4] = [
     AtomicU32::new(Tuning::DEFAULT.local_tone.to_bits()),
     AtomicU32::new(Tuning::DEFAULT.skin_structure.to_bits()),
 ];
+static PRESET: AtomicU32 = AtomicU32::new(Tuning::DEFAULT.preset);
+static STYLE: AtomicU32 = AtomicU32::new(Tuning::DEFAULT.style);
+
+/// Which of DLSS 5's neural models (`DLSSNR.Hint.Render.Preset`): 0 to 3. A change recreates the feature.
+pub fn ask_preset(preset: Option<u32>) {
+    let preset = preset.map_or(Tuning::DEFAULT.preset, |v| v.min(3));
+    if PRESET.swap(preset, Relaxed) != preset {
+        let _ = EPOCH.fetch_update(Relaxed, Relaxed, |e| (e > PENDING).then_some(e + 1));
+    }
+}
+
+/// Which look DLSS 5 applies (`DLSSNR.Style`): 0 standard, 1 natural, 2 cinematic, 3.
+pub fn ask_style(style: Option<u32>) {
+    STYLE.store(style.map_or(Tuning::DEFAULT.style, |v| v.min(3)), Relaxed);
+}
 
 /// How the model works from the next frame on, 0 to 1 (skin below 0: as the model likes). Not
 /// chosen: as [`Tuning::DEFAULT`] has it. The rows are Beer 0.15.6's (GPL-3.0-or-later).
@@ -475,6 +484,8 @@ impl Tuning {
     fn asked() -> Tuning {
         let level = |of: Level| f32::from_bits(LEVELS[of as usize].load(Relaxed));
         Tuning {
+            preset: PRESET.load(Relaxed),
+            style: STYLE.load(Relaxed),
             intensity: level(Level::Intensity),
             local_structure: level(Level::Structure),
             local_tone: level(Level::Tone),
@@ -784,6 +795,17 @@ fn strength_of(text: Option<&str>) -> f32 {
         .map_or(1.0, |v| v.clamp(0.0, 1.0))
 }
 
+/// Lamps, signs and beacons can come back from the model as a grey. A light
+/// keeps this part of each of its colours at least (`keep_lights` in the
+/// shader); `LARP_NR_LIGHTS=0` shows them as the model answers them. From
+/// Bedrock 0.9.1 (GPL-3.0-or-later).
+const LIGHTS_KEPT: f32 = 0.95;
+
+fn lights_kept() -> f32 {
+    static KEPT: OnceLock<f32> = OnceLock::new();
+    *KEPT.get_or_init(|| if std::env::var("LARP_NR_LIGHTS").is_ok_and(|v| v.trim() == "0") { 0.0 } else { LIGHTS_KEPT })
+}
+
 /// The shader's constants, as its `Params`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
@@ -798,7 +820,8 @@ struct Constants {
     max_ratio: f32,
     /// Nebula: how strongly the model shows (`g_mix`).
     strength: f32,
-    pad: f32,
+    /// The least a lamp keeps of each of its colours ([`lights_kept`]).
+    lights: f32,
 }
 
 const CONSTANT_WORDS: u32 = (size_of::<Constants>() / 4) as u32;
@@ -1148,6 +1171,12 @@ const SLOW_FRAMES: u16 = 300;
 /// A pause this many frames or fewer after a resume is a repeat: the card
 /// cannot hold NR yet, and resuming again soon would only thrash.
 const THRASH_FRAMES: u64 = 1800;
+/// A pause this many frames or fewer after NR was made says what NR takes in all
+/// ([`Took`]): later than that, others have taken memory too.
+const TOOK_FRAMES: u64 = 300;
+/// The most [`Took`] says, so that something else loaded in the same moment
+/// cannot keep NR out for good.
+const TOOK_MOST: u64 = 1536 << 20;
 /// How far past its budget the card must be for a frame to count against a
 /// running NR ([`CARD_FRAMES`]); a crossing within it is the budget's own
 /// wobble at a full card (RTX 50 / 12 GB at 4K).
@@ -1214,8 +1243,24 @@ impl Strain {
     }
 }
 
+/// What NR was seen to take of the card when it could not stay: its textures
+/// are the smaller part, the model's own memory is known to nobody before.
+/// Making it again stops the picture for more than half a second. On an
+/// RTX 4060 it was made six times in one evening and let go each time within
+/// seconds, the six longest freezes of 45 minutes; so it is not made again
+/// before that much is free (Nebula Engine Beta 1.12).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Took {
+    size: [u32; 2],
+    work: [u32; 2],
+    bytes: u64,
+}
+
 struct Presenter {
     state: Option<State>,
+    /// The last frame NR could start in and had made nothing, and the card's use then.
+    before: Option<(u64, u64)>,
+    took: Option<Took>,
     recovery: Option<Recovery>,
     /// The frame the last pause for memory resumed at ([`THRASH_FRAMES`]).
     resumed: Option<u64>,
@@ -1229,6 +1274,8 @@ struct Presenter {
 
 static STATE: Mutex<Presenter> = Mutex::new(Presenter {
     state: None,
+    before: None,
+    took: None,
     recovery: None,
     resumed: None,
     relapses: 0,
@@ -1252,6 +1299,7 @@ impl Presenter {
     ) -> bool {
         if forced {
             self.recovery = None;
+            self.took = None;
             self.relapses = 0;
             self.card_strain = Strain::NEW;
             self.level_strain = Strain::NEW;
@@ -1286,13 +1334,26 @@ impl Presenter {
                 bad
             };
             if !pause {
+                if !running {
+                    self.before = memory.map(|f| (frame, f.used));
+                }
                 return false;
             }
+            if running
+                && let (Some((at, before)), Some(f)) = (self.before.take(), memory)
+                && frame.saturating_sub(at) <= TOOK_FRAMES
+            {
+                let bytes = f.used.saturating_sub(before).min(TOOK_MOST);
+                self.took = Some(Took { size, work, bytes });
+            }
         }
-        let good = !bad && !running && fits_to_resume(memory, size, work);
+        let took = self.took.filter(|t| (t.size, t.work) == (size, work)).map_or(0, |t| t.bytes);
+        let room = memory.is_some_and(|f| f.budget.saturating_sub(f.used) >= took.saturating_add(RESUME_MARGIN));
+        let good = !bad && !running && room && fits_to_resume(memory, size, work);
         if self.recovery(frame, over_by(memory, SEVERE_OVER)).observe(frame, good, under_target(memory)) {
             self.recovery = None;
             self.resumed = Some(frame);
+            self.before = memory.map(|f| (frame, f.used));
             return false;
         }
         true
@@ -2237,7 +2298,7 @@ fn apply(
         white: crate::hdr::scene_paper_white(),
         max_ratio: MAX_RATIO,
         strength: strength(),
-        pad: 0.0,
+        lights: lights_kept(),
     };
     // Each frame's descriptors in a slot of the ring of its own.
     let slot = (next % u64::from(VIEW_RING)) as u32 * VIEWS_PER_FRAME;
@@ -2417,6 +2478,57 @@ mod tests {
             ask_level(of, None);
         }
         assert_eq!(Tuning::asked(), Tuning::DEFAULT);
+        ask_preset(Some(2));
+        ask_style(Some(1));
+        assert_eq!((Tuning::asked().preset, Tuning::asked().style), (2, 1));
+        ask_preset(Some(9));
+        ask_style(Some(9));
+        assert_eq!((Tuning::asked().preset, Tuning::asked().style), (3, 3));
+        ask_preset(None);
+        ask_style(None);
+        assert_eq!(Tuning::asked(), Tuning::DEFAULT);
+    }
+
+    /// The shader's `keep_lights`, written again here for an SDR picture.
+    #[test]
+    fn a_light_answered_with_a_grey_keeps_its_brightness_and_a_wall_stays_the_models() {
+        assert!(SHADER.contains("result = keep_lights(before, result);"));
+        assert!(SHADER.contains("result = max(result, 0.0);"));
+        assert!(SHADER.contains("static const float LIGHT_FROM = 0.6;"));
+        assert!(SHADER.contains("static const float LIGHT_WHOLE = 0.9;"));
+        let encode = |v: f32| if v >= 0.0031308 { 1.055 * v.powf(1.0 / 2.4) - 0.055 } else { v * 12.92 };
+        let keep = |before: [f32; 3], result: [f32; 3]| {
+            let result = result.map(|v| v.max(0.0));
+            let code = before.map(encode).into_iter().fold(0.0, f32::max);
+            let t = ((code - 0.6) / 0.3).clamp(0.0, 1.0);
+            let light = t * t * (3.0 - 2.0 * t);
+            let back = (0..3)
+                .map(|c| (before[c] * LIGHTS_KEPT * light - result[c]).max(0.0) / (before[c] - result[c]).max(1e-6))
+                .fold(0.0, f32::max)
+                .min(1.0);
+            std::array::from_fn::<f32, 3, _>(|c| result[c] + (before[c] - result[c]) * back)
+        };
+        // 160 of 255 in linear light, for a white lamp and an orange sign.
+        let grey = [0.3515; 3];
+        for light in [[1.0, 1.0, 1.0], [1.0, 0.4, 0.02]] {
+            let shown = keep(light, grey);
+            for c in 0..3 {
+                assert!(shown[c] >= light[c] * LIGHTS_KEPT - 1e-4, "{light:?}: {shown:?}");
+            }
+        }
+        // Under the code 0.6 nothing is a light, and a brighter answer stays.
+        assert_eq!(keep([0.2; 3], [0.1; 3]), [0.1; 3]);
+        assert_eq!(keep([0.9; 3], [1.0; 3]), [1.0; 3]);
+        // Dark red, its green shown a little above zero (the model worked
+        // smaller) and answered lower: the resolve gives a green under zero,
+        // and the model's darker red stays all the same.
+        const K: f32 = 0.05;
+        let green = (0.0 + K) * (0.001 + K) / (0.002 + K) - K;
+        assert!(green < 0.0);
+        assert_eq!(keep([0.2, 0.0, 0.0], [0.1, green, 0.0]), [0.1, 0.0, 0.0]);
+        // The same in a red lamp: it keeps its part, and no more than that.
+        let lamp = keep([1.0, 0.0, 0.0], [0.5, green, 0.0]);
+        assert!((lamp[0] - LIGHTS_KEPT).abs() < 1e-4 && lamp[1] == 0.0, "{lamp:?}");
     }
 
     #[test]
@@ -2623,6 +2735,8 @@ mod tests {
     fn presenter() -> Presenter {
         Presenter {
             state: None,
+            before: None,
+            took: None,
             recovery: None,
             resumed: None,
             relapses: 0,
@@ -2847,6 +2961,8 @@ mod tests {
                 *frame += 1;
             }
             *frame += 1;
+            // (What NR was seen to take has a test of its own.)
+            p.took = None;
         };
         let resume = |p: &mut Presenter, frame: &mut u64, memory: Option<crate::cardmem::Figures>| {
             let from = *frame;
@@ -2899,6 +3015,44 @@ mod tests {
         assert_eq!(resume(&mut p, &mut frame, calm), u64::from(QUICK_FRAMES));
         // F10 names the wait in one row.
         assert!(format!("Paused for GPU memory. Waiting for {SLOW_FRAMES} frames with room to spare.").len() <= 74);
+    }
+
+    /// The evening on an RTX 4060 with 8 GB: room for the textures, none for the model.
+    #[test]
+    fn it_is_not_made_again_before_what_it_took_is_free() {
+        let (size, mib) = ([2560, 1440], 1u64 << 20);
+        let budget = 6979 * mib;
+        let quiet = figures(budget, 6350 * mib);
+        let over = figures(budget, 7100 * mib);
+        assert!(under_target(figures(budget, 5900 * mib)) && fits_to_resume(quiet, size, size));
+        let mut p = presenter();
+        assert!(!p.memory_blocked(false, 0, 0, quiet, size, size), "the first time nobody knows");
+        let mut frame = 1;
+        while !p.memory_blocked(true, frame, 0, over, size, size) {
+            frame += 1;
+        }
+        assert_eq!(p.took, Some(Took { size, work: size, bytes: 750 * mib }));
+        // As much room as before is not enough, however long it lasts.
+        for _ in 0..20_000 {
+            frame += 1;
+            assert!(p.memory_blocked(false, frame, 0, quiet, size, size));
+        }
+        // It is with what it took and some to spare.
+        let free = figures(budget, budget - 750 * mib - RESUME_MARGIN);
+        let from = frame;
+        while p.memory_blocked(false, frame, 0, free, size, size) {
+            frame += 1;
+        }
+        assert!(frame - from <= u64::from(SLOW_FRAMES), "{}", frame - from);
+        // Paused much later, others may have taken it: what is known stays.
+        frame += TOOK_FRAMES + 1;
+        while !p.memory_blocked(true, frame, 0, figures(budget, budget + SEVERE_OVER), size, size) {
+            frame += 1;
+        }
+        assert_eq!(p.took.map(|t| t.bytes), Some(750 * mib));
+        // Another size takes something else.
+        let small = [1280, 720];
+        assert!((0..=u64::from(RESUME_FRAMES.max(SLOW_FRAMES))).any(|n| !p.memory_blocked(false, frame + 1 + n, 0, quiet, small, small)));
     }
 
     #[test]
@@ -3065,7 +3219,10 @@ mod tests {
     #[test]
     fn quarter_scale_keeps_even_dimensions_and_the_model_minimum() {
         assert_eq!(nearest_scale(0.25), 0.25);
-        assert_eq!(nearest_scale(0.375), 0.5);
+        assert_eq!(nearest_scale(0.6), 0.6);
+        assert_eq!(nearest_scale(0.62), 0.6);
+        assert_eq!([0.0, 0.1, 1.5].map(nearest_scale), [0.25, 0.25, 1.0]);
+        assert_eq!(work_size([3840, 2160], 0.6), [2304, 1296]);
         assert_eq!(work_size([1920, 1080], 0.25), [480, 270]);
         assert_eq!(work_size([1366, 768], 0.25), [342, 192]);
         assert_eq!(work_size([320, 180], 0.25), [80, 64]);
@@ -3151,7 +3308,7 @@ mod tests {
     #[test]
     fn disabled_by_default_and_reset_does_not_request_guides() {
         assert!(!asked());
-        assert_eq!(scale(), 1.0);
+        assert_eq!(scale(), USUAL_SCALE);
         assert_eq!(epoch(), 0);
         ask(Some(true));
         assert!(asked());
