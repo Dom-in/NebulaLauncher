@@ -3,7 +3,7 @@
    Laisse url vide ("") et le bouton affiche « Téléchargement indisponible ». */
 window.NEBULA = {
   nom: "Nebula Launcher",
-  version: "1.47.0",
+  version: "1.48.0",
   depot: "https://github.com/nebulabeta/NebulaLauncher",
   // Avant cette heure, les boutons du .exe sont bloqués. Mets "" pour ouvrir tout de suite.
   ouverture: "2026-12-25T23:50:00+01:00",
@@ -12,14 +12,14 @@ window.NEBULA = {
       nom: "Nebula Launcher",
       description: "Le launcher complet dans un seul fichier, avec les modes PS5 et PS5 Pro, le réglage auto et quatre langues.",
       fichier: "NebulaLauncher.exe",
-      url: "https://github.com/nebulabeta/NebulaLauncher/releases/download/v1.47.0/NebulaLauncher.exe",
-      version: "1.47.0",
-      taille: "31,3 Mo",
+      url: "https://github.com/nebulabeta/NebulaLauncher/releases/download/v1.48.0/NebulaLauncher.exe",
+      version: "1.48.0",
+      taille: "31,4 Mo",
       systeme: "Windows",
-      sha256: "f04e03375348afaee80ba533cb4274777011565eb116ae80ca4a7e176bf1c64b"
+      sha256: "33e0312db44996de61d9e40e0d6f895007320dc36fc6e0b11d486daf7aca7f98"
     }
   ],
-  source: "https://github.com/nebulabeta/NebulaLauncher/archive/refs/tags/v1.47.0.zip",
+  source: "https://github.com/nebulabeta/NebulaLauncher/archive/refs/tags/v1.48.0.zip",
   captures: {
     accueil:    { image: "assets/accueil",    legende: "Tous les réglages importants sont sur l'accueil : mode, DLSS, qualité et Frame Generation." },
     graphiques: { image: "assets/graphiques", legende: "Series S, Series X, PS5 et PS5 Pro, puis cinq profils calculés pour ta carte." },

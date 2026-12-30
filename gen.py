@@ -66,13 +66,13 @@ fct=[("Le moteur en un clic","Pas de moteur sur ton PC ? Le bouton Installer té
 ("DLSS, FSR et XeSS selon ta carte","Seules les options lues par le moteur apparaissent. La prise en charge des cartes Radeon et Intel reste expérimentale."),
 ("Des mises à jour contrôlées","Nebula demande ton accord, vérifie l'empreinte du fichier, puis s'installe. Tes réglages restent en place.")]
 # Nouveautés : à refaire à chaque version (le message Discord renvoie ici, il ne change pas).
-NOUV="Nebula 1.47.0 et Nebula Engine Beta 1.8"
-nouv=[("Tout en violet liquide","Le launcher change de tête : fond violet, boutons en relief qui se remplissent sous la souris, vagues sous l'image du jeu."),
-("Une animation au démarrage","Le N de Nebula apparaît en 3D et tremblote comme de la gelée pendant le chargement. Un bouton « Passer » la coupe, une case l'enlève."),
-("Des paramètres rangés","Cinq onglets et une recherche : tape un mot, le réglage s'affiche."),
-("Douze réglages de plus","Luminosité, teinte jaune, reflets ray tracing au maximum, force du flou, première personne et d'autres."),
-("Une carte « Plus de FPS »","Elle baisse seulement ce qui se voit le moins, sans toucher à ta netteté. Un deuxième clic remet tout."),
-("Bon à savoir","Aucun gain de FPS n'est annoncé pour cette version. Les animations s'arrêtent quand la fenêtre n'est pas devant ou que tu joues.")]
+NOUV="Nebula 1.48.0 et Nebula Engine Beta 1.10"
+nouv=[("Nebula Engine Beta 1.10","La nouvelle version du moteur s'installe en un clic depuis l'accueil. Tes mods, tes réglages et tes shaders sont gardés."),
+("Le retour en un clic","Un souci avec le nouveau moteur ? Un bouton sur l'accueil remet la version que tu avais avant."),
+("Spotify sur le téléphone du jeu","Avec Zenix 1.38, ta musique s'affiche quand tu sors le téléphone, avec la pochette et les commandes."),
+("Le téléphone en première personne","La vue recule quand tu sors le téléphone, puis revient quand tu le ranges."),
+("Simulation rapide, en test","Une case dans les paramètres, coupée par défaut : ce qui est loin ou hors de l'image est calculé moins souvent."),
+("Bon à savoir","Aucun gain de FPS n'est annoncé pour cette version. Le mode Classique n'a pas encore été joué avec ce moteur : garde le retour en un clic sous la main.")]
 page("index.html","Nebula Launcher, le launcher qui règle ton jeu pour ton PC","Télécharge Nebula Launcher pour Windows : profils graphiques adaptés à ta carte, sauvegardes, mods et code source public.",f'''
 <section class="hero"><div class="ciel"></div><div class="zone">
   <div>
@@ -80,7 +80,7 @@ page("index.html","Nebula Launcher, le launcher qui règle ton jeu pour ton PC",
     <h1>Ton jeu, réglé pour ton PC.</h1>
     <p class="suite">Nebula reconnaît ta carte graphique, prépare les bons réglages et garde une copie de tes fichiers avant d'y toucher.</p>
     <div data-bouton>{SECOURS}</div>
-    <p class="infos"><span>Version <span data-version>1.47.0</span></span><span>Un seul fichier</span><a data-depot="" data-ouvert hidden>Code source public</a></p>
+    <p class="infos"><span>Version <span data-version>1.48.0</span></span><span>Un seul fichier</span><a data-depot="" data-ouvert hidden>Code source public</a></p>
   </div>
   <div class="scene"><div class="objet"><div class="flotte">
     <div class="lueur"></div><div class="ombres"></div>
@@ -128,7 +128,7 @@ page("index.html","Nebula Launcher, le launcher qui règle ton jeu pour ton PC",
 
 <section class="fin"><div class="zone"><img src="assets/embleme.webp" width="512" height="512" loading="lazy" alt=""><div><h2>Installe Nebula, puis joue.</h2><div data-bouton>{SECOURS}</div></div></div></section>
 ''',f'''
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Nebula Launcher","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","softwareVersion":"1.47.0","url":"{URL}","image":"{URL}assets/partage.jpg"}}</script>''')
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Nebula Launcher","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","softwareVersion":"1.48.0","url":"{URL}","image":"{URL}assets/partage.jpg"}}</script>''')
 postes=[("Moteur graphique","Rendu, traduction de shaders, mémoire vidéo et fluidité.","Rust, Direct3D 12, HLSL"),
 ("Menu Zenix","Nouvelles pages, stabilité et outils pour le mode histoire.","C++, Windows"),
 ("Launcher","Interface, détection du matériel, installation et mises à jour.","PowerShell, WPF, C#"),
