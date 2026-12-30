@@ -136,8 +136,23 @@ fn fg_headroom(generated: u32) -> u64 {
 /// Keep the larger of a thirty-second of the budget and [`MARGIN_LEAST`]
 /// (LarpCity PR #5691), plus any frame generation headroom.
 fn target_for(budget: u64, headroom: u64) -> u64 {
-    budget.saturating_sub((budget / 32).max(MARGIN_LEAST)).saturating_sub(headroom)
+    budget.saturating_sub(usual_margin(budget)).saturating_sub(headroom)
 }
+
+/// The margin between the budget and the target. Nebula 1.11: a twentieth
+/// on an 8 GB card ([`EIGHT_GB_CARDS`]), a thirty-second elsewhere. In
+/// downtown Vice City on an RTX 4060 the use rose past the budget in three
+/// played sessions of four, by up to 400 MB, a few seconds after it reached
+/// the target: 216 MB under the budget is too late to begin thinning, and
+/// Windows then moves the title's memory over the bus.
+fn usual_margin(budget: u64) -> u64 {
+    let part = if EIGHT_GB_CARDS.contains(&budget) { 20 } else { 32 };
+    (budget / part).max(MARGIN_LEAST)
+}
+
+/// The budgets Windows gives an 8 GB card. A 6 GB card stays out: it has too
+/// little for a wider margin ([`MARGIN_LEAST`]).
+const EIGHT_GB_CARDS: std::ops::RangeInclusive<u64> = (6 << 30)..=(8 << 30);
 
 #[cfg(test)]
 thread_local! {
@@ -2463,7 +2478,7 @@ mod tests {
                 assert_eq!(copy_placement_cap(budget, upscaler, 0, Some(u64::MAX)), budget / 2);
                 assert_eq!(copy_placement_cap(budget, upscaler, 0, Some(1 << 20)), base - (1 << 20));
                 assert_eq!(compaction_threshold_for(f, upscaler), (f.target() - (256 << 20)).min(legacy));
-                assert_eq!(f.target(), budget - (budget / 32).max(MARGIN_LEAST));
+                assert_eq!(f.target(), budget - usual_margin(budget));
             }
         }
         assert_eq!(copy_placement_cap(GIB, true, 0, None), GIB / 2);
@@ -2696,9 +2711,9 @@ mod tests {
 
     #[test]
     fn the_target_is_unchanged_by_the_upscaler_room() {
-        // (LarpCity PR #5691: the margin is a thirty-second now.)
+        // (Nebula 1.11: the margin is a twentieth on an 8 GB card.)
         let f = Figures { budget: EIGHT_GB_BUDGET, system: EIGHT_GB_BUDGET, used: 0 };
-        assert_eq!(f.target(), EIGHT_GB_BUDGET - EIGHT_GB_BUDGET / 32);
+        assert_eq!(f.target(), EIGHT_GB_BUDGET - EIGHT_GB_BUDGET / 20);
     }
 
     #[test]
@@ -2920,6 +2935,16 @@ mod tests {
 
     // This test and the next two: adapted from VODKA v0.9.0 (f994df725),
     // GPL-3.0-or-later.
+    #[test]
+    fn an_eight_gb_card_begins_thinning_sooner() {
+        const MIB: u64 = 1 << 20;
+        // Windows' budget on an RTX 4060: 346 MB of margin, where it was 216.
+        assert_eq!((6924 * MIB - target_for(6924 * MIB, 0)) >> 20, 346);
+        assert_eq!(usual_margin(5226 * MIB), 5226 * MIB / 32);
+        assert_eq!(usual_margin(10 << 30), (10 << 30) / 32);
+        assert_eq!(usual_margin(MIB), MARGIN_LEAST);
+    }
+
     #[test]
     fn the_room_for_fg_thins_far_textures_and_never_the_near_ones() {
         // A 12 GB card (VODKA #4928), and a 16 GB one of a played session:
@@ -3290,7 +3315,7 @@ mod tests {
         assert_eq!(p.bounces, 1);
     }
 
-    /// Ememas07's report (RTX 4060 8 GB, budget about 6.4 GB): closing photo
+    /// Marc Mas' report (RTX 4060 8 GB, budget about 6.4 GB): closing photo
     /// mode's field of view brought far objects into the nearest band, which
     /// level 2 leaves whole, and the card went from 6.3 to 6.6 GB.
     #[test]

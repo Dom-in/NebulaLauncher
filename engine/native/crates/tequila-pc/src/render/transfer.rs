@@ -609,7 +609,7 @@ impl Recorder {
     ///
     /// # Safety
     /// See [`Self::begin`].
-    pub(crate) unsafe fn move_pictures(&mut self, full: Option<u32>) {
+    pub(in crate::render) unsafe fn move_pictures(&mut self, full: Option<crate::render::stale::Short>) {
         let these = self.r.textures.moves(full);
         // SAFETY: the caller's.
         if these.is_empty() || !unsafe { self.begin() } {
@@ -636,15 +636,14 @@ impl Recorder {
                 touch.reads(old.id, By::Copy);
             }
             self.tracker.emit(&list);
-            for (to, from) in new.memory().into_iter().zip(old.memory()) {
-                // SAFETY: two textures of one description, both at home; the old one stays for the frames that read it.
-                unsafe { list.CopyResource(to, from) };
-            }
+            // (Between lists a depth texture's texels are its own: what shaders write in its place is made anew when they do.)
+            // SAFETY: two textures of one description, both at home; the old one stays for the frames that read it.
+            unsafe { list.CopyResource(&new.resource, &old.resource) };
             self.tracker.after_visit(&old, whole);
             self.tracker.memory();
             self.worked = true;
             if r.textures.takes_place(object, &old, &new) {
-                moved.insert(old.id, new);
+                moved.insert(old.id, (object, new));
             }
         }
         r.views.took_places(&moved);

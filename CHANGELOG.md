@@ -1,5 +1,14 @@
 # Notes de version
 
+## 1.49.0 — Nebula Engine Beta 1.11
+
+- **Cartes de 8 Go, moteur classique :** le moteur allège les textures lointaines plus tôt, avant que la mémoire de la carte soit pleine.
+- **Limite corrigée :** la limite de mémoire des textures n'avait aucun effet sur les cartes de 8 Go. Elle en a un maintenant.
+- **Moteur recompilé** à partir de l'enregistrement d'une vraie partie.
+- **Base mise à jour :** les changements de Tequila 0.8.2 sont dedans.
+- **Pas encore mesuré :** cette version finale n'a pas été jouée avant sa sortie, ni en classique ni en natif. Aucun gain de FPS n'est annoncé.
+- **Au moindre souci :** le bouton « Revenir à la version » de l'accueil remet le moteur que tu avais avant. Il est gardé sur ton PC.
+
 ## 1.48.0 — Nebula Engine Beta 1.10
 
 - **Moteur 1.10 :** le natif occupe moins la mémoire des cartes de 8 Go et donne moins de travail au processeur. Ces changements viennent en partie de PengVIn, Darner et VODKA Continued.

@@ -1088,6 +1088,7 @@ extern "system" fn frame_ends() -> u64 {
         unsafe { s.left.look() };
         if let Some(clock) = clock::running() {
             clock.frame();
+            clock::looks_at_the_time();
         }
         super::work::frame();
         s.forgotten();

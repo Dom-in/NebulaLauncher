@@ -37,7 +37,7 @@ pub fn begin(large: Option<usize>) -> usize {
     let why = mods::blamed(why);
     tracing::error!("the game cannot start: {why}");
     // (Without what was to be compiled before play it starts all the same, and is waiting.)
-    if render::only_compiles().is_none() {
+    if render::only_compiles().is_none() && !render::only_says_where() {
         tell(&why);
     }
     system::gone(1)
@@ -204,10 +204,18 @@ fn set_up() -> Result<Option<usize>, String> {
         programs: variable("LARP_PC_RENDER_PACK").map_or_else(|| at.program.join("render.pack"), PathBuf::from),
         pipelines: at.made("pipelines")?,
     };
+    if render::only_says_where() {
+        let options = card_options(&at);
+        render::cvv::ask(options.cvv);
+        render::choose_card(options.adapter);
+        render::card()?;
+        return render::says_where().map(|()| None);
+    }
     if let Some(threads) = render::only_compiles() {
         let options = card_options(&at);
         render::cvv::ask(options.cvv);
         render::choose_card(options.adapter);
+        render::before_the_card(&places);
         tracing::info!("preparing pipelines: nvapi_cvv requested = {}, adapter preference = {:?}", options.cvv, options.adapter);
         render::card()?;
         return render::compile_everything(&places, threads).map(|()| None);
@@ -219,10 +227,12 @@ fn set_up() -> Result<Option<usize>, String> {
     tracing::info!("the PC: {}", panels::pc());
     at.own = player::begins(&at.data, &at.game);
     render::begins_again(&places);
+    // (Before anything of ours makes a device.)
+    render::before_the_card(&places);
     // (Mods may leave no long stretch of low addresses free.)
     render::space::reserve_low_addresses_early();
     // (Others' changes go into the program as it is, before ours.)
-    mods::load_mods(own.info.size_of_image, own.info.entry_rva);
+    let vicehook_clients = mods::load_mods(own.info.size_of_image, own.info.entry_rva);
     mods::truekeys::begin(&at.game, own.info.size_of_image);
     let image = larp_loader::own_program(own.info, at.game.join(title::PROGRAM)).map_err(said)?;
     let base = image.base();
@@ -239,6 +249,7 @@ fn set_up() -> Result<Option<usize>, String> {
     crashes(&at, base);
     let game = game(&at)?;
     session::begins(&game, &at.data);
+    engine::fast_startup::before_device(&is, base, image.info());
     let host = tequila_input::Host { image: image.clone(), frame: render::frames::now, world_drawn: render::frames::world_drawn, held_out: panels::open, first_look: achievements::pause::first_look, ask: panels::asked, tell: panels::brief, controls_ready: trainer::controls_ready, hold: trainer::hold_controls };
     // Only the recording setup touches the title image here. All later hooks must see the moved arrays.
     let began = Instant::now();
@@ -273,6 +284,9 @@ fn set_up() -> Result<Option<usize>, String> {
         engine::install(base)?;
         render::watch_scene_bars(base);
         settings::install(base)?;
+        // VISE initializes its bridge in parallel with device setup.
+        // Classic clients register before profile resolution and game entry.
+        vicehook_clients.finish();
         render::install(base, &places)?;
         panels::install();
         advice::begins();
@@ -285,11 +299,16 @@ fn set_up() -> Result<Option<usize>, String> {
         scene::install(base, image.info(), &game.temporary);
         player::photos::install(base);
         system::install(title::BUILD, base, game)?;
+        mods::truekeys_mod::start(&image, &at.game, &at.program);
         tequila_input::install(base, host)?;
         achievements::tell_of_steps();
         scripthook::install(title::BUILD, base);
+        engine::fast_startup::install(&is, base, image.info())?;
         trainer::install(base);
         impulse::install();
+        // Classic weather clients must have had a chance to register first.
+        engine::install_weather(base)?;
+        tracing::info!("the engine: every change is in place");
         engine::finish(base, image.info());
         engine::pengvin_jobs(base)?;
     }
@@ -297,6 +316,8 @@ fn set_up() -> Result<Option<usize>, String> {
     let programs: Vec<_> = std::iter::once((title::PROGRAM, &image)).chain(libraries.iter().map(|(name, library)| (&**name, library))).collect();
     // (Only with `LARP_PC_CENSUS`.)
     system::census::install(&programs)?;
+    // The title imports are complete now, including Native sound and video.
+    mods::late_plugins::start(&image);
     system::ends_with_its_start();
     // (`tequila.exe` waits for this line: apps/larp/src/native.rs.)
     tracing::info!("everything is in place; the game begins");

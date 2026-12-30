@@ -364,7 +364,10 @@ mod tests {
         assert_eq!(default_workers(8, 15), None);
         assert_eq!(default_workers(8, 16), Some(8));
         assert_eq!(default_workers(8, 20), Some(8));
-        assert_eq!(default_workers(5, 16), None);
+        assert_eq!(default_workers(8, 23), Some(8));
+        assert_eq!(default_workers(8, 24), Some(8));
+        assert_eq!(default_workers(8, 32), Some(8));
+        assert_eq!(default_workers(5, 24), None);
     }
 
     #[test]
@@ -6973,12 +6976,12 @@ fn tag_stub(s: &Subrender) -> Vec<u8> {
 }
 
 /// Default recording-thread cap when `LARP_SUBRENDER_WORKERS` is unset or
-/// `auto` (adapted from larp-more-better v0.6.3's `recommended_subrender_workers`):
+/// `auto`:
 /// - `< 16` logical processors (4C/8T, 6C/12T): keep the title's built-in `5`
-///   workers (`None`) to avoid oversubscribing 6-core CPUs and avoid the partial
-///   6-worker RT BLAS drop quirk observed live.
-/// - `>= 16` logical processors (8C/16T, 6P+8E 20T, 12C/16C+): use `most` (`8`)
-///   workers with synchronized `async_compute_enabled = off`.
+///   workers (`None`) with async compute left as it is.
+/// - `>= 16` logical processors: use `most` (`8`) workers with synchronized
+///   `async_compute_enabled = off`. Tequila 0.8.2 asks for 24; Nebula keeps the
+///   16 of its 1.10.
 fn default_workers(most: usize, logical_processors: usize) -> Option<usize> {
     if most <= BUILT || logical_processors < 16 {
         return None;

@@ -62,7 +62,9 @@ const RECORD: usize = 32;
 /// player then waited for all of them to be described again. A list is taken
 /// only while the translator is the same; whoever changes how a host pipeline
 /// is described must empty this.
-const EARLIER: [(&str, &str); 1] = [
+const EARLIER: [(&str, &str); 2] = [
+    // Nebula Engine Beta 1.10.0
+    ("9ee70a0a34235e2e619d487dd5c54ee4e1aea60aa3d381b0db95205d525fc68d", "7bf88c0f8bf3eccb"),
     // Nebula Engine Beta 1.8.0
     ("0e9f6cdd16b63e450491d815015f47f19ef810f7c66095b3d5b18e7037303fa8", "7bf88c0f8bf3eccb"),
 ];
@@ -159,6 +161,8 @@ const RUNTIME_ONLY: &[&str] = &[
     "LARP_BURST_PROMOTE",
     "LARP_SUBMIT_PRELUDE_MERGE",
     "LARP_NR_GUARDRAILS",
+    "LARP_NR_FORCE",
+    "LARP_NEURAL_RENDERING",
     "LARP_NR_AHEAD",
     "LARP_LOD2_GUARD",
     "LARP_RT_BATCH_COPIES",
@@ -225,6 +229,8 @@ const RUNTIME_ONLY: &[&str] = &[
     "LARP_WEATHER_FIX",
     "LARP_WEATHER_LOCK_LIMIT",
     "LARP_RAIN_FIX",
+    // Three switches in a table of the title's (`apps/larp`, `gi_ultra`); no shader changes.
+    "LARP_FULL_REFLECTIONS",
     "LARP_VSYNC",
     "LARP_NO_TEARING",
     "LARP_PERF_OVERLAY",
@@ -517,6 +523,9 @@ const RUNTIME_ONLY: &[&str] = &[
     "LARP_PRESENT_QUEUE",
     "LARP_SL_TAG_DROP_GRACE",
     "LARP_DLSS_INT8_DIR",
+    // Who makes the generated frames: no pipeline of the title's is made another way.
+    "LARP_DLSS_INT8_FG_ENGINE",
+    "LARP_XEMFG",
     "LARP_STREAMLINE_DIR",
     "LARP_TITLE_TEX_UPGRADES",
     "LARP_FG_CAMERA",
@@ -538,6 +547,7 @@ const RUNTIME_ONLY: &[&str] = &[
     "LARP_IN_PLAY_WORKERS",
     "LARP_SHADOW_WAIT",
     "LARP_DRAWN_KEEP_RUNS",
+    "LARP_DRAWN_IMPORT",
     "LARP_TTAS_SPINFIX",
     "LARP_JOB_FUTEX",
     "LARP_PHASE_AWARE_SPIN",
@@ -656,6 +666,7 @@ const RUNTIME_ONLY: &[&str] = &[
     "LARP_SOFT_SHADOWS_ABOVE_LOW",
     "LARP_SSS_ABOVE_OFF",
     "LARP_TITLE_MIP_BIAS",
+    "LARP_LENS_FLARES_ABOVE_RETAIL",
     "LARP_VRS_ALLOW",
     "LARP_TREE_TESSELLATION_ALLOW",
     "LARP_VOLUMETRICS_UNCLAMPED_ALLOW",
@@ -1716,7 +1727,7 @@ mod tests {
             "LARP_ASYNC_COMPUTE", "LARP_HOST_RAM_FLOOR_MB", "LARP_RECORD_PRIORITY", "LARP_TEXTURE_AT_CACHE",
             "LARP_TITLE_PRIORITY_MAX", "LARP_CORES", "LARP_AUDIO_CORES", "LARP_AUDIO_LOGICAL_CAP",
             "LARP_AUDIO_MMCSS", "LARP_AUDIO_TIMING",
-            "LARP_MIXER_CADENCE", "LARP_PIPELINE_RECOVERY", "LARP_RAIN_FIX",
+            "LARP_MIXER_CADENCE", "LARP_PIPELINE_RECOVERY", "LARP_RAIN_FIX", "LARP_FULL_REFLECTIONS",
             "LARP_PIPELINE_WORKERS", "LARP_IN_WORLD_PIPELINE_WORKERS", "LARP_PRELOAD_THREADS", "LARP_PRELOAD_CPU",
             "LARP_NV_COMPILER_PRIO", "LARP_LAZY_PIPELINES", "LARP_LAZY_DRAWN_REPLAY",
             "LARP_CUT_PSO_PRELOAD", "LARP_WARM_SIBLINGS",

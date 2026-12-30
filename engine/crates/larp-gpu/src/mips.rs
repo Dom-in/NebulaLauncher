@@ -7000,7 +7000,7 @@ mod kept_limit_tests {
         let default = KeptCap::parse(None, None);
         let high = card(24 * GIB, 8 * GIB);
         assert_eq!(default.limit(card(2 * GIB, 0), 0, 0), 128 << 20);
-        assert_eq!(default.limit(card(8 * GIB, 0), 0, 0), (7936 << 20) / 48);
+        assert_eq!(default.limit(card(8 * GIB, 0), 0, 0), (8 * GIB - 8 * GIB / 20) / 48);
         assert_eq!(default.limit(card(10 * GIB, 0), 0, 0), (9920 << 20) / 48);
         for budget in [10 * GIB + 1, 12 * GIB, 15280 << 20, 24 * GIB] {
             // A card near its target keeps the 512 MiB floor.
@@ -7057,8 +7057,8 @@ mod kept_limit_tests {
         let mb = |budget: u64, used: u64| card(budget << 20, used << 20).unwrap();
         crate::cardmem::with_fg(2, true, || {
             // An 8 GB card with 3x generation, under both targets (#4993).
-            let f = mb(7190, 6398);
-            assert_eq!((f.target() >> 20, f.base_target() >> 20), (6517, 6965));
+            let f = mb(7190, 6370);
+            assert_eq!((f.target() >> 20, f.base_target() >> 20), (6382, 6830));
             assert_eq!(asked_free(f), 0);
             // Inside the margin and past the budget the store still drains.
             for used in [f.base_target(), f.base_target() + 1, f.budget, f.budget + (64 << 20)] {

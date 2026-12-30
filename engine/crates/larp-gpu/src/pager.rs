@@ -727,8 +727,15 @@ const TINY_CARD: u64 = 7 << 30;
 /// process budget).
 const AUTO_FLOOR: u64 = 2880 << 20;
 
-/// [`auto_category_target`]'s most on an 8-10 GB card.
-const EIGHT_GB_AUTO_CEIL: u64 = 4000 << 20;
+/// [`auto_category_target`]'s most on an 8-10 GB card. Nebula 1.11: 3400 MB.
+/// The title's own pool on a Series S is 3977 MB, so the 4000 of before
+/// lowered nothing there. An RTX 4060 held 2.4 to 3.2 GB of the pool
+/// downtown, so only the peaks are cut.
+const EIGHT_GB_AUTO_CEIL: u64 = 3400 << 20;
+
+/// The title's own streaming pool on a Series S, as the log says it.
+#[cfg(test)]
+const SERIES_S_POOL: u64 = 3977 << 20;
 
 /// The target the launch asked for (`larp run --stream-budget`) lowers
 /// the category budgets in its ratio to the console pool. Where the
@@ -3281,12 +3288,14 @@ mod tests {
     fn auto_category_target_lifts_eight_to_ten_gb_cards_above_a_third() {
         const MIB: u64 = 1 << 20;
         const GIB: u64 = 1 << 30;
-        // A whole 8 GB budget: 3/5 is past the 4000 MiB most.
-        assert_eq!(auto_category_target(0, 8 * GIB, 8 * GIB, false), 4000 * MIB);
-        assert_eq!(auto_category_target(0, 9 * GIB, 9 * GIB, false), 4000 * MIB);
+        // A whole 8 GB budget: 3/5 is past the most.
+        assert_eq!(auto_category_target(0, 8 * GIB, 8 * GIB, false), 3400 * MIB);
+        assert_eq!(auto_category_target(0, 9 * GIB, 9 * GIB, false), 3400 * MIB);
+        // What Windows gives an 8 GB card has to lower a Series S' pool.
+        assert!(auto_category_target(0, 6924 * MIB, 7956 * MIB, false) < SERIES_S_POOL);
         assert!(auto_category_target(0, 8 * GIB, 8 * GIB, false) > ((8 * GIB) / 3) & !0xFFFF);
         // A smaller process budget: 3/5 of it, rounded to 64 KiB.
-        assert_eq!(auto_category_target(0, 6 * GIB, 8 * GIB, false), ((6 * GIB) * 3 / 5) & !0xFFFF);
+        assert_eq!(auto_category_target(0, 5 * GIB, 8 * GIB, false), ((5 * GIB) * 3 / 5) & !0xFFFF);
         assert_eq!(auto_category_target(0, 4 * GIB, 8 * GIB, false), ((4 * GIB) * 3 / 5) & !0xFFFF);
         // Never under the floor (or half the budget), never over two thirds.
         for budget in [512 * MIB, GIB, 2 * GIB, 3 * GIB, 5 * GIB, 7 * GIB, 8 * GIB] {

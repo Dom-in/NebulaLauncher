@@ -11,11 +11,17 @@
 //! rest by itself: so the textures of the files went, which the picture is made of, and the forgotten ones stayed. What is surely over with counts least
 //! instead. Nothing of it is lost, and it counts as before from the moment something is done with it again.
 //!
+//! The caches of the files' textures are held back long before the card is full in that sense ([`limit::Pressure::Tight`]): on an RTX 4060 at 2560x1440
+//! the game stayed there for minutes with 640 MiB left, 500 MiB of old pictures on the card and 950 of textures. So what is surely over with goes
+//! beside the card from there on already, and what may still be read only when the card is full. `LARP_PC_OLD_PICTURES_EARLY=0`: only then, both.
+//!
 //! From Darner (relaymlg and its contributors, `0eae68c0`, GPL-3.0-or-later).
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
 
 use windows::Win32::Graphics::Direct3D12::*;
 use windows::core::Interface;
+
+use super::limit;
 
 /// Nobody wrote it for so many frames: two minutes at thirty a second. (Frames and not a clock: while the game stands still, nothing grows old.)
 pub(super) const OLD: u32 = 3600;
@@ -52,10 +58,34 @@ fn on() -> bool {
     *ON.get_or_init(|| super::dlss_inputs::says("LARP_PC_OLD_PICTURES_BESIDE"))
 }
 
-/// The frame's number, when it is time to look whether the card is full, and it is.
-pub(super) fn full() -> Option<u32> {
+/// `LARP_PC_OLD_PICTURES_EARLY=0`: nothing goes beside the card before that is full.
+fn early() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| super::dlss_inputs::says("LARP_PC_OLD_PICTURES_EARLY"))
+}
+
+/// Pictures are to go beside the card.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Short {
+    /// The frame's number.
+    pub(super) now: u32,
+    /// Only what is surely over with ([`over_with`]): the card is not full yet, but textures are held back.
+    pub(super) only_over: bool,
+}
+
+/// How short of memory the card is, when it is time to look, if it is.
+pub(super) fn full() -> Option<Short> {
     let now = NOW.load(Relaxed);
-    (now.is_multiple_of(LOOK) && on() && super::card::memory_used().is_some_and(|[used, room]| used + LEFT > room)).then_some(now)
+    if !now.is_multiple_of(LOOK) || !on() {
+        return None;
+    }
+    let tight = early() && limit::pressure() == limit::Pressure::Tight;
+    short(super::card::memory_used()?, tight).map(|only_over| Short { now, only_over })
+}
+
+/// Whether something goes, and then whether only what is over with.
+fn short([used, room]: [u64; 2], tight: bool) -> Option<bool> {
+    if used + LEFT > room { Some(false) } else { tight.then_some(true) }
 }
 
 /// A size as the one it is counted with: the second set of pictures is rounded up to 32, 3840x2176 beside a frame of 3840x2160.
@@ -153,9 +183,10 @@ pub(super) struct Idle {
 }
 
 /// Which of these go beside the card now: what is surely over with first, which need not be as old (a slow card's minutes have few frames), then those
-/// nobody wrote for [`OLD`], which may still be read; the largest of both first. One that came back stays twice as long each time.
-pub(super) fn go_beside(all: &[Idle], now: u32) -> Vec<usize> {
-    let mut old: Vec<usize> = (0..all.len()).filter(|&i| now.saturating_sub(all[i].last) >= (if all[i].over { OLD_PICTURE } else { OLD }) << all[i].back.min(8)).collect();
+/// nobody wrote for [`OLD`], which may still be read (not with [`Short::only_over`]); the largest of both first. One that came back stays twice as long
+/// each time.
+pub(super) fn go_beside(all: &[Idle], Short { now, only_over }: Short) -> Vec<usize> {
+    let mut old: Vec<usize> = (0..all.len()).filter(|&i| all[i].over || !only_over).filter(|&i| now.saturating_sub(all[i].last) >= (if all[i].over { OLD_PICTURE } else { OLD }) << all[i].back.min(8)).collect();
     old.sort_by_key(|&i| std::cmp::Reverse((all[i].over, all[i].bytes)));
     let mut bytes = 0;
     old.retain(|&i| {
@@ -238,7 +269,8 @@ mod tests {
     #[test]
     fn the_largest_old_ones_go_beside_the_card_a_few_at_a_time() {
         const MIB: u64 = 1 << 20;
-        let idle = |mib: u64, ago: u32, back: u32| Idle { bytes: mib * MIB, last: NOW_IS - ago, back, over: false };
+        const NOW_IS: Short = Short { now: super::tests::NOW_IS, only_over: false };
+        let idle = |mib: u64, ago: u32, back: u32| Idle { bytes: mib * MIB, last: NOW_IS.now - ago, back, over: false };
         let all = [idle(8, OLD, 0), idle(60, OLD - 1, 0), idle(16, 2 * OLD, 0), idle(12, OLD, 0), idle(20, OLD, 1), idle(1, 9 * OLD, 0)];
         assert_eq!(go_beside(&all, NOW_IS), [2, 3, 5], "32 MiB at a time, and what is written or came back lately stays");
         assert_eq!(go_beside(&[idle(20, 2 * OLD, 1), idle(20, 2 * OLD, 2), idle(20, 4 * OLD, 2)], NOW_IS), [0]);
@@ -247,6 +279,20 @@ mod tests {
         assert!(go_beside(&all[1..2], NOW_IS).is_empty());
         let over = |i: Idle| Idle { over: true, ..i };
         assert_eq!(go_beside(&[idle(30, OLD, 0), over(idle(8, OLD_PICTURE, 0)), over(idle(9, OLD_PICTURE - 1, 0))], NOW_IS), [1], "what is over with goes sooner, and first");
+    }
+
+    /// The case of that RTX 4060: 5746 of 6385 MiB in use, and textures held back.
+    #[test]
+    fn what_is_over_with_goes_as_soon_as_textures_are_held_back() {
+        const MIB: u64 = 1 << 20;
+        assert_eq!(short([5746 * MIB, 6385 * MIB], true), Some(true));
+        assert_eq!(short([5746 * MIB, 6385 * MIB], false), None);
+        assert_eq!([true, false].map(|tight| short([6200 * MIB, 6385 * MIB], tight)), [Some(false); 2]);
+        let idle = |over| Idle { bytes: 8 * MIB, last: NOW_IS - 2 * OLD, back: 0, over };
+        let all = [idle(false), idle(true), idle(false)];
+        assert_eq!(go_beside(&all, Short { now: NOW_IS, only_over: true }), [1], "what may still be read stays");
+        assert_eq!(go_beside(&all, Short { now: NOW_IS, only_over: false }), [1, 0, 2]);
+        assert!(go_beside(&all[..1], Short { now: NOW_IS, only_over: true }).is_empty());
     }
 
     #[test]
