@@ -66,13 +66,11 @@ fct=[("Le moteur en un clic","Pas de moteur sur ton PC ? Le bouton Installer té
 ("DLSS, FSR et XeSS selon ta carte","Seules les options lues par le moteur apparaissent. La prise en charge des cartes Radeon et Intel reste expérimentale."),
 ("Des mises à jour contrôlées","Nebula demande ton accord, vérifie l'empreinte du fichier, puis s'installe. Tes réglages restent en place.")]
 # Nouveautés : à refaire à chaque version (le message Discord renvoie ici, il ne change pas).
-NOUV="Nebula 1.48.0 et Nebula Engine Beta 1.10"
-nouv=[("Nebula Engine Beta 1.10","La nouvelle version du moteur s'installe en un clic depuis l'accueil. Tes mods, tes réglages et tes shaders sont gardés."),
+NOUV="Nebula 1.49.0 et Nebula Engine Beta 1.11"
+nouv=[("Nebula Engine Beta 1.11","La nouvelle version du moteur s'installe en un clic depuis l'accueil. Tes mods, tes réglages et tes shaders sont gardés."),
+("Pensé pour les cartes de 8 Go","Le moteur fait attention plus tôt à la mémoire de ta carte graphique, surtout en ville."),
 ("Le retour en un clic","Un souci avec le nouveau moteur ? Un bouton sur l'accueil remet la version que tu avais avant."),
-("Spotify sur le téléphone du jeu","Avec Zenix 1.38, ta musique s'affiche quand tu sors le téléphone, avec la pochette et les commandes."),
-("Le téléphone en première personne","La vue recule quand tu sors le téléphone, puis revient quand tu le ranges."),
-("Simulation rapide, en test","Une case dans les paramètres, coupée par défaut : ce qui est loin ou hors de l'image est calculé moins souvent."),
-("Bon à savoir","Aucun gain de FPS n'est annoncé pour cette version. Le mode Classique n'a pas encore été joué avec ce moteur : garde le retour en un clic sous la main.")]
+("Bon à savoir","Aucun gain de FPS n'est annoncé : cette version n'a pas encore été mesurée en jeu. Garde le retour en un clic sous la main.")]
 page("index.html","Nebula Launcher, le launcher qui règle ton jeu pour ton PC","Télécharge Nebula Launcher pour Windows : profils graphiques adaptés à ta carte, sauvegardes, mods et code source public.",f'''
 <section class="hero"><div class="ciel"></div><div class="zone">
   <div>
@@ -80,7 +78,7 @@ page("index.html","Nebula Launcher, le launcher qui règle ton jeu pour ton PC",
     <h1>Ton jeu, réglé pour ton PC.</h1>
     <p class="suite">Nebula reconnaît ta carte graphique, prépare les bons réglages et garde une copie de tes fichiers avant d'y toucher.</p>
     <div data-bouton>{SECOURS}</div>
-    <p class="infos"><span>Version <span data-version>1.48.0</span></span><span>Un seul fichier</span><a data-depot="" data-ouvert hidden>Code source public</a></p>
+    <p class="infos"><span>Version <span data-version>1.49.0</span></span><span>Un seul fichier</span><a data-depot="" data-ouvert hidden>Code source public</a></p>
   </div>
   <div class="scene"><div class="objet"><div class="flotte">
     <div class="lueur"></div><div class="ombres"></div>
@@ -128,7 +126,7 @@ page("index.html","Nebula Launcher, le launcher qui règle ton jeu pour ton PC",
 
 <section class="fin"><div class="zone"><img src="assets/embleme.webp" width="512" height="512" loading="lazy" alt=""><div><h2>Installe Nebula, puis joue.</h2><div data-bouton>{SECOURS}</div></div></div></section>
 ''',f'''
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Nebula Launcher","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","softwareVersion":"1.48.0","url":"{URL}","image":"{URL}assets/partage.jpg"}}</script>''')
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Nebula Launcher","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","softwareVersion":"1.49.0","url":"{URL}","image":"{URL}assets/partage.jpg"}}</script>''')
 postes=[("Moteur graphique","Rendu, traduction de shaders, mémoire vidéo et fluidité.","Rust, Direct3D 12, HLSL"),
 ("Menu Zenix","Nouvelles pages, stabilité et outils pour le mode histoire.","C++, Windows"),
 ("Launcher","Interface, détection du matériel, installation et mises à jour.","PowerShell, WPF, C#"),
