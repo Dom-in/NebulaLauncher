@@ -342,6 +342,9 @@ $translationRows = @'
 ["Sur 8 Go, le natif est trop lent : environ 8 images/s mesurées. Prends le classique.", "On 8 GB, native is too slow: about 8 fps measured. Use classic.", "Con 8 GB, el nativo es demasiado lento: unos 8 fps medidos. Usa el clásico.", "На 8 ГБ нативный слишком медленный: около 8 кадров/с. Выберите классический."],
 ["Réglage auto", "Auto tuning", "Ajuste automático", "Автонастройка"],
 ["Le plus beau", "Best looking", "Lo más bonito", "Самое красивое"],
+["D'après ta partie du", "Based on your session of", "Según tu partida del", "По вашей игре от"],
+["Plus précis après ta prochaine partie", "More precise after your next session", "Más preciso tras tu próxima partida", "Точнее после следующей игры"],
+["Moins de plantages et une image plus propre. Tes mods, tes réglages et tes shaders sont gardés. Tu pourras revenir à ta version d'avant depuis l'accueil.", "Fewer crashes and a cleaner picture. Your mods, settings and shaders are kept. You can go back to your earlier version from the home page.", "Menos cierres y una imagen más limpia. Se conservan tus mods, ajustes y shaders. Puedes volver a tu versión anterior desde el inicio.", "Меньше вылетов и чище картинка. Моды, настройки и шейдеры сохраняются. К прежней версии можно вернуться с главной страницы."],
 ["Mémoire vidéo estimée", "Estimated video memory", "Memoria de vídeo estimada", "Видеопамять (оценка)"],
 ["Autre idée", "Another idea", "Otra idea", "Другой вариант"],
 ["Remettre comme avant", "Put it back", "Volver a lo anterior", "Вернуть как было"],
@@ -916,16 +919,16 @@ function Install-NebulaRuntime {
 
 $script:MainEngineName = 'Nebula Engine Beta'
 # The published files, newest first, then 1.6 as it was kept on the PC it was made on.
-$script:MainEngineSha256 = @('E08295CBC80A6913F8FCCE16B29310F526BA649689117C47A632EB216ABC2FC2','FF16F5D776DB65216634837E4393EEFA12C3D86DF9FC68DD63CF70262306EE77','AC65C032B3CDCBACDEE3A2CC38632054971EA16501BEACB39AE9A61A7FF4D906','5D1829B78103368620951353CF8C721659E41FDB1BFCDC1EE57ED80F43D05336','7BF80FA8B26AED747DE53B834D39E600C574E2CC0083E78A8EE581520E033A9F','B5E183CCB8464AD5032122DAA4F764005FCBEED386E035A13481F93A88EE6839','81AF61EE80D43798DD71E540EB0EBEAF0E0C36CFEB88FEB4B1CFBC1E0FE854F2','B34C854436EF6C2704803A214B2587AB05BC8B6ED0FAC2EF4A004B9D8B4A3775')
+$script:MainEngineSha256 = @('BC6A1EF4DF0B099673E4683B208D48AFC19A3EE66DABDEB30F84B590F5B8324F','E08295CBC80A6913F8FCCE16B29310F526BA649689117C47A632EB216ABC2FC2','FF16F5D776DB65216634837E4393EEFA12C3D86DF9FC68DD63CF70262306EE77','AC65C032B3CDCBACDEE3A2CC38632054971EA16501BEACB39AE9A61A7FF4D906','5D1829B78103368620951353CF8C721659E41FDB1BFCDC1EE57ED80F43D05336','7BF80FA8B26AED747DE53B834D39E600C574E2CC0083E78A8EE581520E033A9F','B5E183CCB8464AD5032122DAA4F764005FCBEED386E035A13481F93A88EE6839','81AF61EE80D43798DD71E540EB0EBEAF0E0C36CFEB88FEB4B1CFBC1E0FE854F2','B34C854436EF6C2704803A214B2587AB05BC8B6ED0FAC2EF4A004B9D8B4A3775')
 # What the « Installer le moteur » button gets: Nebula's own build with its licences and source changes, and the
 # shader files of Tequila 0.8.1 (the engine it is made from) at their author's. Both are pinned by SHA-256.
 $script:EnginePackage = [pscustomobject]@{
-    Version='1.12.0'; Folder='nebula-engine-1.12.0'
-    Url='https://github.com/nebulabeta/NebulaLauncher/releases/download/moteur-1.12.0/NebulaEngineBeta-1.12.0.zip'
-    Sha='EE38E0B60F06350CDEA3152656509D8330D56353DAE80C3C8A193DFD22A484BB'
+    Version='1.12.1'; Folder='nebula-engine-1.12.1'
+    Url='https://github.com/nebulabeta/NebulaLauncher/releases/download/moteur-1.12.1/NebulaEngineBeta-1.12.1.zip'
+    Sha='2DE49B9FD2937655550CC9FA1C45998119108D77EB5B2403A1650677B1EF1EB1'
     BaseUrl='https://github.com/recompdev/tequila/releases/download/v0.8.1/tequila-win64.zip'
     BaseSha='402421577603B721CE4E5A10E9F198088F7848BDD01B7F2A6C56E83843F5DB10'
-    Card='{"name":"Nebula Engine Beta","version":"1.12.0","private":true,"note":"Version Beta, installée par Nebula.","sha256":"E08295CBC80A6913F8FCCE16B29310F526BA649689117C47A632EB216ABC2FC2","env":[{"name":"LARP_RT_COMPACT_PREBUILT","value":"0","rtx":[20,30,40]},{"name":"LARP_PRELUDE_UPLOADS","value":"0"}]}'
+    Card='{"name":"Nebula Engine Beta","version":"1.12.1","private":true,"note":"Version Beta, installée par Nebula.","sha256":"BC6A1EF4DF0B099673E4683B208D48AFC19A3EE66DABDEB30F84B590F5B8324F","env":[{"name":"LARP_RT_COMPACT_PREBUILT","value":"0","rtx":[20,30,40]},{"name":"LARP_PRELUDE_UPLOADS","value":"0"}]}'
 }
 # 1.9.0 made every player's pipelines again at its first start: it was withdrawn, and its players are offered the version above.
 $script:WithdrawnEngine = '1.9.0'
@@ -1186,7 +1189,7 @@ function Test-EngineCard { return ((-not (Test-EnginePresent)) -or $null -ne $sc
 function New-EngineMissingCard {
     $script:EngineLine = $null; $script:EngineBar = $null; $busy = $null -ne $script:EngineJob; $newer = Test-EnginePresent; $back = $newer -and $null -ne (Get-EngineUpdate) -and (Get-EngineUpdate).Version -eq $script:WithdrawnEngine -and [version]$script:EnginePackage.Version -lt [version]$script:WithdrawnEngine
     $card=New-Object System.Windows.Controls.Border; $card.CornerRadius=[System.Windows.CornerRadius]::new(16); $card.Padding=[System.Windows.Thickness]::new(22,16,16,16); $card.BorderThickness=[System.Windows.Thickness]::new(1); $card.Margin=[System.Windows.Thickness]::new(0,10,0,0)
-    $card.Background=[System.Windows.Media.SolidColorBrush]::new($(if ($script:Liquid) { [System.Windows.Media.Color]::FromArgb(244,58,30,122) } else { ThemeColor @(238,24,20,46) })); $card.BorderBrush=[System.Windows.Media.SolidColorBrush]::new((ThemeColor @(150,139,108,255)))
+    $card.Background=$(if ($script:Liquid -and $script:Visuals) { [NebulaGlass]::Sheet() } else { [System.Windows.Media.SolidColorBrush]::new($(if ($script:Liquid) { [System.Windows.Media.Color]::FromArgb(244,58,30,122) } else { ThemeColor @(238,24,20,46) })) }); $card.BorderBrush=$(if ($script:Liquid -and $script:Visuals) { [NebulaGlass]::Rim() } else { [System.Windows.Media.SolidColorBrush]::new((ThemeColor @(150,139,108,255))) }); if ($script:Liquid) { $card.CornerRadius=[System.Windows.CornerRadius]::new(22) }
     $dock=New-Object System.Windows.Controls.DockPanel; $words=New-Object System.Windows.Controls.StackPanel; $words.VerticalAlignment='Center'
     if (-not $busy) {
         $row=New-Object System.Windows.Controls.StackPanel; $row.VerticalAlignment='Center'; $row.Margin=[System.Windows.Thickness]::new(18,0,0,0)
@@ -1195,7 +1198,7 @@ function New-EngineMissingCard {
         [System.Windows.Controls.DockPanel]::SetDock($row,'Right'); [void]$dock.Children.Add($row)
     }
     [void]$words.Children.Add((Txt $(if ($busy) { $(if ($script:EngineJobUpdates) { 'Mise à jour de Nebula Engine Beta' } else { 'Installation de Nebula Engine Beta' }) } elseif ($script:EngineInstallError) { $(if ($newer) { 'Le moteur n''a pas pu être mis à jour.' } else { 'Le moteur n''a pas pu être installé.' }) } elseif ($back) { 'Reviens au moteur 1.8.0.' } elseif ($newer) { 'Nebula Engine Beta ' + $script:EnginePackage.Version + ' est disponible.' } else { 'Installe le moteur pour jouer.' }) 17 '#FFFFFF' 'SemiBold'))
-    $say=$(if ($busy) { 'Préparation...' } elseif ($script:EngineInstallError) { 'Rien n''a été changé. Vérifie ta connexion, puis réessaie. Détail : ' + $script:EngineInstallError } elseif ($back) { 'Le moteur 1.9.0 est retiré : il refaisait tous les shaders au premier lancement. Tes mods, tes réglages et les shaders de ta 1.8 sont gardés.' } elseif ($newer) { 'Le natif est fait pour mieux tenir dans la mémoire des cartes de 8 Go. Tes mods, tes réglages et tes shaders sont gardés. Tu pourras revenir à ta version d''avant depuis l''accueil.' } else { 'Nebula Engine Beta n''est pas encore sur ce PC. Nebula télécharge tout, vérifie chaque fichier et le range. Le jeu n''est pas fourni.' })
+    $say=$(if ($busy) { 'Préparation...' } elseif ($script:EngineInstallError) { 'Rien n''a été changé. Vérifie ta connexion, puis réessaie. Détail : ' + $script:EngineInstallError } elseif ($back) { 'Le moteur 1.9.0 est retiré : il refaisait tous les shaders au premier lancement. Tes mods, tes réglages et les shaders de ta 1.8 sont gardés.' } elseif ($newer) { 'Moins de plantages et une image plus propre. Tes mods, tes réglages et tes shaders sont gardés. Tu pourras revenir à ta version d''avant depuis l''accueil.' } else { 'Nebula Engine Beta n''est pas encore sur ce PC. Nebula télécharge tout, vérifie chaque fichier et le range. Le jeu n''est pas fourni.' })
     $line=Txt $say 13 '#D8E0E9'; $line.TextWrapping='Wrap'; $line.Margin=[System.Windows.Thickness]::new(0,4,0,0); [void]$words.Children.Add($line)
     if ($busy) {
         $bar=New-Object System.Windows.Controls.ProgressBar; $bar.Height=6; $bar.Maximum=100; $bar.BorderThickness=[System.Windows.Thickness]::new(0); $bar.Margin=[System.Windows.Thickness]::new(0,10,0,2)
@@ -2932,6 +2935,7 @@ function Get-Surface([int]$Grey,[int]$Alpha=255) {
 # Glass over the violet page: lighter at the top, with a lit edge.
 function Get-GlassFill {
     if ($null -eq $script:GlassFill) {
+        if ($script:Visuals) { $script:GlassFill = [NebulaGlass]::Fill(); return $script:GlassFill }
         $f = New-Object System.Windows.Media.LinearGradientBrush; $f.StartPoint = [System.Windows.Point]::new(0,0); $f.EndPoint = [System.Windows.Point]::new(0.25,1)
         foreach ($g in @(@(64,193,158,255,0),@(30,151,107,232,0.45),@(38,120,72,214,1))) { [void]$f.GradientStops.Add([System.Windows.Media.GradientStop]::new([System.Windows.Media.Color]::FromArgb($g[0],$g[1],$g[2],$g[3]),$g[4])) }
         $f.Freeze(); $script:GlassFill = $f
@@ -3109,7 +3113,7 @@ function Panel([double]$Padding=20,[string]$Accent='') {
     $b.Margin = [System.Windows.Thickness]::new(0,0,14,14)
     if ($null -eq $script:PanelFill) {
         $script:PanelFill = [System.Windows.Media.SolidColorBrush]::new((Get-Surface 30)); $script:PanelFill.Freeze()
-        $script:PanelEdge = [System.Windows.Media.SolidColorBrush]::new($(if ($script:Liquid) { [System.Windows.Media.Color]::FromArgb(70,206,177,255) } else { [System.Windows.Media.Color]::FromArgb(34,255,255,255) })); $script:PanelEdge.Freeze()
+        $script:PanelEdge = $(if ($script:Liquid -and $script:Visuals) { [NebulaGlass]::Rim() } else { [System.Windows.Media.SolidColorBrush]::new($(if ($script:Liquid) { [System.Windows.Media.Color]::FromArgb(70,206,177,255) } else { [System.Windows.Media.Color]::FromArgb(34,255,255,255) })) }); if ($script:PanelEdge.CanFreeze) { $script:PanelEdge.Freeze() }
     }
     $b.Background = $script:PanelFill; $b.BorderBrush = $script:PanelEdge; $b.BorderThickness = [System.Windows.Thickness]::new(1)
     if ($script:UiTheme -eq 'ember') {
@@ -3130,11 +3134,12 @@ function Panel([double]$Padding=20,[string]$Accent='') {
         $b.Background = $script:EmberPanelFill; $b.BorderBrush = $script:EmberPanelEdge
         $b.RenderTransform = New-Object System.Windows.Media.TranslateTransform
     }
-    if ($script:Liquid) { $b.CornerRadius = [System.Windows.CornerRadius]::new(20); $b.Background = Get-GlassFill; $b.BorderBrush = $script:PanelEdge }
+    if ($script:Liquid) { $b.CornerRadius = [System.Windows.CornerRadius]::new(24); $b.Background = Get-GlassFill; $b.BorderBrush = $script:PanelEdge }
     if ($Accent) {
         # A notice: a soft wash of its colour from the left instead of a coloured outline.
         $b.BorderBrush = Brush $Accent; $b.BorderThickness = [System.Windows.Thickness]::new(3,0,0,0)
     }
+    elseif ($script:Liquid -and $script:Visuals) { [NebulaGlass]::Follow($b); return $b }
     $b.Add_MouseEnter({
         param($s,$e)
         $hover = [System.Windows.Media.SolidColorBrush]::new((ThemeColor @(16,255,255,255)))
@@ -3166,11 +3171,10 @@ function Get-LiquidButtonTemplate {
         $script:LiquidButtonTemplate = [System.Windows.Markup.XamlReader]::Parse(@'
 <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="{x:Type Button}">
   <Grid x:Name="Chrome">
-    <Border CornerRadius="15" Margin="0,3,0,-4" Background="#B0150733"/>
-    <Grid>
-      <Grid.RenderTransform><TranslateTransform x:Name="Push"/></Grid.RenderTransform>
-      <Border x:Name="Body" CornerRadius="15" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
-      <Border CornerRadius="14" Margin="1">
+    <Grid RenderTransformOrigin="0.5,0.5">
+      <Grid.RenderTransform><ScaleTransform x:Name="Push"/></Grid.RenderTransform>
+      <Border x:Name="Body" CornerRadius="18" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
+      <Border CornerRadius="17" Margin="1">
         <Border.Background>
           <LinearGradientBrush StartPoint="0,1" EndPoint="0.04,0">
             <GradientStop Color="#C8662DD4" Offset="-0.4"/>
@@ -3179,10 +3183,10 @@ function Get-LiquidButtonTemplate {
           </LinearGradientBrush>
         </Border.Background>
       </Border>
-      <Border CornerRadius="13" Margin="2">
-        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#4DFFFFFF" Offset="0"/><GradientStop Color="#12FFFFFF" Offset="0.46"/><GradientStop Color="#00FFFFFF" Offset="0.5"/></LinearGradientBrush></Border.Background>
+      <Border CornerRadius="16" Margin="2">
+        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#5CFFFFFF" Offset="0"/><GradientStop Color="#1CFFFFFF" Offset="0.2"/><GradientStop Color="#00FFFFFF" Offset="0.5"/><GradientStop Color="#00FFFFFF" Offset="0.78"/><GradientStop Color="#2EFFFFFF" Offset="1"/></LinearGradientBrush></Border.Background>
       </Border>
-      <Border x:Name="Focus" CornerRadius="15" BorderBrush="#FFFFFF" BorderThickness="2" Opacity="0"/>
+      <Border x:Name="Focus" CornerRadius="18" BorderBrush="#FFFFFF" BorderThickness="2" Opacity="0"/>
       <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"/>
     </Grid>
   </Grid>
@@ -3198,8 +3202,8 @@ function Get-LiquidButtonTemplate {
       </Storyboard></BeginStoryboard></Trigger.ExitActions>
     </Trigger>
     <Trigger Property="IsPressed" Value="True">
-      <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Push" Storyboard.TargetProperty="Y" To="4" Duration="0:0:0.06"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
-      <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Push" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.32"><DoubleAnimation.EasingFunction><BackEase Amplitude="1.4" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
+      <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Push" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.07"/><DoubleAnimation Storyboard.TargetName="Push" Storyboard.TargetProperty="ScaleY" To="0.92" Duration="0:0:0.07"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+      <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Push" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.6"><DoubleAnimation.EasingFunction><ElasticEase Oscillations="2" Springiness="5"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="Push" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.6"><DoubleAnimation.EasingFunction><ElasticEase Oscillations="2" Springiness="5"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
     </Trigger>
     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Focus" Property="Opacity" Value="0.9"/></Trigger>
     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.45"/></Trigger>
@@ -3234,7 +3238,7 @@ function Button([string]$Label,[scriptblock]$Click,[bool]$Primary=$false) {
     if ($script:Liquid) {
         if ($Primary) { $b.Background = Get-LiquidFill; $b.Foreground = Get-LiquidInk; $b.BorderBrush = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(190,233,217,255)) }
         else {
-            $b.Background = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromRgb(61,32,124)); $b.BorderBrush = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(110,194,158,255))
+            $b.Background = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(40,214,190,255)); $b.BorderBrush = $(if ($script:Visuals) { [NebulaGlass]::Rim() } else { [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(110,194,158,255)) })
             $b.Foreground = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromRgb(245,238,255))
         }
     }
@@ -3679,15 +3683,19 @@ function Get-VramFit([hashtable]$Override = @{}) {
     if ($null -ne $m) {
         $tex = & $get 'texture_detail' 'default'; if ($tex -eq 'default') { $tex = 'full' }
         $levels = @{ 'full'=0; '1 level down'=1; '2 levels down'=2 }
-        $gap = $m.GapCost
+        # No estimate of the engine in that log: the options are taken as they are now.
+        $gap = $m.GapCost; if ($gap -lt 0 -and $m.CardCost -gt 0) { $sum = 0; foreach ($q in $segs) { $sum += $q.Cost }; $gap = $m.CardCost - $sum }
         if ($levels.ContainsKey($tex) -and $levels.ContainsKey($m.Texture) -and $levels[$tex] -ne $levels[$m.Texture]) {
             # Each level down takes about three quarters off the nearest textures (the engine settings.ini); the measured gap is
             # mostly those textures, so scale it by a quarter per level down and four times per level up.
             $gap = [int][Math]::Round($gap * [Math]::Pow(0.25,$levels[$tex] - $levels[$m.Texture]))
         }
-        $gap = [Math]::Min(250,[Math]::Max(0,$gap))
+        $gap = [Math]::Min(1600,[Math]::Max(0,$gap))
         & $add 'measured' ('Mesuré en plus (textures ' + $tex + ')') $gap 'measured'
         $source = 'modèle ' + $script:EngineName + ' ' + $script:VodkaVersion + ' + ta partie du ' + $m.When.ToString('dd/MM HH:mm') + ' (' + $m.CardMb + ' Mo mesurés)'
+    } else {
+        # Never measured here: the streets, cars and people of the city, as seen on an 8 GB card (0.7 to 1.2 GB over the model).
+        & $add 'world' 'Ville (moyenne)' 90 'base'
     }
     $estimate = 0; foreach ($s in $segs) { $estimate += $s.Cost }
     $total = [int][Math]::Round([double]$hw.VramGb * 100)
@@ -3696,27 +3704,53 @@ function Get-VramFit([hashtable]$Override = @{}) {
     $over = $budget -gt 0 -and $estimate -ge $budget
     $tight = $budget -gt 0 -and $estimate + 55 -ge $budget
     $verdict = if ($over) { 'over' } elseif ($tight) { 'tight' } else { 'fits' }
-    return [pscustomobject]@{ Verdict=$verdict; Estimate=$estimate; Budget=$budget; Total=$total; Segments=$segs; IsSeriesX=$x; Values=@{}; Source=$source }
+    return [pscustomobject]@{ Verdict=$verdict; Estimate=$estimate; Budget=$budget; Total=$total; Segments=$segs; IsSeriesX=$x; Values=@{}; Source=$source; Measured=$(if ($null -ne $m) { $m.When } else { $null }) }
 }
 
-# The last session's peak card memory against the engine's estimate for that session, read at most every 30 s.
-$script:MeasuredVram = $null; $script:MeasuredVramAt = [datetime]::MinValue
+# What the card held while the player was in the world, from the newest play session that got there, and the engine's own
+# estimate for its options. A newer engine does not void it: without it the meter showed the model alone, a good
+# gigabyte under what the game takes. Read at most every 30 s, each log once.
+$script:MeasuredVram = $null; $script:MeasuredVramAt = [datetime]::MinValue; $script:PlayedVram = @{}
+function Read-PlayedVram($Log) {
+    $key = $Log.FullName + '|' + $Log.Length
+    if ($script:PlayedVram.ContainsKey($key)) { return $script:PlayedVram[$key] }
+    $fs = [IO.FileStream]::new($Log.FullName,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
+    try { $text = [IO.StreamReader]::new($fs).ReadToEnd() } finally { $fs.Dispose() }
+    $card = New-Object 'System.Collections.Generic.List[int]'; $budget = New-Object 'System.Collections.Generic.List[int]'
+    foreach ($m in [regex]::Matches($text,'card memory summary [^\r\n]*? card_mb=(\d+) [^\r\n]*?budget_mb=(\d+)')) {
+        # Menus and the first load hold a third of what the world does.
+        if ([int]$m.Groups[1].Value -ge 3500) { $card.Add([int]$m.Groups[1].Value); $budget.Add([int]$m.Groups[2].Value) }
+    }
+    $found = $null
+    if ($card.Count -ge 3) {
+        $card.Sort(); $budget.Sort(); $est = 0.0
+        foreach ($m in [regex]::Matches($text,'config_fit=\w+ est_gb=([0-9.]+)')) { $est = [double]::Parse($m.Groups[1].Value,[Globalization.CultureInfo]::InvariantCulture) }
+        $texture = 'full'; $out = $Log.FullName -replace '\.stderr\.log$','.stdout.log'
+        if ([IO.File]::Exists($out)) { foreach ($l in [IO.File]::ReadLines($out)) { if ($l -match 'options set: .*texture_detail=([^,;]+)') { $texture = $Matches[1].Trim() } elseif ($l -match 'menu: texture_detail .+ -> (.+?), at once') { $texture = ($Matches[1] -replace ' \(full\)','').Trim() } } }
+        if ($texture -eq 'default') { $texture = 'full' }
+        # Nine of ten moments lie under this: one short peak does not count for the whole session.
+        $found = [pscustomobject]@{ When=$Log.LastWriteTime; CardMb=$card[[int][Math]::Floor(($card.Count - 1) * 0.9)]; BudgetMb=$budget[[int][Math]::Floor($budget.Count / 2)]; EstGb=$est; Texture=$texture }
+    }
+    $script:PlayedVram[$key] = $found
+    return $found
+}
 function Get-MeasuredVram {
     if (([datetime]::Now - $script:MeasuredVramAt).TotalSeconds -lt 30) { return $script:MeasuredVram }
     $script:MeasuredVramAt = [datetime]::Now; $script:MeasuredVram = $null
     try {
-        $s = Get-LastSessionReport
-        $engineAt = [datetime]::MinValue
-        try { $engineAt = (Get-Item -LiteralPath $script:CorePath -ErrorAction Stop).LastWriteTime } catch { }
-        if ($null -ne $s -and $s.When -lt $engineAt) { $s = $null }  # played with an older VODKA: measure again next session
-        if ($null -ne $s -and $s.CardMb -gt 0 -and $s.EstGb -gt 0) {
+        if ([string]::IsNullOrWhiteSpace([string]$script:LogPath) -or -not (Test-Path -LiteralPath $script:LogPath)) { return $null }
+        foreach ($log in @(Get-ChildItem -LiteralPath $script:LogPath -Filter 'vodka-*.stderr.log' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 6)) {
+            if ($log.Length -gt 60MB) { continue }
+            $s = Read-PlayedVram $log
+            if ($null -eq $s) { continue }
             $script:MeasuredVram = [pscustomobject]@{
-                When = $s.When; CardMb = $s.CardMb; Texture = $(if ($s.Texture) { $s.Texture } else { 'full' })
-                GapCost = [int][Math]::Round($s.CardMb / 1024.0 * 100 - $s.EstGb * 100)
+                When = $s.When; CardMb = $s.CardMb; Texture = $s.Texture; CardCost = [int][Math]::Round($s.CardMb / 1024.0 * 100)
+                GapCost = $(if ($s.EstGb -gt 0) { [int][Math]::Round($s.CardMb / 1024.0 * 100 - $s.EstGb * 100) } else { -1 })
                 BudgetCost = $(if ($s.BudgetMb -gt 0) { [int][Math]::Round($s.BudgetMb / 1024.0 * 100) } else { 0 })
             }
+            break
         }
-    } catch { }
+    } catch { Write-NebulaLog ('Mémoire vidéo mesurée illisible : ' + $_.Exception.Message) }
     return $script:MeasuredVram
 }
 
@@ -4040,7 +4074,7 @@ function New-SettingTabs {
     $input.Background=[System.Windows.Media.SolidColorBrush]::new((Get-Surface 38)); $input.Foreground=[System.Windows.Media.Brushes]::White; $input.CaretBrush=[System.Windows.Media.Brushes]::White; $input.BorderBrush=[System.Windows.Media.SolidColorBrush]::new((Get-Surface 90))
     [System.Windows.Automation.AutomationProperties]::SetName($input,(Get-UiTranslation 'Chercher un réglage'))
     $ghost=Txt 'Chercher un réglage' 13 '#9A9A9A'; $ghost.IsHitTestVisible=$false; $ghost.VerticalAlignment='Center'; $ghost.Margin=[System.Windows.Thickness]::new(17,0,0,0); $input.Tag=$ghost
-    if ($script:Liquid) { $input.Background=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromRgb(33,15,76)) }
+    if ($script:Liquid) { $input.Background=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(120,20,8,54)) }
     $input.Add_TextChanged({ param($s,$e) $s.Tag.Visibility=$(if ($s.Text) { 'Collapsed' } else { 'Visible' }); Search-Settings $s.Text }); $script:SettingSearch=$input
     [void]$box.Children.Add($input); [void]$box.Children.Add($ghost); [void]$bar.Children.Add($box)
     $row=New-Object System.Windows.Controls.WrapPanel; $row.VerticalAlignment='Center'
@@ -4137,7 +4171,8 @@ function Set-Page([string]$Name) {
         $slide.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty,$rise)
     }
     $script:MfgUi = $null; $script:Dlss5Ui = $null; $script:SettingRows = $null; $script:LightBoost = $null
-    $script:CurrentPage = $Name
+    $new=$script:CurrentPage -ne $Name; $script:CurrentPage = $Name
+    if ($new -and $script:Liquid -and $script:Visuals) { [NebulaGlass]::Arrive($scroll) }
     switch($Name) { 'home' { Page-Home } 'engines' { Page-Engines } 'graphics' { Page-Graphics } 'saves' { Page-Saves } 'mods' { Page-Mods } 'tools' { Page-Tools } }
 }
 
@@ -4324,8 +4359,7 @@ function New-HomeSegment([string]$Group,[string]$Text,[string]$Value,[bool]$On,[
 <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="{x:Type RadioButton}">
   <Grid x:Name="All" RenderTransformOrigin="0.5,0.5">
     <Grid.RenderTransform><ScaleTransform x:Name="Pop"/></Grid.RenderTransform>
-    <Border CornerRadius="17" Margin="0,2,0,-3" Background="#80150733"/>
-    <Border CornerRadius="17" Background="#412381" BorderBrush="#40C29EFF" BorderThickness="1"/>
+    <Border CornerRadius="17" Background="#26D6BEFF" BorderThickness="1"><Border.BorderBrush><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#96FFFFFF" Offset="0"/><GradientStop Color="#30D6BEFF" Offset="0.45"/><GradientStop Color="#66F0E2FF" Offset="1"/></LinearGradientBrush></Border.BorderBrush></Border>
     <Border x:Name="Seg" CornerRadius="17" BorderBrush="#E9D9FF" BorderThickness="1" Opacity="0">
       <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#B28CFF" Offset="0"/><GradientStop Color="#884CF6" Offset="0.5"/><GradientStop Color="#6228D6" Offset="1"/></LinearGradientBrush></Border.Background>
     </Border>
@@ -4421,7 +4455,8 @@ function New-HomeSettings {
             $tone=switch ($fit.Verdict) { 'over' { '#F87171' } 'tight' { '#FBBF24' } default { '#4ADE80' } }
             $bar=New-Object System.Windows.Controls.ProgressBar; $bar.Height=5; $bar.Maximum=[double]$fit.Budget; $bar.Value=[Math]::Min([double]$fit.Budget,[double]$fit.Estimate); $bar.BorderThickness=[System.Windows.Thickness]::new(0); $bar.Margin=[System.Windows.Thickness]::new(0,10,0,5)
             $bar.Background=[System.Windows.Media.SolidColorBrush]::new((Get-Surface 56)); $bar.Foreground=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.ColorConverter]::ConvertFromString($tone)); [void]$side.Children.Add($bar)
-            $t=Txt '' 12 '#9A9A9A'; $t.Text=(Get-UiTranslation 'Mémoire vidéo estimée') + ' : ' + ('{0:0.0} / {1:0.0}' -f ($fit.Estimate/100),($fit.Budget/100)) + $(if ($script:UiLanguage -eq 'fr') { ' Go' } else { ' GB' }); $t.HorizontalAlignment='Center'; [void]$side.Children.Add($t)
+            $t=Txt '' 12 '#9A9A9A'; $t.Text=(Get-UiTranslation 'Mémoire vidéo estimée') + ' : ' + '≈ ' + ('{0:0.0} / {1:0.0}' -f ($fit.Estimate/100),($fit.Budget/100)) + $(if ($script:UiLanguage -eq 'fr') { ' Go' } else { ' GB' }); $t.HorizontalAlignment='Center'; [void]$side.Children.Add($t)
+            $t=Txt '' 11 '#9A9A9A'; $t.Text=$(if ($null -ne $fit.Measured) { (Get-UiTranslation 'D''après ta partie du') + ' ' + $fit.Measured.ToString('dd/MM') } else { Get-UiTranslation 'Plus précis après ta prochaine partie' }); $t.HorizontalAlignment='Center'; [void]$side.Children.Add($t)
         }
     } catch { Write-NebulaLog ('Accueil : ' + $_.Exception.Message) }
     $script:HomeLine=Txt $(if ($script:HomePending) { 'Enregistrement...' } elseif ($script:HomeSaid) { $script:HomeSaid } else { 'F10 en jeu pour tout régler' }) 12 '#9A9A9A'; $script:HomeLine.HorizontalAlignment='Center'; [void]$side.Children.Add($script:HomeLine)
@@ -4653,7 +4688,7 @@ function Show-UpdateBanner {
     $script:UpdateHost.Children.Clear(); $script:UpdateBar=$null; $script:UpdateLine=$null
     if ($script:UpdateState -in @('none','no')) { return }
     $card=New-Object System.Windows.Controls.Border; $card.CornerRadius=[System.Windows.CornerRadius]::new(16); $card.Padding=[System.Windows.Thickness]::new(22,14,16,14); $card.BorderThickness=[System.Windows.Thickness]::new(1)
-    $card.Background=[System.Windows.Media.SolidColorBrush]::new($(if ($script:Liquid) { [System.Windows.Media.Color]::FromArgb(244,58,30,122) } else { ThemeColor @(238,24,20,46) })); $card.BorderBrush=[System.Windows.Media.SolidColorBrush]::new((ThemeColor @(150,139,108,255)))
+    $card.Background=$(if ($script:Liquid -and $script:Visuals) { [NebulaGlass]::Sheet() } else { [System.Windows.Media.SolidColorBrush]::new($(if ($script:Liquid) { [System.Windows.Media.Color]::FromArgb(244,58,30,122) } else { ThemeColor @(238,24,20,46) })) }); $card.BorderBrush=$(if ($script:Liquid -and $script:Visuals) { [NebulaGlass]::Rim() } else { [System.Windows.Media.SolidColorBrush]::new((ThemeColor @(150,139,108,255))) }); if ($script:Liquid) { $card.CornerRadius=[System.Windows.CornerRadius]::new(22) }
     $dock=New-Object System.Windows.Controls.DockPanel
     $words=New-Object System.Windows.Controls.StackPanel; $words.VerticalAlignment='Center'
     if ($script:UpdateState -in @('offer','error')) {
@@ -4871,7 +4906,7 @@ function Page-Home {
     $script:HeroHost.Height=340; $script:HeroHost.ClipToBounds=$true; [void]$script:HeroHost.Children.Add((New-HomeBanner))
     $script:UpdateHost=New-Object System.Windows.Controls.StackPanel; $script:UpdateHost.VerticalAlignment='Top'; $script:UpdateHost.Margin=[System.Windows.Thickness]::new(30,14,30,0); $top=New-Object System.Windows.Controls.StackPanel; $top.VerticalAlignment='Top'; $top.Margin=$script:UpdateHost.Margin; $script:UpdateHost.Margin=[System.Windows.Thickness]::new(0)
     [void]$top.Children.Add($script:UpdateHost); if (Test-EngineCard) { [void]$top.Children.Add((New-EngineMissingCard)) }; [void]$script:HeroHost.Children.Add($top); Show-UpdateBanner
-    $script:HomeHost=New-Object System.Windows.Controls.Border; $script:HomeHost.Background=[System.Windows.Media.SolidColorBrush]::new((Get-Surface 30)); $script:HomeHost.CornerRadius=[System.Windows.CornerRadius]::new(8); $script:HomeHost.Padding=[System.Windows.Thickness]::new(22,12,22,12); $script:HomeHost.Margin=[System.Windows.Thickness]::new(0,16,14,0); if ($script:Liquid) { $script:HomeHost.Background=Get-GlassFill; $script:HomeHost.CornerRadius=[System.Windows.CornerRadius]::new(22); $script:HomeHost.BorderThickness=[System.Windows.Thickness]::new(1); $script:HomeHost.BorderBrush=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(80,206,177,255)); $script:HomeHost.Margin=[System.Windows.Thickness]::new(0,6,14,0) }; $script:HomeHost.Child=New-HomeSettings; [void]$script:Stack.Children.Add($script:HomeHost)
+    $script:HomeHost=New-Object System.Windows.Controls.Border; $script:HomeHost.Background=[System.Windows.Media.SolidColorBrush]::new((Get-Surface 30)); $script:HomeHost.CornerRadius=[System.Windows.CornerRadius]::new(8); $script:HomeHost.Padding=[System.Windows.Thickness]::new(22,12,22,12); $script:HomeHost.Margin=[System.Windows.Thickness]::new(0,16,14,0); if ($script:Liquid) { $script:HomeHost.Background=Get-GlassFill; $script:HomeHost.CornerRadius=[System.Windows.CornerRadius]::new(22); $script:HomeHost.BorderThickness=[System.Windows.Thickness]::new(1); $script:HomeHost.BorderBrush=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(80,206,177,255)); if ($script:Visuals) { $script:HomeHost.BorderBrush=[NebulaGlass]::Rim(); [NebulaGlass]::Follow($script:HomeHost) }; $script:HomeHost.Margin=[System.Windows.Thickness]::new(0,6,14,0) }; $script:HomeHost.Child=New-HomeSettings; [void]$script:Stack.Children.Add($script:HomeHost)
     $script:TuneHost=New-Object System.Windows.Controls.StackPanel; [void]$script:Stack.Children.Add($script:TuneHost); Show-TuneCard
     try { Update-CareReview $session } catch { Write-NebulaLog ('Bilan de la partie impossible : ' + $_.Exception.Message) }
     $script:CareHost=New-Object System.Windows.Controls.StackPanel; $script:CareHost.Margin=[System.Windows.Thickness]::new(0,14,0,0); [void]$script:Stack.Children.Add($script:CareHost); Show-CareCard
@@ -5000,7 +5035,7 @@ function New-Chip([string]$Text,[string]$Color='#FDBA74',[double]$Size=9.5) {
 function Get-UiAccent { if ($script:UiTheme -eq 'ember') { return '#FB923C' }; return (Convert-LauncherPalette '#A879FF') }
 # A raised card: lit from above, darker underneath, with a thicker lower edge.
 function New-CardFill([string]$Color,[int]$Top=58,[int]$Bottom=16) {
-    if ($script:Liquid) { return [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromRgb(50,26,105)) }
+    if ($script:Liquid) { return [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(34,214,190,255)) }
     if ($script:UiTheme -ne 'ember') { $flat = [System.Windows.Media.SolidColorBrush]::new((Get-Surface 38)); $flat.Freeze(); return $flat }
     $c = Get-UiColor $Color
     $mix = { param($k,$base) [byte][Math]::Min(255,$base + $k) }
@@ -7194,12 +7229,17 @@ try {
         $back=New-Object System.Windows.Media.LinearGradientBrush; $back.StartPoint=[System.Windows.Point]::new(0,0); $back.EndPoint=[System.Windows.Point]::new(0.75,1)
         foreach ($g in @(@(63,33,127,0),@(40,19,88,0.5),@(27,13,63,1))) { [void]$back.GradientStops.Add([System.Windows.Media.GradientStop]::new([System.Windows.Media.Color]::FromRgb($g[0],$g[1],$g[2]),$g[3])) }
         $back.Freeze(); $script:Window.Background=$back; $script:Window.FindName('Shell').Background=$back
-        $bar=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(96,21,8,54)); $bar.Freeze()
+        $bar=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(70,34,14,82)); $bar.Freeze()
         $script:Window.FindName('HeaderDrag').Background=$bar; $script:Window.FindName('FooterBar').Background=$bar
+        if ($script:Visuals) {
+            $edge=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(70,226,208,255)); $edge.Freeze(); foreach ($n in 'HeaderDrag','FooterBar') { $script:Window.FindName($n).BorderBrush=$edge }
+        }
     }
     # Keep the space backdrop static and lightweight while idle.
     $gridLayer=$script:Window.FindName('HoloGrid'); if ($null -ne $gridLayer) { $gridLayer.Opacity = 0 }
     $glowLayer=$script:Window.FindName('HoloGlow'); if ($null -ne $glowLayer) { $glowLayer.Opacity = 0.55 }
+    if ($script:Visuals) { [NebulaMotion]::Enabled = -not $script:LightUi -and -not $script:StillUi }
+    if ($script:Liquid -and $script:Visuals -and $null -ne $glowLayer) { [NebulaGlass]::Lights($glowLayer) }
     if ($script:UiTheme -eq 'ember') {
         foreach ($holoName in @('HoloGrid','HoloSweep')) { $holo = $script:Window.FindName($holoName); if ($null -ne $holo) { $holo.Visibility = 'Collapsed' } }
         $heroDim = $script:Window.FindName('HeroArt'); if ($null -ne $heroDim) { $heroDim.Opacity = 0.13 }
@@ -7242,7 +7282,7 @@ try {
     $script:Window.FindName('DiscordText').Text = 'Discord'
     if ($script:Liquid) {
         $chat=$script:Window.FindName('DiscordBtn'); $chat.Template=Get-LiquidButtonTemplate; $chat.Height=36; $chat.Padding=[System.Windows.Thickness]::new(16,0,18,0); $chat.BorderThickness=[System.Windows.Thickness]::new(1)
-        $chat.Background=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromRgb(61,32,124)); $chat.BorderBrush=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(110,194,158,255))
+        $chat.Background=[System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(40,214,190,255)); $chat.BorderBrush=$(if ($script:Visuals) { [NebulaGlass]::Rim() } else { [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(110,194,158,255)) })
     }
     $script:Window.FindName('DiscordBtn').ToolTip = Get-UiTranslation 'Aide, nouveautés et entraide : ouvre le serveur Discord'
     [System.Windows.Automation.AutomationProperties]::SetName($script:Window.FindName('DiscordBtn'),(Get-UiTranslation 'Rejoindre le Discord'))

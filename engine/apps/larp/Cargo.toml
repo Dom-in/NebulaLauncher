@@ -27,6 +27,7 @@ memchr.workspace = true
 clap.workspace = true
 walkdir.workspace = true
 larp-tracy.workspace = true
+title-fixes.workspace = true
 larp-ultrawide.workspace = true
 larp-wide.workspace = true
 larp-modman.workspace = true
@@ -70,3 +71,6 @@ aftermath = ["larp-hle/aftermath"]
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+tracing-subscriber.workspace = true

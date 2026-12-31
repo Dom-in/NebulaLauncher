@@ -1,5 +1,20 @@
 # Notes de version
 
+## 1.51.0 — Verre liquide, et Nebula Engine Beta 1.12.1
+
+- **Nouveau look « verre liquide » :** panneaux transparents, bords qui s'éclairent sous la souris, lumières et vagues lentes derrière les pages, boutons plus souples. Les animations se coupent toujours dans Outils.
+- **Le bouton « Passer » marche :** avant, il attendait que le launcher ait fini de charger. Maintenant l'animation part dès le clic.
+- **Compteur de mémoire vidéo corrigé :** il oubliait la mesure de tes parties à chaque mise à jour du moteur et affichait trop peu. Il se base maintenant sur ta dernière vraie partie, et le dit.
+- **Moins de plantages :** 29 endroits de plus où le jeu pouvait planter sont protégés, et 20 autres réparations sont ajoutées. Une sauvegarde en cours est écrite même si le jeu plante.
+- **Moins d'attentes :** le jeu reprend plus tôt après le travail de la carte graphique, et l'écran de chargement ne retient plus le chargement.
+- **Image plus propre :** corrections pour des peaux noires, des pièces trop sombres, et des routes ou textures qui restaient floues.
+- **Cartes de 8 Go et moins :** avec un détail des textures baissé, ce qui est juste devant toi reste net.
+- **NVIDIA :** les images générées attendent que l'image du jeu soit vraiment finie.
+- **Processeurs AMD :** une partie du travail est allégée.
+- **Pas de shaders à refaire :** ils n'ont pas changé depuis la 1.12.
+- **À savoir :** cette version a passé nos essais automatiques, mais elle n'a pas été mesurée en jeu. Aucun gain de FPS n'est annoncé.
+- **Au moindre souci :** le bouton « Revenir à la version » de l'accueil remet le moteur que tu avais avant. Il est gardé sur ton PC.
+
 ## 1.50.0 — Nebula Engine Beta 1.12
 
 - **Plus de FPS :** +5 à +10 images par seconde lors de notre essai en jeu sur une RTX 4060, sans images générées. C'est une seule partie, pas un banc de test : le gain dépend de ton PC et de l'endroit. Pendant cet essai, des véhicules proches s'affichaient en version simplifiée ; c'est corrigé depuis, donc le gain final peut être un peu différent.

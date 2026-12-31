@@ -3055,7 +3055,28 @@ extern "system" fn stream_band(d2: f32, thresholds: *const f32, n: u32, scale: f
     let band = title_band(d2, thresholds, scale);
     // The player's texture detail, or the streaming pressure's thinning by
     // distance where that asks for more (`larp_hle::cardmem::band_drop`).
-    band.saturating_sub(larp_hle::cardmem::band_drop(band))
+    let pressed = band.saturating_sub(larp_hle::cardmem::band_drop(band));
+    match larp_hle::cardmem::texture_drop() {
+        0 => pressed,
+        levels => fewer_levels(d2, thresholds, scale, levels).min(pressed),
+    }
+}
+
+/// The band with `levels` fewer for the player's texture detail: a texture is asked for as the title asks for one 2^`levels` times as far away, so what is
+/// right before the camera stays whole, and nothing is coarser than with that many bands off. (Mandy 6a884d4ff, by way of Shiraz 3.9, GPL-3.0-or-later.)
+fn fewer_levels(d2: f32, thresholds: &[f32], scale: f32, levels: u32) -> u32 {
+    let (band, levels) = (title_band(d2, thresholds, scale), levels.min(3));
+    title_band(d2 * (1u32 << (2 * levels)) as f32, thresholds, scale).max(band.saturating_sub(levels)).min(band)
+}
+
+#[cfg(test)]
+#[test]
+fn with_less_texture_detail_what_is_right_before_the_camera_stays_whole() {
+    // (Four times apart, as the title has them.)
+    let at = |d2, levels| fewer_levels(d2, &[100.0, 400.0, 1600.0], 1.0, levels);
+    assert_eq!([10.0, 99.0, 300.0, 1500.0, 9000.0].map(|d| at(d, 0)), [3, 3, 2, 1, 0]);
+    assert_eq!([10.0, 24.0, 26.0, 99.0, 300.0, 1500.0, 9000.0].map(|d| at(d, 1)), [3, 3, 2, 2, 1, 0, 0]);
+    assert_eq!([6.0, 7.0, 99.0, 300.0].map(|d| at(d, 2)), [3, 2, 1, 0]);
 }
 
 /// The title's own band for a texture `d2` (squared distance) away

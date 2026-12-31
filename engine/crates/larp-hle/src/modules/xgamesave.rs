@@ -230,13 +230,35 @@ fn commit(
     display: &str,
     blobs: &[(&str, Source<'_>)],
 ) -> std::io::Result<()> {
-    let staged = dir.join(format!("v{number}.new"));
-    if staged.exists() {
-        std::fs::remove_dir_all(&staged)?;
+    let staged = staging(dir, number)?;
+    write_staged(&staged, name, display, blobs)
+        .and_then(|()| rename_patiently(&staged, &dir.join(format!("v{number}")), RENAME_PATIENCE))
+        // (What cannot go now goes when the container is looked at again.)
+        .inspect_err(|_| drop(std::fs::remove_dir_all(&staged)))
+}
+
+/// A folder of its own for a version on its way. One left over from before that somebody (a virus scanner, a backup) still holds open is no reason to lose
+/// a save: the next name is taken then, and nothing is ever written into an old one, whose files may be links into the last save. (LarpCity 4ba40b1ec,
+/// GPL-3.0-or-later.)
+fn staging(dir: &Path, number: u64) -> std::io::Result<PathBuf> {
+    std::fs::create_dir_all(dir)?;
+    let mut last = std::io::ErrorKind::AlreadyExists.into();
+    for n in 0..16 {
+        let staged = dir.join(format!("v{}.new", number.saturating_add(n)));
+        let _ = std::fs::remove_dir_all(&staged);
+        match std::fs::create_dir(&staged) {
+            Ok(()) => return Ok(staged),
+            // (Windows says "access denied" for one that goes once its last holder lets go.)
+            Err(e) if matches!(e.kind(), std::io::ErrorKind::AlreadyExists | std::io::ErrorKind::PermissionDenied) => last = e,
+            Err(e) => return Err(e),
+        }
     }
-    std::fs::create_dir_all(&staged)?;
+    Err(last)
+}
+
+fn write_staged(staged: &Path, name: &str, display: &str, blobs: &[(&str, Source<'_>)]) -> std::io::Result<()> {
     let write = |path: PathBuf, data: &[u8]| -> std::io::Result<()> {
-        let mut file = std::fs::File::create(path)?;
+        let mut file = std::fs::File::create_new(path)?;
         file.write_all(data)?;
         file.sync_all()
     };
@@ -251,8 +273,7 @@ fn commit(
     }
     let names: Vec<&str> = blobs.iter().map(|(n, _)| *n).collect();
     write(staged.join(BLOB_COUNT), &(names.len() as u32).to_le_bytes())?;
-    write(staged.join(MANIFEST), &manifest(name, display, &names))?;
-    rename_patiently(&staged, &dir.join(format!("v{number}")), RENAME_PATIENCE)
+    write(staged.join(MANIFEST), &manifest(name, display, &names))
 }
 
 /// How long a refused rename is tried again.
@@ -1024,6 +1045,29 @@ mod legacy_tests {
         let since = std::time::Instant::now();
         assert!(rename_patiently(&staged, &committed, Duration::from_secs(20)).is_err());
         assert!(since.elapsed() < Duration::from_secs(10));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_folder_left_over_and_still_held_open_does_not_cost_the_save() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let fixture = Fixture::new();
+        let dir = container_dir(&fixture.0, "slot");
+        let save = |data: &[u8]| {
+            let update = Update { dir: dir.clone(), name: "slot".into(), display: None, changes: vec![("save".into(), Some(data.to_vec()))] };
+            assert_eq!(update.submit(), S_OK);
+        };
+        save(b"first");
+        let left = dir.join("v2.new");
+        fs::create_dir(&left).unwrap();
+        fs::write(left.join("0"), b"half").unwrap();
+        let held = fs::OpenOptions::new().read(true).share_mode(3).open(left.join("0")).unwrap();
+        save(b"second");
+        assert_eq!(read(&Container { name: "slot".into(), dir: dir.clone() }, None).unwrap(), [("save".to_string(), b"second".to_vec())]);
+        drop(held);
+        save(b"third");
+        assert!(!left.exists() && !dir.join("v3.new").exists());
+        assert_eq!(read(&Container { name: "slot".into(), dir }, None).unwrap(), [("save".to_string(), b"third".to_vec())]);
     }
 
     #[test]

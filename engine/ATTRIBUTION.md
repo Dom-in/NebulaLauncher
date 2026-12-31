@@ -78,6 +78,7 @@ In addition to Tequila's own development (**recompdev**, **Xmarc**), Tequila bui
 
 ## Nebula Engine Beta 1.5
 
+- **Shiraz 4.1** (https://github.com/2archiver/Shiraz, by **2archiver**, GPL-3.0-or-later), in the classic engine of 1.12.1: the repairs in the title's own code (`crates/title-fixes`), most of them from **Mandy classic** (OreoFR and its contributors) and the guards from **Bedrock** 0.9.1 (sanzaru-js, after Tequila, PengVIn, Suspect, QFV and Yotikz); the landing at the first signal and the wait of copies (`host.rs`, `barriers.rs`), textures that overlap (`texevents.rs`), pages of compute work (`heap_events.rs`) and saves past a leftover folder (`xgamesave.rs`), after **LarpCity** (gamingwithhomie); what is drawn once (`draw.rs`), after **clancy-larp**; near textures with less detail (`hooks.rs`), after **Mandy**. Frame generation behind compute work (`dlssfg.rs`): **Vodka Continued** `a41228f0`.
 - **Shiraz 3.4** (https://github.com/2archiver/Shiraz, by **2archiver**, GPL-3.0): far streamed textures in heaps Windows moves off the card first (`crates/larp-gpu/d3d12ma/shim.cpp`, `crates/larp-gpu/src/texheap.rs`); the idea of sorting cold textures is **LarpCity**'s #786, by **Logan1h** and **RussianSanta12**.
 
 ## Nebula Engine Beta 1.8

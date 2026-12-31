@@ -158,6 +158,10 @@ pub mod queue;
 mod queues;
 pub mod reflex;
 pub mod streamline;
+/// The draws sent since the start: a number that stands still when the title makes no more frames.
+pub fn drawn_so_far() -> u64 {
+    draw::drawn()
+}
 pub mod regions;
 mod residency;
 pub mod resource;

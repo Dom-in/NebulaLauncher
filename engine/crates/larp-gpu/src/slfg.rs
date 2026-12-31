@@ -225,7 +225,7 @@ pub(super) fn make_ahead(
     let finished = finished.unwrap_or_else(|| p.reap());
     let started = Instant::now();
     let mut result = None;
-    let ran = p.run_if(host, finished, |list| result = allocate_resources(list), |_| true);
+    let ran = p.run_if(host, finished, false, |list| result = allocate_resources(list), |_| true);
     tracing::info!(
         ?result,
         ran,

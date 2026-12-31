@@ -188,6 +188,87 @@ public sealed class NebulaGel : Decorator
     }
 }
 
+/// <summary>Liquid glass: see-through sheets with a lit upper edge and a rim that follows the pointer, over slow lights.</summary>
+public static class NebulaGlass
+{
+    private static Brush fill, rim, sheet;
+    private static GradientStop At(byte a, byte r, byte g, byte b, double where) { return new GradientStop(Color.FromArgb(a, r, g, b), where); }
+
+    /// <summary>The body: the light falls in at the top, over the same depth whatever the height.</summary>
+    public static Brush Fill()
+    {
+        if (fill != null) return fill;
+        LinearGradientBrush b = new LinearGradientBrush(); b.MappingMode = BrushMappingMode.Absolute; b.StartPoint = new Point(0, 0); b.EndPoint = new Point(36, 150);
+        b.GradientStops.Add(At(74, 255, 255, 255, 0)); b.GradientStops.Add(At(44, 226, 208, 255, 0.16)); b.GradientStops.Add(At(27, 200, 172, 255, 0.55)); b.GradientStops.Add(At(20, 190, 160, 255, 1));
+        b.Freeze(); return fill = b;
+    }
+    /// <summary>The same for a sheet that lies on the picture: dense enough to read on.</summary>
+    public static Brush Sheet()
+    {
+        if (sheet != null) return sheet;
+        LinearGradientBrush b = new LinearGradientBrush(); b.StartPoint = new Point(0, 0); b.EndPoint = new Point(0.15, 1);
+        b.GradientStops.Add(At(232, 98, 62, 176, 0)); b.GradientStops.Add(At(226, 62, 34, 128, 0.35)); b.GradientStops.Add(At(232, 47, 23, 104, 1));
+        b.Freeze(); return sheet = b;
+    }
+    /// <summary>The cut edge: bright where the light comes in and where it leaves.</summary>
+    public static Brush Rim()
+    {
+        if (rim != null) return rim;
+        LinearGradientBrush b = new LinearGradientBrush(); b.StartPoint = new Point(0, 0); b.EndPoint = new Point(1, 1);
+        b.GradientStops.Add(At(205, 255, 255, 255, 0)); b.GradientStops.Add(At(78, 214, 190, 255, 0.22)); b.GradientStops.Add(At(38, 190, 160, 255, 0.6)); b.GradientStops.Add(At(140, 240, 226, 255, 1));
+        b.Freeze(); return rim = b;
+    }
+    /// <summary>The sheet's edge lights up where the pointer is.</summary>
+    public static void Follow(Border sheet)
+    {
+        sheet.MouseEnter += delegate(object o, MouseEventArgs e)
+        {
+            RadialGradientBrush glint = new RadialGradientBrush(); glint.MappingMode = BrushMappingMode.Absolute; glint.RadiusX = 420; glint.RadiusY = 260;
+            glint.GradientStops.Add(At(255, 255, 255, 255, 0)); glint.GradientStops.Add(At(170, 226, 206, 255, 0.35)); glint.GradientStops.Add(At(62, 200, 172, 255, 1));
+            glint.Center = glint.GradientOrigin = e.GetPosition(sheet); sheet.BorderBrush = glint;
+        };
+        sheet.MouseMove += delegate(object o, MouseEventArgs e) { RadialGradientBrush glint = sheet.BorderBrush as RadialGradientBrush; if (glint != null && !glint.IsFrozen) glint.Center = glint.GradientOrigin = e.GetPosition(sheet); };
+        sheet.MouseLeave += delegate { sheet.BorderBrush = Rim(); };
+    }
+    /// <summary>What shines through: soft lights and two slow swells at the foot of the window.</summary>
+    public static void Lights(Canvas host)
+    {
+        host.Children.Clear(); host.Opacity = 1; host.Visibility = Visibility.Visible;
+        double[][] all = {
+            new double[] { 900, 760, -260, -240, 150, 90, 15, 150, 150, 92, 255 },
+            new double[] { 820, 720, 760, 120, -190, 120, 19, 120, 214, 84, 232 },
+            new double[] { 900, 700, 240, 470, 170, -130, 23, 135, 82, 84, 246 },
+            new double[] { 620, 560, 1240, 380, -240, -150, 17, 105, 128, 112, 255 } };
+        for (int i = 0; i < all.Length; i++)
+        {
+            double[] v = all[i]; Color c = Color.FromRgb((byte)v[8], (byte)v[9], (byte)v[10]);
+            RadialGradientBrush soft = new RadialGradientBrush();
+            soft.GradientStops.Add(At((byte)v[7], c.R, c.G, c.B, 0)); soft.GradientStops.Add(At((byte)(v[7] * 0.42), c.R, c.G, c.B, 0.5)); soft.GradientStops.Add(At(0, c.R, c.G, c.B, 1)); soft.Freeze();
+            Ellipse light = new Ellipse(); light.Width = v[0]; light.Height = v[1]; light.Fill = soft; Canvas.SetLeft(light, v[2]); Canvas.SetTop(light, v[3]);
+            TranslateTransform drift = new TranslateTransform(); light.RenderTransform = drift; host.Children.Add(light);
+            NebulaMotion.Loop("verre-x" + i, drift, TranslateTransform.XProperty, 0, v[4], v[6], true); NebulaMotion.Loop("verre-y" + i, drift, TranslateTransform.YProperty, 0, v[5], v[6] * 0.77, true);
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            double period = i == 0 ? 1100 : 760;
+            Path swell = new Path(); swell.Data = NebulaVisuals.Wave(4200 + period, 300, 40, i == 0 ? 26 : 18, period, i * 1.9);
+            swell.Fill = i == 0 ? NebulaVisuals.Down(Color.FromArgb(58,176,130,255), Color.FromArgb(10,120,70,220)) : NebulaVisuals.Down(Color.FromArgb(70,142,84,246), Color.FromArgb(16,84,36,180));
+            Canvas.SetBottom(swell, i == 0 ? -30 : -90); TranslateTransform flow = new TranslateTransform(); swell.RenderTransform = flow; host.Children.Add(swell);
+            NebulaMotion.Loop("houle" + i, flow, TranslateTransform.XProperty, 0, -period, i == 0 ? 26 : 17, false);
+        }
+    }
+    /// <summary>A page comes up like something let go under water.</summary>
+    public static void Arrive(FrameworkElement page)
+    {
+        if (!NebulaMotion.Enabled) return;
+        TranslateTransform rise = new TranslateTransform(); page.RenderTransform = rise;
+        QuinticEase soft = new QuinticEase(); soft.EasingMode = EasingMode.EaseOut;
+        DoubleAnimation up = new DoubleAnimation(22, 0, new Duration(TimeSpan.FromMilliseconds(420))); up.EasingFunction = soft;
+        DoubleAnimation show = new DoubleAnimation(0, 1, new Duration(TimeSpan.FromMilliseconds(260))); show.FillBehavior = FillBehavior.Stop;
+        rise.BeginAnimation(TranslateTransform.YProperty, up); page.BeginAnimation(UIElement.OpacityProperty, show);
+    }
+}
+
 public static class NebulaVisuals
 {
     /// <summary>A liquid surface: filled from its crest down to the height given. It repeats every « period ».</summary>
@@ -256,29 +337,30 @@ public static class NebulaIntro
 {
     private static Thread thread;
     private static Window window;
-    private static volatile bool skipped;
+    private static volatile bool skipped, leaving;
+    private static readonly ManualResetEvent left = new ManualResetEvent(false);
     private static DateTime shownAt;
     private static readonly ManualResetEvent ready = new ManualResetEvent(false);
     private const double Shortest = 2.5;
 
     public static bool Active { get { return thread != null; } }
 
-    public static void Start(string skipText)
+    public static void Start(string skipText, string waitText)
     {
         if (thread != null) return;
         thread = new Thread(delegate()
         {
             try
             {
-                Scene scene = new Scene(skipText);
+                Scene scene = new Scene(skipText, waitText);
                 Rect area = SystemParameters.WorkArea;
                 window = new Window();
                 window.Title = "Nebula Launcher"; window.WindowStyle = WindowStyle.None; window.ResizeMode = ResizeMode.NoResize;
                 window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
                 window.Width = Math.Min(1320.0, area.Width); window.Height = Math.Min(860.0, area.Height);
                 window.Background = NebulaVisuals.Backdrop(); window.Content = scene.Root; window.Tag = scene;
-                scene.Skip.Click += delegate { skipped = true; scene.Skip.IsEnabled = false; };
-                window.KeyDown += delegate(object o, KeyEventArgs e) { if (e.Key == Key.Escape || e.Key == Key.Space || e.Key == Key.Enter) skipped = true; };
+                scene.Skip.Click += delegate { Skip(); };
+                window.KeyDown += delegate(object o, KeyEventArgs e) { if (e.Key == Key.Escape || e.Key == Key.Space || e.Key == Key.Enter) { e.Handled = true; Skip(); } };
                 window.ContentRendered += delegate { shownAt = DateTime.UtcNow; scene.Play(); ready.Set(); };
                 window.Closed += delegate { ready.Set(); Dispatcher.CurrentDispatcher.BeginInvokeShutdown(DispatcherPriority.Background); };
                 window.Show();
@@ -292,6 +374,20 @@ public static class NebulaIntro
         thread.Start();
     }
 
+    /// <summary>Skipped: the way out plays at once, also when the launcher still loads; its page then waits with a word.</summary>
+    private static void Skip()
+    {
+        if (skipped) return;
+        skipped = true; Depart(true);
+    }
+    /// <summary>On the opening's own thread. The way out plays once.</summary>
+    private static void Depart(bool early)
+    {
+        if (leaving) return;
+        leaving = true; Scene scene = (Scene)window.Tag; scene.Skip.Visibility = Visibility.Collapsed;
+        scene.Leave(delegate { if (early) scene.Wait(); left.Set(); });
+    }
+
     /// <summary>The launcher is ready: lets the opening end, flies through the letter and leaves a plain green window.</summary>
     public static void Finish()
     {
@@ -301,9 +397,8 @@ public static class NebulaIntro
             if (!ready.WaitOne(1500) || window == null) return;
             while (!skipped && (DateTime.UtcNow - shownAt).TotalSeconds < Shortest) Thread.Sleep(15);
             if (!thread.IsAlive) return;
-            ManualResetEvent done = new ManualResetEvent(false);
-            window.Dispatcher.BeginInvoke(new Action(delegate { ((Scene)window.Tag).Leave(delegate { done.Set(); }); }));
-            done.WaitOne(1500);
+            window.Dispatcher.BeginInvoke(new Action(delegate { Depart(false); }));
+            left.WaitOne(1500);
         }
         catch { }
     }
@@ -326,9 +421,10 @@ public static class NebulaIntro
         private readonly Storyboard exit = new Storyboard();
         private readonly Grid streaks = new Grid();
         private readonly Border veil = new Border();
+        private readonly StackPanel waiting = new StackPanel();
         private const double W = 1320, H = 860, CX = 660, CY = 385;
 
-        public Scene(string skipText)
+        public Scene(string skipText, string waitText)
         {
             NameScope.SetNameScope(Root, new NameScope());
             Root.ClipToBounds = true;
@@ -432,6 +528,12 @@ public static class NebulaIntro
                 streaks.Children.Add(ray);
             }
             veil.Background = NebulaVisuals.Backdrop(); veil.Opacity = 0; veil.IsHitTestVisible = false; Root.Children.Add(Skip); Root.Children.Add(veil); Name("Veil", veil);
+            // After « Skip », while the launcher still loads: a word and three beads.
+            waiting.HorizontalAlignment = HorizontalAlignment.Center; waiting.VerticalAlignment = VerticalAlignment.Center; waiting.Opacity = 0; waiting.IsHitTestVisible = false;
+            TextBlock said = new TextBlock(); said.Text = waitText; said.FontSize = 20; said.FontWeight = FontWeights.SemiBold; said.FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"); said.Foreground = Brushes.White; said.HorizontalAlignment = HorizontalAlignment.Center;
+            StackPanel beads = new StackPanel(); beads.Orientation = Orientation.Horizontal; beads.HorizontalAlignment = HorizontalAlignment.Center; beads.Margin = new Thickness(0, 20, 0, 0);
+            for (int i = 0; i < 3; i++) { Ellipse bead = new Ellipse(); bead.Width = 13; bead.Height = 13; bead.Margin = new Thickness(6, 0, 6, 0); bead.Fill = NebulaVisuals.Down(Color.FromRgb(233,217,255), Color.FromRgb(125,72,232)); bead.RenderTransform = new TranslateTransform(); beads.Children.Add(bead); }
+            waiting.Children.Add(said); waiting.Children.Add(beads); Root.Children.Add(waiting);
             QuinticEase dive = new QuinticEase(); dive.EasingMode = EasingMode.EaseIn;
             Point3DAnimation zoom = new Point3DAnimation(new Point3D(0, 0, 1.25), new Duration(TimeSpan.FromSeconds(0.55))); zoom.EasingFunction = dive;
             Storyboard.SetTargetName(zoom, "Camera"); Storyboard.SetTargetProperty(zoom, new PropertyPath(ProjectionCamera.PositionProperty)); exit.Children.Add(zoom);
@@ -440,6 +542,18 @@ public static class NebulaIntro
             Move(exit, "Veil", UIElement.OpacityProperty, 0, 1, 0.42, 0.28, null);
         }
 
+        /// <summary>Shown once the way out has played and the launcher is not there yet.</summary>
+        public void Wait()
+        {
+            DoubleAnimation show = new DoubleAnimation(0, 1, new Duration(TimeSpan.FromSeconds(0.25))); waiting.BeginAnimation(UIElement.OpacityProperty, show);
+            Panel beads = (Panel)waiting.Children[1];
+            for (int i = 0; i < beads.Children.Count; i++)
+            {
+                DoubleAnimation hop = new DoubleAnimation(0, -12, new Duration(TimeSpan.FromSeconds(0.45))); hop.AutoReverse = true; hop.RepeatBehavior = RepeatBehavior.Forever; hop.BeginTime = TimeSpan.FromSeconds(i * 0.15);
+                SineEase soft = new SineEase(); soft.EasingMode = EasingMode.EaseInOut; hop.EasingFunction = soft;
+                ((TranslateTransform)beads.Children[i].RenderTransform).BeginAnimation(TranslateTransform.YProperty, hop);
+            }
+        }
         public void Play() { story.Begin(Root, true); }
         /// <summary>For tests: the picture as it is at that moment.</summary>
         public void Show(double seconds, double leaving)

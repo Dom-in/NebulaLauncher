@@ -1,5 +1,17 @@
 # Changelog — Nebula Engine (Tequila 1.0.0, modified)
 
+## Nebula Engine Beta 1.12.1 (2026-12-31)
+
+Based on Nebula Engine Beta 1.12. The shader translator and the replacement shaders did not change, so nothing is prepared again. No gain in FPS is claimed: this version was not measured in the game.
+
+- **Fewer ends of the game:** 29 more places where the game's own code reads what is gone or stops itself are answered with the game's own way out, and 20 more repairs stand in its code: jobs and locks that were waited for without end, tasks destroyed while in work, a session's end, the effects of the sound. Each compares the game's code first and leaves other code alone (`LARP_TITLE_FIXES=0`: none of them).
+- **Shorter waits:** the game goes on at the first signal it waits for, not after all the work behind it; its streaming thread gets a processor in short bursts when it is late, so roads do not stay blurry; the loading screen no longer holds up the load.
+- **Picture:** what the game draws once and keeps (tattoos, badges, dirt, the lighting's tables) is always waited for: left out, skin was black and rooms were crushed. A long texture behind a short one no longer keeps its old picture. A pass waits for the copies that fill what it reads. The light's cache is cleared after a change of the settings.
+- **Cards of 8 GB and less:** with less texture detail, what is right before the camera keeps its finest level.
+- **NVIDIA:** frame generation waits for compute work that may still write the picture.
+- **AMD processors:** the lists of batches are filled with plain stores in place of masked ones, which take such a processor some forty steps each.
+- **Saves:** one the game handed over is written also where the game ends without being asked, and a leftover folder that another program holds open costs no save.
+
 ## Nebula Engine Beta 1.12 (2026-12-30)
 
 Based on Tequila 1.0.0 (recompdev, GPL-3.0). In one session of ours on an RTX 4060, without generated frames, the player saw 5 to 10 FPS more than before; that is no benchmark, and nearby vehicles were drawn too simply in that trial, which is put right here. What a line says of a cost was measured on an RTX 4060 with 8 GB, in a drive of 45 minutes with 1.10.

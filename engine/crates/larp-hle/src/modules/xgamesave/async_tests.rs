@@ -218,21 +218,21 @@ fn failed_commit_reports_its_hresult_and_keeps_the_previous_version() {
     }
     .container("slot");
     commit(&slot.dir, 1, "slot", "", &[("value", Source::Data(b"old"))]).unwrap();
-    let staged = slot.dir.join("v2.new");
-    fs::create_dir(&staged).unwrap();
-    let lock = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .share_mode(0)
-        .open(staged.join("busy"))
-        .unwrap();
+    // One held folder costs no save any more (`staging`): with every name held, the title is told why.
+    let held: Vec<_> = (2..18)
+        .map(|n| {
+            let staged = slot.dir.join(format!("v{n}.new"));
+            fs::create_dir(&staged).unwrap();
+            fs::OpenOptions::new().write(true).create_new(true).share_mode(0).open(staged.join("busy")).unwrap()
+        })
+        .collect();
     let mut block = block();
     let a = update(&slot, b"new");
     assert_eq!(submit_async(null(), a, &mut block), S_OK);
     close_update(null(), a);
     assert_eq!(XAsyncGetStatus(&mut block, true), NO_ACCESS);
     assert_eq!(submit_result(null(), &mut block), NO_ACCESS);
-    drop(lock);
+    drop(held);
     assert_eq!(read(&slot, None).unwrap()[0].1, b"old");
 }
 

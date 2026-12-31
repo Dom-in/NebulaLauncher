@@ -103,7 +103,8 @@ internal static class NebulaLauncherHost
             if (File.Exists(choice) && File.ReadAllText(choice).Trim() == "off") return;
             if (Environment.GetEnvironmentVariable("NEBULA_LIGHT_UI") == "1" || !System.Windows.SystemParameters.ClientAreaAnimation || (System.Windows.Media.RenderCapability.Tier >> 16) < 2) return;
             string language = Path.Combine(appRoot, "ui-language.txt"), said = File.Exists(language) ? File.ReadAllText(language).Trim() : "fr";
-            NebulaIntro.Start(said == "en" ? "Skip" : said == "es" ? "Saltar" : said == "ru" ? "\u041f\u0440\u043e\u043f\u0443\u0441\u0442\u0438\u0442\u044c" : "Passer");
+            NebulaIntro.Start(said == "en" ? "Skip" : said == "es" ? "Saltar" : said == "ru" ? "\u041f\u0440\u043e\u043f\u0443\u0441\u0442\u0438\u0442\u044c" : "Passer",
+                said == "en" ? "Nebula is opening" : said == "es" ? "Nebula se abre" : said == "ru" ? "Nebula \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f" : "Nebula s\u2019ouvre");
         }
         catch (Exception ex) { AppendLog(appRoot, "Animation de démarrage ignorée : " + ex.Message); }
     }

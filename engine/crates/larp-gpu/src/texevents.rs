@@ -1098,6 +1098,8 @@ static SERIAL: AtomicU64 = AtomicU64::new(1);
 /// A texture the title placed, by its start address.
 struct Entry {
     key: [u32; 14],
+    /// The lowest start of a texture that covered this one's start, or this start. (Too low once that one is gone, which only costs a look.)
+    overlap_from: u64,
     /// The first level its last event showed.
     first: u32,
     /// Its last event's number ([`SERIAL`]) and kind ([`NEW`] and the others).
@@ -1363,6 +1365,23 @@ impl Registry {
         }
     }
 
+    /// A texture is put at `address`, over or under these `others`: its [`Entry::overlap_from`], and theirs.
+    fn overlapped(&mut self, address: u64, others: &[(u64, u64)]) -> u64 {
+        static ON: OnceLock<bool> = OnceLock::new();
+        if !*ON.get_or_init(|| crate::enabled_by_default("LARP_TEXTURE_OVERLAPS")) {
+            return address;
+        }
+        let mut from = address;
+        for &(a, _) in others {
+            if a < address {
+                from = from.min(a);
+            } else if let Some(e) = self.entries.get_mut(&a) {
+                e.overlap_from = e.overlap_from.min(address);
+            }
+        }
+        from
+    }
+
     /// The starts of the entries whose range meets `[start, end)`.
     fn meeting(&self, start: u64, end: u64) -> Vec<u64> {
         let mut hit = Vec::new();
@@ -1375,10 +1394,19 @@ impl Registry {
     /// streams) asks it under the registry lock, mostly to find only its own
     /// entry: no allocation and no second lookup per entry met.
     fn each_meeting(&self, start: u64, end: u64, mut f: impl FnMut(u64, &Entry)) {
-        if let Some((&a, e)) = self.entries.range(..start).next_back()
-            && e.shape.meets(a, start, end)
-        {
-            f(a, e);
+        // What reaches over `start` covers the last start before it as well, and that one may end too soon: only it was looked at before, so a long
+        // texture behind a short one kept its old picture. (LarpCity 1fb4a3534, by way of Shiraz 4.1, GPL-3.0-or-later.)
+        if let Some((&last, e)) = self.entries.range(..start).next_back() {
+            if e.overlap_from < last {
+                for (&a, e) in self.entries.range(e.overlap_from..last) {
+                    if e.shape.meets(a, start, end) {
+                        f(a, e);
+                    }
+                }
+            }
+            if e.shape.meets(last, start, end) {
+                f(last, e);
+            }
         }
         for (&a, e) in self.entries.range(start..end) {
             f(a, e);
@@ -2758,7 +2786,6 @@ pub(crate) fn drawn_object(resource: crate::object::This) {
 #[derive(Default)]
 struct Overlaps {
     any: bool,
-    #[cfg(feature = "diagnostics")]
     list: Vec<(u64, u64)>,
 }
 
@@ -2769,14 +2796,13 @@ impl Overlaps {
 }
 
 /// [`Overlaps`] of a placement at `address` of `len` bytes, under the
-/// registry lock: allocates only in diagnostics, and only for an overlap.
+/// registry lock: allocates only for an overlap.
 fn overlapping(r: &Registry, address: u64, len: u64) -> Overlaps {
     let mut out = Overlaps::default();
-    r.each_meeting(address, address + len.max(1), |a, _e| {
+    r.each_meeting(address, address + len.max(1), |a, e| {
         if a != address {
             out.any = true;
-            #[cfg(feature = "diagnostics")]
-            out.list.push((a, _e.serial));
+            out.list.push((a, e.serial));
         }
     });
     out
@@ -2868,10 +2894,12 @@ pub(crate) fn placed(view: &View) {
         if !refilled {
             hosted.enter();
             hosted.expose();
+            let overlap_from = r.overlapped(address, &others.list);
             let replaced = r.entries.insert(
                 address,
                 Entry {
                     key,
+                    overlap_from,
                     first,
                     serial,
                     kind,
@@ -2910,8 +2938,6 @@ pub(crate) fn placed(view: &View) {
         let shards = texture_shards();
         with_queue(|q| q.enqueue(late, frame, shards));
     });
-    #[cfg(not(feature = "diagnostics"))]
-    let _ = others;
     #[cfg(feature = "diagnostics")]
     add(EVENT_US, began.elapsed().as_micros() as u64);
 }
@@ -4153,6 +4179,7 @@ pub(crate) fn handle_shows(handle: u64, key: [u32; 14], first: u32, shape: Arc<S
         hosted.enter();
         let entry = Entry {
             key,
+            overlap_from: handle,
             first,
             serial,
             kind: LEVELS,
@@ -8040,6 +8067,45 @@ pub(crate) mod registry_tests {
     }
 
     #[test]
+    fn a_write_reaches_a_long_texture_behind_a_short_one() {
+        const A: u64 = 0x7e57_1200_0000;
+        let put = |r: &mut Registry, address: u64, len: u64| {
+            let key = [3, 0, 0, 0, 64, 0, 64, 0x10001, 28, 1, 0, 1, 0, 0];
+            let mut shape = make_shape(&key, 0, true).unwrap();
+            shape.len = len;
+            shape.runs = Vec::new();
+            let hosted = Arc::new(Hosted::described(Default::default(), key, NEW));
+            hosted.enter();
+            let others: Vec<(u64, u64)> = r.meeting(address, address + len).into_iter().filter(|&a| a != address).map(|a| (a, 1)).collect();
+            let overlap_from = r.overlapped(address, &others);
+            let entry = Entry {
+                key, overlap_from, first: 0, serial: 1, kind: NEW, shape: Arc::new(shape), hosted, hash: None, frame: 0,
+                #[cfg(feature = "diagnostics")]
+                chain: Default::default(),
+            };
+            r.entries.insert(address, entry);
+        };
+        for long_first in [true, false] {
+            let mut r = Registry::default();
+            let mut both = [(A, 16_384), (A + 4096, 4096)];
+            if !long_first {
+                both.reverse();
+            }
+            both.into_iter().for_each(|(at, len)| put(&mut r, at, len));
+            // The short one ends where this write begins.
+            assert_eq!(r.meeting(A + 8192, A + 8193), [A]);
+            assert_eq!(r.meeting(A + 4096, A + 4097), [A, A + 4096]);
+            // A third behind it knows the long one, too.
+            put(&mut r, A + 8192, 4096);
+            assert_eq!(r.meeting(A + 8200, A + 8201), [A, A + 8192]);
+            // The long one makes room for a short one: nothing of it is left.
+            put(&mut r, A, 4096);
+            assert_eq!(r.meeting(A + 8200, A + 8201), [A + 8192]);
+            assert_eq!(r.meeting(A + 16_000, A + 16_001), [0u64; 0]);
+        }
+    }
+
+    #[test]
     fn sent_advances_only_through_a_matching_texture_and_releases_each_predecessor() {
         let mut registry = Registry::default();
         let handle = crate::mips::HANDLE | (1 << 24) | 17;
@@ -8050,7 +8116,7 @@ pub(crate) mod registry_tests {
         let entry = |hosted: &Arc<Hosted>, serial| {
             hosted.enter();
             Entry {
-                key, first: 0, serial, kind: LEVELS, shape: shape.clone(), hosted: hosted.clone(),
+                key, overlap_from: handle, first: 0, serial, kind: LEVELS, shape: shape.clone(), hosted: hosted.clone(),
                 hash: None, frame: 0,
                 #[cfg(feature = "diagnostics")]
                 chain: Default::default(),
@@ -8096,7 +8162,7 @@ pub(crate) mod registry_tests {
             let hosted = Arc::new(Hosted::described(Default::default(), shape.desc, MIP_HANDLE));
             hosted.enter();
             Entry {
-                key, first, serial, kind: LEVELS, shape, hosted, hash: None, frame: 0,
+                key, overlap_from: handle, first, serial, kind: LEVELS, shape, hosted, hash: None, frame: 0,
                 #[cfg(feature = "diagnostics")]
                 chain: Default::default(),
             }
@@ -8146,7 +8212,7 @@ pub(crate) mod registry_tests {
         }
         with_registry(|r| {
             assert!(r.entries.insert(address, Entry {
-                key, first: 0, serial: 1, kind: LEVELS, shape, hosted, hash: None, frame: 0,
+                key, overlap_from: address, first: 0, serial: 1, kind: LEVELS, shape, hosted, hash: None, frame: 0,
                 #[cfg(feature = "diagnostics")]
                 chain: Default::default(),
             }).is_none());
@@ -8321,7 +8387,7 @@ pub(crate) mod registry_tests {
             hosted.enter();
             hosted.set_sent(1);
             assert!(r.entries.insert(address, Entry {
-                key, first: 0, serial: 1, kind: LEVELS, shape, hosted, hash: None, frame: 0,
+                key, overlap_from: address, first: 0, serial: 1, kind: LEVELS, shape, hosted, hash: None, frame: 0,
                 #[cfg(feature = "diagnostics")]
                 chain: Default::default(),
             }).is_none());
@@ -9033,7 +9099,7 @@ mod overlap_scan_tests {
             let hosted = Arc::new(Hosted::described(Default::default(), KEY, MIP_HANDLE));
             hosted.enter();
             r.entries.insert(at, Entry {
-                key: KEY, first: 0, serial: serial as u64 + 1, kind: NEW, shape: shape.clone(), hosted,
+                key: KEY, overlap_from: at, first: 0, serial: serial as u64 + 1, kind: NEW, shape: shape.clone(), hosted,
                 hash: None, frame: 0,
                 #[cfg(feature = "diagnostics")]
                 chain: Default::default(),

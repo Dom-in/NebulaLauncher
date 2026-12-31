@@ -1,0 +1,25 @@
+[package]
+name = "title-fixes"
+description = "Repairs in the title's own code (build 1.0.2.1) for where it stops itself, reads what is gone, or stands still."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+larp-loader.workspace = true
+tracing.workspace = true
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Kernel",
+    "Win32_System_Memory",
+    "Win32_System_Threading",
+] }
+
+[target.'cfg(windows)'.dev-dependencies]
+iced-x86.workspace = true
+
+[lints]
+workspace = true

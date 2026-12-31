@@ -951,11 +951,11 @@ impl Pending {
 
     /// Whether what a draw or dispatch with it would have written can be
     /// lost for good when it is dropped ([`wait_lasting`]): a dispatch's
-    /// results are read by later passes and frames, and the title's
-    /// decoration bake draws its characters' skin once, while it loads.
+    /// results are read by later passes and frames, and what the title draws
+    /// once and keeps ([`crate::draw::draws_once`]) is not drawn again.
     fn lasting(&self) -> bool {
         self.computes()
-            || self.shaders.iter().any(|s| crate::draw::BAKE_PIXEL_SHADERS.contains(&s.hash.as_str()))
+            || self.shaders.iter().any(|s| s.once)
     }
 
     /// Whether its shaders draw the title's shadows, by their names
@@ -6599,6 +6599,7 @@ mod tests {
             stage,
             hash: hash.to_owned(),
             cull: false,
+            once: crate::draw::BAKE_PIXEL_SHADERS.contains(&hash),
             container: Vec::new(),
             builder_spilled: OnceLock::new(),
             compile_started: Default::default(),

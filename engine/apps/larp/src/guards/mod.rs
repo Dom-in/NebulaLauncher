@@ -50,3 +50,36 @@ pub unsafe fn install(hash: &str, base: usize) {
     // SAFETY: by contract.
     unsafe { vehicleguard::install(hash, base) };
 }
+
+#[cfg(test)]
+mod tests {
+    /// Every guard and repair of the engine placed in the title's own image, one after the other, as a start does it: which stand, and which find their
+    /// place taken. Needs `LARP_TEST_IMAGE`, the image as the engine keeps it (`cache/images/larp-image-*.dll`); nothing of the title runs.
+    #[test]
+    #[ignore = "needs the title's image (LARP_TEST_IMAGE)"]
+    fn the_repairs_stand_beside_the_guards_in_the_titles_image() {
+        use std::os::windows::ffi::OsStrExt;
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn LoadLibraryExW(name: *const u16, file: isize, flags: u32) -> usize;
+        }
+        let path = std::env::var_os("LARP_TEST_IMAGE").expect("LARP_TEST_IMAGE");
+        let wide: Vec<u16> = path.encode_wide().chain([0]).collect();
+        // SAFETY: mapped only (DONT_RESOLVE_DLL_REFERENCES): neither its entry nor its imports run.
+        let base = unsafe { LoadLibraryExW(wide.as_ptr(), 0, 1) };
+        assert_ne!(base, 0, "the image is not mapped");
+        tracing_subscriber::fmt().with_max_level(tracing::Level::DEBUG).with_ansi(false).init();
+        let build = super::BUILD;
+        crate::jobpool::install(build, base);
+        crate::poolfix::install(build, base);
+        crate::poolfull::install(build, base);
+        // SAFETY: the image as mapped above; none of its threads exists.
+        unsafe {
+            super::install(build, base);
+            larp_hle::crashguard::install(build, base);
+            larp_hle::repairguard::install(build, base);
+        }
+        println!("=== repairs");
+        title_fixes::install(build, base);
+    }
+}

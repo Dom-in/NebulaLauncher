@@ -457,6 +457,11 @@ pub fn run(
     unsafe { larp_hle::crashguard::install(&hash, image.base()) };
     // SAFETY: the mapped title image; no title thread runs yet.
     unsafe { larp_hle::repairguard::install(&hash, image.base()) };
+    // After the engine's own: a place one of those took is left alone. `LARP_TITLE_FIXES=0` leaves all of them out.
+    if std::env::var_os("LARP_TITLE_FIXES").is_none_or(|v| v != "0") {
+        title_fixes::frames_by(larp_gpu::drawn_so_far);
+        title_fixes::install(&hash, image.base());
+    }
     // Record-set overflow guard (larp-more-better v0.6.3): only acts on the
     // retail build whose bytes it verifies; `LARP_RECSET_GUARD=0` disables it.
     let known_build = larp_game::hooks::hooks(&hash).is_some();

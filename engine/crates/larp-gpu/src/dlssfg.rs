@@ -1690,10 +1690,14 @@ impl Presenting {
     /// signals our fence behind it. False if there was no list or it did
     /// not run. Pass the completion from this owner's reap under the same
     /// lock. A submission number alone is never proof of completion.
+    ///
+    /// `over_picture`: the list reads the title's picture, so it goes behind the title's compute work that may still write it (Vodka Continued a41228f0,
+    /// GPL-3.0-or-later).
     fn run_if(
         &mut self,
         host: &Host,
         finished: Finished,
+        over_picture: bool,
         record: impl FnOnce(&ID3D12GraphicsCommandList),
         submit: impl FnOnce(&Cadence) -> bool,
     ) -> bool {
@@ -1745,7 +1749,12 @@ impl Presenting {
         let Some(next) = next_signal(self.sent) else {
             crate::host::fail(format_args!("{:?} signal exhausted at {}", self.owner, self.sent));
         };
-        if let Err(error) = host.run_own(&own.list, &self.fence, next) {
+        let sent = if over_picture {
+            host.run_own_over_picture(&own.list, &self.fence, next)
+        } else {
+            host.run_own(&own.list, &self.fence, next)
+        };
+        if let Err(error) = sent {
             // COORDINATOR (VODKA #3716): switch to crate::host::fail_hr(error.code(), ..) once host.rs has it.
             crate::host::fail(format_args!("frame generation: a submitted list could not be tracked ({error})"));
         }
@@ -1780,7 +1789,7 @@ impl Presenting {
         // The layer's panel over the picture, if one shows: its buffer.
         let mut panel = None;
         let finished = self.reap();
-        let ran = self.run_if(host, finished, |list| {
+        let ran = self.run_if(host, finished, false, |list| {
             let mut state = D3D12_RESOURCE_STATE_PRESENT;
             let to = |state: &mut D3D12_RESOURCE_STATES, next: D3D12_RESOURCE_STATES| {
                 if *state != next {
@@ -2368,7 +2377,7 @@ pub(crate) fn present(
     let mut failure: Option<String> = None;
     let swap_chain = p.swap_chain.as_raw();
     let frame_ms = step.as_secs_f32() * 1000.0;
-    let ran = p.run_if(host, finished, |list| {
+    let ran = p.run_if(host, finished, true, |list| {
         if feature.is_none() {
             made = Some(make_feature(wanted).map(Arc::new));
             feature = made.clone().flatten();
@@ -3047,7 +3056,7 @@ fn streamline_frame(
     let mut field = p.warp_field.take();
     let mut field_recorded = false;
     let mut field_failed = false;
-    let ran = p.run_if(host, finished, |list| {
+    let ran = p.run_if(host, finished, true, |list| {
         // SAFETY: an open list of ours; the title's picture read where its
         // layout holds a copy's read or bracketed to where one does; our
         // picture and input copies in their states of rest, left in them.
